@@ -22,6 +22,7 @@ import {
 	mobileHomepageWallpaper,
 } from "../config/backgroundWallpaper";
 import { nationalDayTheme } from "../config/nationalDayTheme";
+import { SITE_THEME_STORAGE_KEY } from "../config/siteThemeConfig";
 import {
 	getBackgroundImages,
 	isHomePage as checkIsHomePage,
@@ -108,6 +109,37 @@ function getBannerCarouselModeKey(isNationalDayEnabled: boolean): string {
 
 export type CardDecorationMode = "soft" | "flat";
 export type NavbarBehavior = "auto" | "static";
+
+// 站点布局主题：与启动脚本共用同一个存储键，避免两处字符串漂移
+export type SiteThemeValue = "aemeath" | "pure";
+
+function isSiteTheme(value: string | null): value is SiteThemeValue {
+	return value === "aemeath" || value === "pure";
+}
+
+// 读取访客选择的站点主题；读取失败时回退到所选默认值
+export function getStoredSiteTheme(
+	fallback: SiteThemeValue = "aemeath",
+): SiteThemeValue {
+	if (typeof window === "undefined") return fallback;
+	try {
+		const saved = window.localStorage.getItem(SITE_THEME_STORAGE_KEY);
+		return isSiteTheme(saved) ? saved : fallback;
+	} catch {
+		return fallback;
+	}
+}
+
+// 保存站点主题；返回是否成功写入本地存储（失败时需要改用 URL 参数兜底）
+export function setStoredSiteTheme(theme: SiteThemeValue): boolean {
+	if (typeof window === "undefined") return false;
+	try {
+		window.localStorage.setItem(SITE_THEME_STORAGE_KEY, theme);
+		return true;
+	} catch {
+		return false;
+	}
+}
 
 export function getStoredNavbarBehavior(): NavbarBehavior {
 	if (typeof window === "undefined") return "static";
@@ -1695,6 +1727,59 @@ export function setSakuraEnabled(enabled: boolean): void {
 	window.dispatchEvent(
 		new CustomEvent("sakuraToggle", { detail: { enabled } }),
 	);
+}
+
+// Card style functions（卡片边框与「跟随主题色相」，可在外观设置里切换）
+export function getDefaultCardBorderEnabled(): boolean {
+	return siteConfig.card?.border ?? false;
+}
+
+export function getStoredCardBorderEnabled(): boolean {
+	if (typeof localStorage === "undefined") {
+		return getDefaultCardBorderEnabled();
+	}
+	const stored = localStorage.getItem("cardBorderEnabled");
+	if (stored === null) {
+		return getDefaultCardBorderEnabled();
+	}
+	return stored === "true";
+}
+
+export function setCardBorderEnabled(enabled: boolean): void {
+	if (
+		typeof localStorage === "undefined" ||
+		typeof localStorage.setItem !== "function"
+	) {
+		return;
+	}
+	localStorage.setItem("cardBorderEnabled", String(enabled));
+	document.body?.classList.toggle("enable-card-border", enabled);
+}
+
+export function getDefaultCardFollowThemeEnabled(): boolean {
+	return siteConfig.card?.followTheme ?? false;
+}
+
+export function getStoredCardFollowThemeEnabled(): boolean {
+	if (typeof localStorage === "undefined") {
+		return getDefaultCardFollowThemeEnabled();
+	}
+	const stored = localStorage.getItem("cardFollowThemeEnabled");
+	if (stored === null) {
+		return getDefaultCardFollowThemeEnabled();
+	}
+	return stored === "true";
+}
+
+export function setCardFollowThemeEnabled(enabled: boolean): void {
+	if (
+		typeof localStorage === "undefined" ||
+		typeof localStorage.setItem !== "function"
+	) {
+		return;
+	}
+	localStorage.setItem("cardFollowThemeEnabled", String(enabled));
+	document.body?.classList.toggle("card-follow-theme-hue", enabled);
 }
 
 // Banner title functions

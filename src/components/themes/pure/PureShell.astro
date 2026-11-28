@@ -6,6 +6,7 @@ import { Icon } from "astro-icon/components";
 import PostAiNotice from "@/components/common/PostAiNotice.astro";
 import ThemeSwitch from "@/components/themes/ThemeSwitch.astro";
 import { navBarConfig, footerConfig, profileConfig, siteConfig } from "@/config";
+import { projectName, projectRepoUrl } from "@/config/projectConfig";
 import type { NavBarLink } from "@/types/navBarConfig";
 import { buildPureToc } from "@/utils/pure-toc-utils";
 import { url } from "@/utils/url-utils";
@@ -101,7 +102,7 @@ const footerSeconds = footerElapsedSeconds % 60;
 			<p class="pure-footer__copyright">
 				<span>© {footerCurrentYear} {profileConfig.name}</span>
 				<span class="pure-footer__separator" aria-hidden="true">·</span>
-				<span>Aemeath {siteConfig.themeVersion || "V1.1.1"}</span>
+				<span><a href={projectRepoUrl} target="_blank" rel="noreferrer">{projectName}</a> {siteConfig.themeVersion || "V1.0.0"}</span>
 			</p>
 			<time class="pure-footer__runtime" data-runtime datetime={siteConfig.siteStartDate}>
 				本站已萌萌哒 <strong>{footerDays}</strong> 天 <strong>{footerHours}</strong> 小时 <strong>{footerMinutes}</strong> 分 <strong>{footerSeconds}</strong> 秒

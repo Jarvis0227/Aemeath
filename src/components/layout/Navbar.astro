@@ -7,7 +7,6 @@ import DisplaySettings from "@/components/controls/DisplaySettingsIntegrated.sve
 import LightDarkSwitch from "@/components/controls/LightDarkSwitch.svelte";
 import Search from "@/components/controls/Search.svelte";
 import MusicPlayer from "@/components/features/MusicPlayer.astro";
-import ThemeSwitch from "@/components/themes/ThemeSwitch.astro";
 import { backgroundWallpaper, navBarConfig, siteConfig } from "@/config";
 import { musicPlayerConfig } from "@/config/musicConfig";
 import I18nKey from "@/i18n/i18nKey";
@@ -138,7 +137,6 @@ if (isLocalSrcLogo) {
                 {links.map((l) => {
                     return <DropdownMenu link={l} />;
                 })}
-                <ThemeSwitch id="aemeath-theme-switch" navigation />
             </div>
             <div class="nav-actions flex items-center gap-1 col-start-3 justify-self-end min-w-0">
                 <!--<SearchPanel client:load>-->

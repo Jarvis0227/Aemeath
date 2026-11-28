@@ -41,6 +41,36 @@ export async function getSortedPosts(): Promise<CollectionEntry<"posts">[]> {
 
 	return sorted;
 }
+
+/**
+ * 项目列表排序：手动 order 降序（越大越靠前，未设置排最后）→ 发布时间降序 → 标题兜底
+ * 注意：判断 order 是否设置必须用 !== undefined，否则 0 会被当作「未设置」排到最后
+ */
+export async function getSortedProjects(): Promise<
+	CollectionEntry<"projects">[]
+> {
+	const allProjects = await getCollection("projects", ({ data }) => {
+		return import.meta.env.PROD ? data.draft !== true : true;
+	});
+
+	return allProjects.sort((a, b) => {
+		const ao = a.data.order;
+		const bo = b.data.order;
+		if (ao !== undefined && bo !== undefined) {
+			if (ao !== bo) return bo - ao;
+		} else if (ao === undefined && bo !== undefined) {
+			return 1;
+		} else if (ao !== undefined && bo === undefined) {
+			return -1;
+		}
+
+		return (
+			b.data.published.getTime() - a.data.published.getTime() ||
+			a.data.title.localeCompare(b.data.title)
+		);
+	});
+}
+
 export type PostForList = {
 	id: string;
 	data: CollectionEntry<"posts">["data"];

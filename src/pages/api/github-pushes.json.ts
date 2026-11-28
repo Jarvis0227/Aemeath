@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import type { APIRoute } from "astro";
+import { projectRepo } from "@/config/projectConfig";
 
 export const prerender = true;
 
-const repository = "Jarvis0227/Aemeath";
+const repository = projectRepo;
 
 const readCommitDates = () => {
 	try {

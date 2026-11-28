@@ -142,7 +142,7 @@ const input = () => {
 
 <section class="search-page" aria-labelledby="search-page-title">
  <header class="hero">
-  <p class="eyebrow"><i></i>RAIN'S ARCHIVE</p>
+  <p class="eyebrow"><i></i>SITE ARCHIVE</p>
   <h1 id="search-page-title">{title}</h1>
   <p>{description || "从项目复盘、博客改造到零散思考，把写过的内容重新找回来。"}</p>
   <div class="field">

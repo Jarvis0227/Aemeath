@@ -14,7 +14,7 @@ import "./friend-visibility";
 
 			image.dataset.friendAvatarFallback = "true";
 			image.removeAttribute("srcset");
-			image.src = "/assets/ai-xiaoai-avatar.png?v=20261028";
+			image.src = "/assets/comment-default-pig.webp";
 			image.alt = "小爱头像";
 		},
 		true,

@@ -38,12 +38,15 @@ export { analyticsConfig } from "./analyticsConfig"; // 统计分析配置
 export { announcementConfig } from "./announcementConfig"; // 公告配置
 // 样式配置
 export { backgroundWallpaper } from "./backgroundWallpaper"; // 背景壁纸配置
+// 页面配置
+export { booknavConfig, booknavPageConfig } from "./booknavConfig"; // 书签导航配置
 // 功能配置
 export { commentConfig } from "./commentConfig"; // 评论系统配置
 export { coverImageConfig } from "./coverImageConfig"; // 封面图配置
 export { sakuraConfig } from "./effectsConfig"; // 动画特效配置（樱花等）
 export { expressiveCodeConfig } from "./expressiveCodeConfig"; // 代码高亮配置
 export { fontConfig, fontsList } from "./fontConfig"; // 字体配置
+export { homeCardConfig } from "./homeCardConfig"; // 首页壁纸卡片快捷链接
 export { footerConfig } from "./footerConfig"; // 页脚配置
 export {
 	friendsPageConfig,
@@ -59,9 +62,19 @@ export { navBarConfig, navBarSearchConfig } from "./navBarConfig"; // 导航栏�
 export { live2dWidgetConfig, spineModelConfig } from "./pioConfig"; // 看板娘配置
 export { plantumlConfig } from "./plantumlConfig"; // PlantUML 图表配置
 export { profileConfig } from "./profileConfig"; // 用户资料配置
+export {
+	projectName,
+	projectRepo,
+	projectRepoUrl,
+} from "./projectConfig"; // 项目自身的仓库与名称
+export { quoteOfTheDayConfig } from "./quoteConfig"; // 今日一言文案
 // 布局配置
 export { sidebarLayoutConfig } from "./sidebarConfig"; // 侧边栏布局配置
 // 核心配置
 export { siteConfig } from "./siteConfig"; // 站点基础配置
-export { siteThemeConfig } from "./siteThemeConfig"; // 可切换的站点布局主题
+export {
+	SITE_THEME_STORAGE_KEY,
+	siteThemeConfig,
+	siteThemeOptions,
+} from "./siteThemeConfig"; // 可切换的站点布局主题
 export { sponsorConfig } from "./sponsorConfig"; // 打赏配置

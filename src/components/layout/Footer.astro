@@ -1,15 +1,24 @@
 ---
 import { Icon } from "astro-icon/components";
 import animalsImage from "@/assets/images/footer-animals.webp";
-import baishanCloudIcon from "@/assets/images/baishan-cloud.svg";
-import { footerConfig, analyticsConfig, profileConfig, siteConfig } from "@/config";
+import {
+	analyticsConfig,
+	footerConfig,
+	profileConfig,
+	siteConfig,
+} from "@/config";
+import { projectName, projectRepoUrl } from "@/config/projectConfig";
 import { url } from "@/utils/url-utils";
 
 import FooterOrbit from "./FooterOrbit.astro";
 
 import "@/styles/footer.css";
 
-const statsReady = Boolean(analyticsConfig.umamiAnalytics?.websiteId && analyticsConfig.umamiAnalytics.shareId && analyticsConfig.umamiAnalytics.shareApiBase);
+const statsReady = Boolean(
+	analyticsConfig.umamiAnalytics?.websiteId &&
+		analyticsConfig.umamiAnalytics.shareId &&
+		analyticsConfig.umamiAnalytics.shareApiBase,
+);
 const currentYear = new Date().getFullYear();
 const startAt = new Date(`${siteConfig.siteStartDate}T00:00:00+08:00`);
 const elapsedSeconds = Math.max(
@@ -21,8 +30,24 @@ const initialHours = Math.floor((elapsedSeconds % 86400) / 3600);
 const initialMinutes = Math.floor((elapsedSeconds % 3600) / 60);
 const initialSeconds = elapsedSeconds % 60;
 
-const socials = [{ name: "博客", icon: "material-symbols:home-outline", url: "/", external: false }, ...profileConfig.links.filter((item) => /^https?:/u.test(item.url)).map((item) => ({ name: item.name, icon: item.icon, url: item.url, external: true }))];
+const socials = [
+	{
+		name: "博客",
+		icon: "material-symbols:home-outline",
+		url: "/",
+		external: false,
+	},
+	...profileConfig.links
+		.filter((item) => /^https?:/u.test(item.url))
+		.map((item) => ({
+			name: item.name,
+			icon: item.icon,
+			url: item.url,
+			external: true,
+		})),
+];
 
+// 页脚「本站使用的技术」徽章：按自己实际使用的技术栈增删即可
 const techStack: {
 	label: string;
 	tone: string;
@@ -37,21 +62,17 @@ const techStack: {
 		tone: "orange",
 		icon: "material-symbols:forum-outline-rounded",
 	},
-	{
-		label: "白山云",
-		tone: "blue",
-		image: baishanCloudIcon.src,
-		href: "https://home.console.baishan.com/#/dashboard",
-	},
 	{ label: "Umami", tone: "green", icon: "simple-icons:umami" },
 ];
 ---
 
 <div class="site-footer-stage" data-pagefind-ignore="all">
 	<section class="site-footer-kept-layers" aria-label="页脚装饰与技术栈">
-		<div class="site-footer-animals" aria-label="一排可爱的动物装饰">
-			<img src={animalsImage.src} alt="一排可爱的动物装饰" width="2170" height="305" loading="lazy" />
-		</div>
+		{footerConfig.showAnimals !== false && (
+			<div class="site-footer-animals" aria-label="一排可爱的动物装饰">
+				<img src={animalsImage.src} alt="一排可爱的动物装饰" width="2170" height="305" loading="lazy" />
+			</div>
+		)}
 
 		<div class="site-footer-stack" aria-label="本站使用的技术">
 			{techStack.map((item) => {
@@ -174,7 +195,7 @@ const techStack: {
 				<span>Powered by</span>
 				<a href="https://astro.build" target="_blank" rel="noreferrer">Astro</a>
 				<span>&amp;</span>
-				<span class="site-footer__powered-name">Aemeath {siteConfig.themeVersion || "V1.1.1"}</span>
+				<span class="site-footer__powered-name"><a href={projectRepoUrl} target="_blank" rel="noreferrer">{projectName}</a> {siteConfig.themeVersion || "V1.0.0"}</span>
 			</div>
 
 			<div class="site-footer__records" aria-label="网站备案信息">{(footerConfig.records ?? []).map((record) => <a href={record.url} target="_blank" rel="noopener noreferrer"><span>{record.label}</span></a>)}</div>

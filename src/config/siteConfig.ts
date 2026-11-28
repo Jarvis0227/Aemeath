@@ -6,13 +6,13 @@ const SITE_LANG = "zh_CN";
 
 export const siteConfig: SiteConfig = {
 	// 站点标题
-	title: "Aemeath",
+	title: "朝码夕拾",
 
 	// 站点副标题
-	subtitle: "请填写自己的站点副标题",
+	subtitle: "好好学习，天天向上",
 
-	// Aemeath 主题版本
-	themeVersion: "V4.3.0",
+	// 站点版本（显示在页脚与站点信息卡片）
+	themeVersion: "V1.0.0",
 
 	// 站点 URL
 	site_url: "https://example.com",
@@ -23,7 +23,7 @@ export const siteConfig: SiteConfig = {
 
 	// 站点关键词
 	keywords: [
-		"Aemeath",
+		"GleanBlog",
 		"Astro",
 		"ACGN",
 		"博客",
@@ -57,19 +57,19 @@ export const siteConfig: SiteConfig = {
 	// Favicon 配置
 	favicon: [
 		{
-			src: "/favicon/xiaoai-avatar-512.png?v=20261028",
+			src: "/favicon/avatar-512.png?v=20261128",
 			sizes: "512x512",
 		},
 		{
-			src: "/favicon/xiaoai-avatar-192.png?v=20261028",
+			src: "/favicon/avatar-192.png?v=20261128",
 			sizes: "192x192",
 		},
 		{
-			src: "/favicon/xiaoai-avatar-180.png?v=20261028",
+			src: "/favicon/avatar-180.png?v=20261128",
 			sizes: "180x180",
 		},
 		{
-			src: "/favicon/xiaoai-avatar-32.png?v=20261028",
+			src: "/favicon/avatar-32.png?v=20261128",
 			sizes: "32x32",
 		},
 	],
@@ -84,11 +84,11 @@ export const siteConfig: SiteConfig = {
 		// 4. 网络图片: { type: "url", value: "https://example.com/logo.png", alt: "Logo" }
 		logo: {
 			type: "image",
-			value: "/assets/ai-xiaoai-avatar.png?v=20261028",
-			alt: "Aemeath",
+			value: "/assets/avatar-512.webp?v=20261128",
+			alt: "朝码夕拾",
 		},
 		// 导航栏标题
-		title: "Aemeath",
+		title: "朝码夕拾",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中
@@ -100,7 +100,7 @@ export const siteConfig: SiteConfig = {
 	},
 
 	// 站点开始日期，用于统计运行天数
-	siteStartDate: "2026-01-01",
+	siteStartDate: "2026-11-16",
 
 	// 站点时区（IANA 时区字符串），用于格式化bangumi、rss里的构建日期时间等等..
 	// 示例："Asia/Shanghai", "UTC", 如果为空，则按照构建服务器的时区进行时区转换
@@ -120,6 +120,10 @@ export const siteConfig: SiteConfig = {
 		gallery: true,
 		// 追番页面开关
 		anime: true,
+		// 项目页面开关，内容写在 src/content/projects 下
+		projects: true,
+		// 书签导航页面开关，数据写在 src/config/booknavConfig.ts
+		booknav: true,
 	},
 
 	// 分类导航栏开关，在首页和归档页顶部显示分类快捷导航

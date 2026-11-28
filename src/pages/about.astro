@@ -4,6 +4,7 @@ import Markdown from "@components/common/Markdown.astro";
 import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import { getEnabledFriends, profileConfig, siteConfig } from "@/config";
+import { projectName, projectRepoUrl } from "@/config/projectConfig";
 import { serviceConfig } from "@/config/serviceConfig";
 import { blogChangelogEntries } from "@/data/blog-changelog";
 import I18nKey from "@/i18n/i18nKey";
@@ -76,7 +77,13 @@ const aboutChangelogEntries = aboutChangelogMilestones.flatMap((milestone) => {
 	];
 });
 
-const personalProjects: { title: string; description: string; tags: string[]; tone: string; icon: string }[] = [];
+const personalProjects: {
+	title: string;
+	description: string;
+	tags: string[];
+	tone: string;
+	icon: string;
+}[] = [];
 
 const interests: string[] = [];
 const stack: string[] = [];
@@ -116,7 +123,7 @@ const serverStats = [
 <MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
 	<!--
 		ABOUT DESIGN CONTRACT
-		THESIS: 用 GitHub profile / README 的信息秩序呈现朝朝听雨，而不是再造一个独立的壁纸英雄页。
+		THESIS: 用 GitHub profile / README 的信息秩序呈现站长本人的身份信息，而不是再造一个独立的壁纸英雄页。
 		WORLD: 轻量边框、标签、状态行与项目列表；蓝色代表本站，金色代表被认真打磨的项目，薄荷色代表 RSS 连接。
 		FIRST VIEWPORT: 先看到头像、身份、简介与行动入口，再看到 README 标签页与置顶项目。
 		FINISH: 桌面双栏，手机单列；所有项目、友链与朋友圈入口保持可触达。
@@ -152,7 +159,7 @@ const serverStats = [
 			</div>
 
 			<div class="profile-actions" aria-label="个人主页操作">
-				<a class="profile-action profile-action--primary" href="https://github.com/Jarvis0227/Aemeath" target="_blank" rel="noopener noreferrer">
+				<a class="profile-action profile-action--primary" href={projectRepoUrl} target="_blank" rel="noopener noreferrer">
 					<Icon is:inline name="fa7-brands:github" aria-hidden="true" />
 					<span>查看 GitHub</span>
 					<Icon is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" />
@@ -232,7 +239,7 @@ const serverStats = [
 						<h2 id="profile-foundation-title">站在巨人的肩膀上</h2>
 						<span class="profile-section-note">页面加载 · GitHub API</span>
 					</header>
-					<p class="profile-foundation-copy">我的博客源码开源在 Aemeath。本站基于 CuteLeaf 的 Firefly 主题继续二次创作，也在这里向原作者致谢。</p>
+					<p class="profile-foundation-copy">本站源码开源在 {projectName}。整站基于 Astro 与 Svelte 构建，并保留了上游开源项目的致谢。</p>
 					<Markdown class="profile-foundation-list">
 						<OpenSourceContent />
 					</Markdown>
@@ -269,7 +276,7 @@ const serverStats = [
 						<h2 id="connect-title">保持联系</h2>
 					</header>
 					<div class="profile-connect-list">
-						<a href="https://github.com/Jarvis0227" target="_blank" rel="noopener noreferrer"><Icon is:inline name="fa7-brands:github" aria-hidden="true" /><span>GitHub</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
+						<a href={projectRepoUrl} target="_blank" rel="noopener noreferrer"><Icon is:inline name="fa7-brands:github" aria-hidden="true" /><span>GitHub</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
 						<span>请在 profileConfig.ts 中添加自己的社交链接。</span>
 
 					</div>

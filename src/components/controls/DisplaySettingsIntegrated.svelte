@@ -23,35 +23,43 @@ import {
 	getNationalDayThemeEnabled,
 	getStoredBannerCarouselEnabled,
 	getStoredBannerTitleEnabled,
-	getStoredCardDecorationMode,
+	getStoredCardBorderEnabled,
+	getStoredCardFollowThemeEnabled,
 	getStoredGradientEnabled,
-	getStoredNavbarBehavior,
 	getStoredOverlayBlur,
 	getStoredOverlayCardOpacity,
 	getStoredOverlayOpacity,
 	getStoredSakuraEnabled,
 	getStoredSelectedWallpaperIndex,
+	getStoredSiteTheme,
 	getStoredWallpaperMode,
 	getStoredWavesEnabled,
 	setBannerCarouselEnabled,
 	setBannerTitleEnabled,
-	setCardDecorationMode,
+	setCardBorderEnabled,
+	setCardFollowThemeEnabled,
 	setGradientEnabled,
 	setHue,
-	setNavbarBehavior,
 	setOverlayBlur,
 	setOverlayCardOpacity,
 	setOverlayOpacity,
 	setSakuraEnabled,
 	setSelectedWallpaperIndex,
-	setNationalDayThemeEnabled,
+	setStoredSiteTheme,
 	setWallpaperMode,
 	setWavesEnabled,
 } from "@utils/setting-utils";
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import FontSwitch from "@/components/controls/FontSwitch.svelte";
-import { backgroundWallpaper, sakuraConfig, siteConfig } from "@/config";
+import {
+	backgroundWallpaper,
+	sakuraConfig,
+	siteConfig,
+	siteThemeConfig,
+	siteThemeOptions,
+} from "@/config";
+import type { SiteTheme } from "@/types/siteThemeConfig";
 import {
 	alternateHomepageWallpaper,
 	homepageWallpaper,
@@ -89,11 +97,11 @@ const wallpaperPreviewModules = import.meta.glob<string>(
 
 const nationalDayWallpaperPreviews: Record<string, string> = {
 	[homepageWallpaper]:
-		"/assets/images/wallpaper/thumbs/homepage-anniversary-fireworks.webp",
+		"/assets/images/wallpaper/thumbs/homepage-default.webp",
 	[alternateHomepageWallpaper]:
-		"/assets/images/wallpaper/thumbs/homepage-anniversary-blossoms.webp",
+		"/assets/images/wallpaper/thumbs/homepage-alternate.webp",
 	[mobileHomepageWallpaper]:
-		"/assets/images/wallpaper/thumbs/homepage-anniversary-mobile.webp",
+		"/assets/images/wallpaper/thumbs/homepage-mobile.webp",
 };
 
 function getWallpaperPreview(src: string): string {
@@ -155,8 +163,11 @@ let builtInWallpapers = $derived.by(() => {
 		label: `${i18n(I18nKey.builtinWallpaper)} ${index + 1}`,
 	}));
 });
-let cardDecorationMode = $state(getStoredCardDecorationMode());
-let navbarBehavior = $state(getStoredNavbarBehavior());
+// 站点布局主题：以文档上实际生效的值为准，避免与启动脚本出现分歧
+let currentSiteTheme = $state<SiteTheme>(siteThemeConfig.defaultTheme);
+// 卡片样式：与启动内联脚本共用 localStorage 键
+let cardBorderEnabled = $state(getStoredCardBorderEnabled());
+let cardFollowThemeEnabled = $state(getStoredCardFollowThemeEnabled());
 const defaultHue = getDefaultHue();
 let wallpaperMode: WALLPAPER_MODE = $state(backgroundWallpaper.mode);
 const defaultWallpaperMode = backgroundWallpaper.mode;
@@ -215,8 +226,9 @@ const allowLayoutSwitch = siteConfig.postListLayout.allowSwitch;
 let effectiveDefaultLayout = $derived(
 	isMobileWidth ? mobileDefaultLayout : defaultLayout,
 );
-const showThemeColor = !siteConfig.themeColor.fixed;
 const showFontSettings = true;
+// 站点配置里 fixed 为 true 时不再暴露色相调节
+const showThemeColor = !siteConfig.themeColor.fixed;
 // 是否允许用户切换水波纹动画（只看 switchable 配置）
 const isWavesSwitchable =
 	backgroundWallpaper.common?.waves?.switchable ?? false;
@@ -284,7 +296,7 @@ let bannerSettingsIsDefault = $derived(
 );
 const hasAnyContent =
 	showFontSettings ||
-	showThemeColor ||
+	siteThemeConfig.enabled ||
 	isWallpaperSwitchable ||
 	allowLayoutSwitch ||
 	hasBannerSettings ||
@@ -344,21 +356,6 @@ let overlaySliderItems = $derived<OverlaySliderItem[]>([
 	},
 ]);
 
-function resetHue() {
-	hue = getDefaultHue();
-	requestAnimationFrame(refreshAllRangeProgress);
-}
-
-function toggleNationalDayTheme() {
-	nationalDayThemeEnabled = !nationalDayThemeEnabled;
-	setNationalDayThemeEnabled(nationalDayThemeEnabled);
-	bannerCarouselEnabled = getStoredBannerCarouselEnabled();
-	selectedWallpaperIndex = bannerCarouselEnabled
-		? null
-		: getStoredSelectedWallpaperIndex();
-	applyStoredSelectedWallpaper();
-}
-
 function isNationalDayWallpaperIndex(index: number): boolean {
 	return nationalDayWallpaperSources.has(configuredWallpapers.desktop[index]);
 }
@@ -374,14 +371,31 @@ function isWallpaperOptionSelected(index: number, src: string): boolean {
 	);
 }
 
-function selectCardDecoration(mode: "soft" | "flat") {
-	cardDecorationMode = mode;
-	setCardDecorationMode(mode);
+function resetHue() {
+	hue = getDefaultHue();
+	requestAnimationFrame(refreshAllRangeProgress);
 }
 
-function selectNavbarBehavior(behavior: "auto" | "static") {
-	navbarBehavior = behavior;
-	setNavbarBehavior(behavior);
+function toggleCardBorderEnabled() {
+	cardBorderEnabled = !cardBorderEnabled;
+	setCardBorderEnabled(cardBorderEnabled);
+}
+
+function toggleCardFollowThemeEnabled() {
+	cardFollowThemeEnabled = !cardFollowThemeEnabled;
+	setCardFollowThemeEnabled(cardFollowThemeEnabled);
+}
+
+// 站点主题改动会切换整套布局（壁纸、侧栏、导航），只能整页重载后生效
+function selectSiteTheme(theme: SiteTheme) {
+	if (!siteThemeConfig.enabled || theme === currentSiteTheme) return;
+	const destination = new URL(window.location.href);
+	// URL 上的临时选择不应覆盖访客这次的新选择
+	destination.searchParams.delete("siteTheme");
+	if (!setStoredSiteTheme(theme)) {
+		destination.searchParams.set("siteTheme", theme);
+	}
+	window.location.assign(destination.href);
 }
 
 function resetWallpaperMode() {
@@ -788,8 +802,17 @@ onMount(() => {
 
 	// 从localStorage读取保存的壁纸模式
 	wallpaperMode = getStoredWallpaperMode();
-	cardDecorationMode = getStoredCardDecorationMode();
-	navbarBehavior = getStoredNavbarBehavior();
+
+	// 从localStorage读取卡片样式状态（默认值来自 siteConfig.card）
+	cardBorderEnabled = getStoredCardBorderEnabled();
+	cardFollowThemeEnabled = getStoredCardFollowThemeEnabled();
+
+	// 站点主题以文档根节点上已生效的值为准，读不到才回退到本地存储
+	const appliedSiteTheme = document.documentElement.dataset.siteTheme;
+	currentSiteTheme =
+		appliedSiteTheme === "aemeath" || appliedSiteTheme === "pure"
+			? appliedSiteTheme
+			: getStoredSiteTheme(siteThemeConfig.defaultTheme);
 
 	// 从localStorage读取水波纹动画状态
 	wavesEnabled = getStoredWavesEnabled();
@@ -969,6 +992,146 @@ $effect(() => {
             </button>
     </nav>
 
+    <!-- Site Theme Section -->
+    {#if siteThemeConfig.enabled}
+    <div
+        class="mt-2 mb-2 mobile-settings-section"
+        class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
+    >
+        <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
+            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
+            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
+        >
+            站点主题
+        </div>
+        <div class="site-theme-options" role="group" aria-label="站点主题">
+            {#each siteThemeOptions as option (option.value)}
+                <button
+                    type="button"
+                    class="site-theme-option"
+                    class:site-theme-option-active={currentSiteTheme === option.value}
+                    aria-pressed={currentSiteTheme === option.value}
+                    onclick={() => selectSiteTheme(option.value)}
+                >
+                    <span class="site-theme-preview" data-variant={option.value} aria-hidden="true">
+                        <span class="site-theme-preview-banner"></span>
+                        <span class="site-theme-preview-grid">
+                            <i></i><i></i><i></i>
+                        </span>
+                    </span>
+                    <span class="site-theme-option-name">{option.name}</span>
+                    <span class="site-theme-option-hint">{option.hint}</span>
+                </button>
+            {/each}
+        </div>
+        <p class="site-theme-note">切换后页面会重新载入以应用新布局</p>
+    </div>
+    {/if}
+
+    <!-- Theme Color Section -->
+    {#if showThemeColor}
+    <div
+        class="mt-2 mb-2 mobile-settings-section"
+        class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
+    >
+        <div class="flex flex-row items-center gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
+            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
+            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
+        >
+            主题色相
+            <button
+                type="button"
+                aria-label="恢复默认色相"
+                class="btn-regular w-7 h-7 rounded-md active:scale-90"
+                class:opacity-0={hue === defaultHue}
+                class:pointer-events-none={hue === defaultHue}
+                onclick={resetHue}
+            >
+                <div class="text-(--btn-content)">
+                    <Icon icon="fa7-solid:arrow-rotate-left" class="text-[0.875rem]"></Icon>
+                </div>
+            </button>
+            <div id="hueValue" class="ml-auto mr-1 transition bg-(--btn-regular-bg) w-10 h-7 rounded-md flex justify-center font-bold text-sm items-center text-(--btn-content)">
+                {hue}
+            </div>
+        </div>
+        <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded select-none">
+            <input
+                aria-label="主题色相"
+                type="range"
+                min="0"
+                max="360"
+                bind:value={hue}
+                class="slider"
+                id="colorSlider"
+                step="5"
+                style="width: 100%"
+            >
+        </div>
+    </div>
+    {/if}
+
+    <!-- Card Style Section -->
+    <div
+        class="mt-2 mb-2 mobile-settings-section"
+        class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
+    >
+        <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
+            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
+            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
+        >
+            卡片样式
+        </div>
+        <div class="flex flex-col gap-2">
+            <button
+                type="button"
+                class="settings-switch"
+                class:settings-switch-active={cardBorderEnabled}
+                role="switch"
+                aria-checked={cardBorderEnabled}
+                onclick={toggleCardBorderEnabled}
+            >
+                <span class="settings-switch__copy">
+                    <span class="settings-switch__title">卡片边框与阴影</span>
+                    <span class="settings-switch__description">
+                        {cardBorderEnabled
+                            ? "卡片带边框和投影，层次更立体"
+                            : "卡片无边框、无阴影，更平坦"}
+                    </span>
+                </span>
+                <span class="settings-switch__state">
+                    {cardBorderEnabled ? "开启" : "关闭"}
+                    <span class="settings-switch__track" aria-hidden="true">
+                        <span class="settings-switch__thumb"></span>
+                    </span>
+                </span>
+            </button>
+            <button
+                type="button"
+                class="settings-switch"
+                class:settings-switch-active={cardFollowThemeEnabled}
+                role="switch"
+                aria-checked={cardFollowThemeEnabled}
+                onclick={toggleCardFollowThemeEnabled}
+            >
+                <span class="settings-switch__copy">
+                    <span class="settings-switch__title">跟随主题色相</span>
+                    <span class="settings-switch__description">
+                        {cardFollowThemeEnabled
+                            ? "卡片底色带一点主题色，和色相呼应"
+                            : "卡片使用中性的白 / 深灰底色"}
+                    </span>
+                </span>
+                <span class="settings-switch__state">
+                    {cardFollowThemeEnabled ? "开启" : "关闭"}
+                    <span class="settings-switch__track" aria-hidden="true">
+                        <span class="settings-switch__thumb"></span>
+                    </span>
+                </span>
+            </button>
+        </div>
+    </div>
+
     <!-- Font Settings Section -->
     {#if showFontSettings}
     <div
@@ -985,181 +1148,11 @@ $effect(() => {
     </div>
     {/if}
 
-    <!-- National Day theme and custom hue -->
-    <div
-        class="mt-2 mb-2 mobile-settings-section"
-        class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
-    >
-        {#if showThemeColor}
-            <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-                before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-                before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-            >
-                {i18n(I18nKey.themeColor)}
-            </div>
-        {/if}
-        <button
-            type="button"
-            class="national-day-theme-toggle"
-            class:national-day-theme-toggle-active={nationalDayThemeEnabled}
-            role="switch"
-            aria-checked={nationalDayThemeEnabled}
-            aria-label="中国红-国庆专属主题"
-            onclick={toggleNationalDayTheme}
-        >
-            <span class="national-day-theme-toggle__copy">
-                <span class="national-day-theme-toggle__title">中国红-国庆专属</span>
-                <span class="national-day-theme-toggle__description">
-                    {nationalDayThemeEnabled
-                        ? "国庆配色、壁纸和贴纸已启用"
-                        : "常规配色与原版主页已恢复"}
-                </span>
-            </span>
-            <span class="national-day-theme-toggle__state">
-                {nationalDayThemeEnabled ? "开启" : "关闭"}
-                <span class="national-day-theme-toggle__track" aria-hidden="true">
-                    <span class="national-day-theme-toggle__thumb"></span>
-                </span>
-            </span>
-        </button>
-
-        {#if showThemeColor && !nationalDayThemeEnabled}
-            <div class="mt-3">
-                <div class="flex flex-row gap-2 mb-2 items-center justify-between">
-                    <div class="flex gap-2 text-sm font-semibold text-neutral-800 dark:text-neutral-200 transition relative ml-3
-                        before:w-1 before:h-3 before:rounded-md before:bg-(--primary)
-                        before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-                    >
-                        自定义色相
-                        <button
-                            type="button"
-                            aria-label="恢复默认色相"
-                            class="btn-regular w-7 h-7 rounded-md active:scale-90"
-                            class:opacity-0={hue === defaultHue}
-                            class:pointer-events-none={hue === defaultHue}
-                            onclick={resetHue}
-                        >
-                            <div class="text-(--btn-content)">
-                                <Icon icon="fa7-solid:arrow-rotate-left" class="text-[0.875rem]"></Icon>
-                            </div>
-                        </button>
-                    </div>
-                    <div id="hueValue" class="transition bg-(--btn-regular-bg) w-10 h-7 rounded-md flex justify-center font-bold text-sm items-center text-(--btn-content)">
-                        {hue}
-                    </div>
-                </div>
-                <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded select-none">
-                    <input
-                        aria-label={i18n(I18nKey.themeColor)}
-                        type="range"
-                        min="0"
-                        max="360"
-                        bind:value={hue}
-                        class="slider"
-                        id="colorSlider"
-                        step="5"
-                        style="width: 100%"
-                    >
-                </div>
-            </div>
-        {/if}
-    </div>
-
-    <!-- Card Decoration Section -->
-    <div
-        class="mt-2 mb-2 mobile-settings-section"
-        class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
-    >
-        <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-        >
-            卡片装饰
-        </div>
-        <div class="card-decoration-options" role="group" aria-label="卡片装饰模式">
-            <button
-                type="button"
-                class="card-decoration-option"
-                class:card-decoration-option-active={cardDecorationMode === "soft"}
-                aria-pressed={cardDecorationMode === "soft"}
-                onclick={() => selectCardDecoration("soft")}
-            >
-                <span class="card-decoration-preview" aria-hidden="true">
-                    <span class="card-decoration-preview-card card-decoration-preview-soft"></span>
-                </span>
-                <span class="card-decoration-label">柔和蓝调</span>
-                <span class="card-decoration-description">浅蓝边框与淡淡阴影</span>
-            </button>
-            <button
-                type="button"
-                class="card-decoration-option"
-                class:card-decoration-option-active={cardDecorationMode === "flat"}
-                aria-pressed={cardDecorationMode === "flat"}
-                onclick={() => selectCardDecoration("flat")}
-            >
-                <span class="card-decoration-preview" aria-hidden="true">
-                    <span class="card-decoration-preview-card card-decoration-preview-flat"></span>
-                </span>
-                <span class="card-decoration-label">轻薄边框</span>
-                <span class="card-decoration-description">浅色边框，不加阴影</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- Navbar Behavior Section -->
-    <div
-        class="mt-2 mb-2 mobile-settings-section"
-        class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
-    >
-        <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-        >
-            导航栏
-        </div>
-        <div class="card-decoration-options" role="group" aria-label="导航栏滚动方式">
-            <button
-                type="button"
-                class="card-decoration-option"
-                class:card-decoration-option-active={navbarBehavior === "auto"}
-                aria-pressed={navbarBehavior === "auto"}
-                onclick={() => selectNavbarBehavior("auto")}
-            >
-                <span class="card-decoration-preview" aria-hidden="true">
-                    <span class="navbar-preview-shell navbar-preview-shell-compact">
-                        <span class="navbar-preview-item navbar-preview-item-active"></span>
-                    </span>
-                </span>
-                <span class="card-decoration-label">滚动收缩</span>
-                <span class="card-decoration-description">下滚收缩，上滚展开</span>
-            </button>
-            <button
-                type="button"
-                class="card-decoration-option"
-                class:card-decoration-option-active={navbarBehavior === "static"}
-                aria-pressed={navbarBehavior === "static"}
-                onclick={() => selectNavbarBehavior("static")}
-            >
-                <span class="card-decoration-preview" aria-hidden="true">
-                    <span class="navbar-preview-shell navbar-preview-shell-expanded">
-                        <span class="navbar-preview-item navbar-preview-item-active"></span>
-                        <span class="navbar-preview-item"></span>
-                        <span class="navbar-preview-item"></span>
-                        <span class="navbar-preview-item"></span>
-                        <span class="navbar-preview-item"></span>
-                    </span>
-                </span>
-                <span class="card-decoration-label">始终展开</span>
-                <span class="card-decoration-description">滚动时保持完整导航</span>
-            </button>
-        </div>
-    </div>
-
     <!-- Wallpaper Mode Section -->
     {#if isWallpaperSwitchable}
         <div
             class="mt-2 mb-2 mobile-settings-section"
-            class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
+            class:mobile-settings-section-hidden={mobileSettingsTab !== "wallpaper"}
         >
             <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
                 before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
@@ -1664,7 +1657,106 @@ $effect(() => {
             grid-template-columns repeat(2, minmax(0, 1fr))
             gap 0.5rem
 
-        .national-day-theme-toggle
+        /* 站点主题：两套布局的缩略预览 */
+        .site-theme-options
+            display grid
+            grid-template-columns repeat(2, minmax(0, 1fr))
+            gap 0.5rem
+
+        .site-theme-option
+            display flex
+            min-width 0
+            flex-direction column
+            align-items stretch
+            gap 0.3rem
+            padding 0.55rem
+            border 1px solid var(--glass-control-border)
+            border-radius 0.75rem
+            background transparent
+            color var(--primary)
+            opacity 0.72
+            text-align left
+            transition border-color 180ms ease, opacity 180ms ease, transform 180ms ease
+
+            &:hover
+                opacity 1
+                transform translateY(-1px)
+
+            &:focus-visible
+                outline 2px solid var(--primary)
+                outline-offset 2px
+
+        .site-theme-option-active
+            opacity 1
+            border-color var(--primary)
+
+        .site-theme-option-name
+            font-size 0.85rem
+            font-weight 700
+            line-height 1.2
+
+        .site-theme-option-hint
+            color var(--content-meta, var(--btn-content))
+            font-size 0.68rem
+            font-weight 400
+            line-height 1.35
+
+        .site-theme-preview
+            display flex
+            height 2.7rem
+            flex-direction column
+            gap 0.22rem
+            padding 0.26rem
+            border-radius 0.5rem
+            background unquote("color-mix(in oklch, var(--card-bg) 82%, var(--primary) 4%)")
+            overflow hidden
+
+        .site-theme-preview-banner
+            display block
+            height 0.78rem
+            flex 0 0 auto
+            border-radius 0.25rem
+            background linear-gradient(120deg, unquote("color-mix(in oklch, var(--primary) 72%, transparent)"), unquote("color-mix(in oklch, var(--primary) 16%, transparent)"))
+
+        .site-theme-preview-grid
+            display grid
+            flex 1
+            min-height 0
+            grid-template-columns repeat(3, minmax(0, 1fr))
+            gap 0.2rem
+
+        .site-theme-preview-grid i
+            display block
+            border-radius 0.25rem
+            background var(--card-bg)
+            box-shadow 0 1px 2px unquote("color-mix(in oklch, var(--primary) 12%, transparent)")
+
+        .site-theme-preview[data-variant="pure"] .site-theme-preview-banner
+            height 0.3rem
+            border-radius 0.2rem
+            background unquote("color-mix(in oklch, var(--primary) 34%, transparent)")
+
+        .site-theme-preview[data-variant="pure"] .site-theme-preview-grid
+            grid-template-columns 1fr
+            gap 0.16rem
+            padding 0.12rem 0.45rem 0
+
+        .site-theme-preview[data-variant="pure"] .site-theme-preview-grid i
+            height 0.26rem
+            background unquote("color-mix(in oklch, var(--primary) 20%, var(--card-bg))")
+            box-shadow none
+
+        .site-theme-preview[data-variant="pure"] .site-theme-preview-grid i:last-child
+            width 62%
+
+        .site-theme-note
+            margin 0.45rem 0 0
+            padding 0 0.25rem
+            color var(--content-meta, var(--btn-content))
+            font-size 0.7rem
+            line-height 1.4
+
+        .settings-switch
             display flex
             width 100%
             min-height 3.5rem
@@ -1686,29 +1778,29 @@ $effect(() => {
                 outline 2px solid var(--primary)
                 outline-offset 2px
 
-        .national-day-theme-toggle-active
+        .settings-switch-active
             border-color var(--primary)
             background transparent
 
-        .national-day-theme-toggle__copy
+        .settings-switch__copy
             display flex
             min-width 0
             flex-direction column
             gap 0.18rem
 
-        .national-day-theme-toggle__title
+        .settings-switch__title
             color var(--primary)
             font-size 0.84rem
             font-weight 700
             line-height 1.2
 
-        .national-day-theme-toggle__description
+        .settings-switch__description
             color var(--text-secondary)
             font-size 0.7rem
             font-weight 400
             line-height 1.35
 
-        .national-day-theme-toggle__state
+        .settings-switch__state
             display flex
             flex 0 0 auto
             align-items center
@@ -1717,10 +1809,10 @@ $effect(() => {
             font-size 0.74rem
             font-weight 650
 
-        .national-day-theme-toggle-active .national-day-theme-toggle__state
+        .settings-switch-active .settings-switch__state
             color var(--primary)
 
-        .national-day-theme-toggle__track
+        .settings-switch__track
             display flex
             width 2.35rem
             height 1.35rem
@@ -1730,10 +1822,10 @@ $effect(() => {
             background var(--line-divider)
             transition background-color 180ms ease
 
-        .national-day-theme-toggle-active .national-day-theme-toggle__track
+        .settings-switch-active .settings-switch__track
             background var(--primary)
 
-        .national-day-theme-toggle__thumb
+        .settings-switch__thumb
             display block
             width 1.05rem
             height 1.05rem
@@ -1743,7 +1835,7 @@ $effect(() => {
             transform translateX(0)
             transition transform 180ms ease
 
-        .national-day-theme-toggle-active .national-day-theme-toggle__thumb
+        .settings-switch-active .settings-switch__thumb
             transform translateX(1rem)
 
         .card-decoration-option

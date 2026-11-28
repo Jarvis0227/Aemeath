@@ -2,7 +2,8 @@ import type { FriendLink, FriendsPageConfig } from "../types/friendsConfig";
 
 export const friendsPageConfig: FriendsPageConfig = {
 	title: "友链",
-	description: "请在 src/config/friendsConfig.ts 中添加自己的友链",
+	// 友链页副标题，显示在页面标题下方；换成自己的介绍
+	description: "欢迎交换友链，一起交流分享。",
 	showCustomContent: true,
 	showComment: true,
 	randomizeSort: false,

@@ -35,16 +35,29 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	});
 
 	// 站点统计
-	links.push(LinkPresets.Analytics);
+	//links.push(LinkPresets.Analytics);
 
 	// 友链
-	links.push(LinkPresets.Friends);
+	//links.push(LinkPresets.Friends);
+	//社交及其子菜单
+	links.push({
+		name: "社交",
+		url: "#",
+		icon: "material-symbols:group",
+		children: [
+			// 友链
+			LinkPresets.Friends,
+
+			// 留言
+			LinkPresets.Guestbook,
+		],
+	});
 
 	// 朋友圈
-	links.push(LinkPresets.Moments);
+	//links.push(LinkPresets.Moments);
 
 	// 留言板
-	links.push(LinkPresets.Guestbook);
+	//links.push(LinkPresets.Guestbook);
 
 	// 我的及其子菜单
 	links.push({
@@ -52,17 +65,26 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 		url: "#",
 		icon: "material-symbols:person",
 		children: [
+			// 动态
+			//LinkPresets.Dynamic,
+
 			// 相册
-			LinkPresets.Gallery,
+			//LinkPresets.Gallery,
+
+			// 项目
+			LinkPresets.Projects,
+
+			// 书签导航
+			LinkPresets.Booknav,
 
 			// 账单
-			LinkPresets.Bills,
+			//LinkPresets.Bills,
 
 			// 追番
 			LinkPresets.Anime,
 
 			// 番组计划
-			LinkPresets.Bangumi,
+			//LinkPresets.Bangumi,
 
 			// 工具
 			LinkPresets.Tools,
@@ -82,18 +104,18 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			LinkPresets.About,
 
 			// 动态表情
-			LinkPresets.Lottie,
+			//LinkPresets.Lottie,
 
 			// 项目更新日志
-			LinkPresets.Changelog,
+			//LinkPresets.Changelog,
 
 			// 博客更新日志
-			LinkPresets.BlogChangelog,
+			//LinkPresets.BlogChangelog,
 		],
 	});
 
 	// 开往：独立博客友链接力，放在“关于”右侧
-	links.push(LinkPresets.Travellings);
+	//links.push(LinkPresets.Travellings);
 
 	// 文档链接
 	// links.push({
@@ -217,6 +239,18 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		url: "/anime/",
 		icon: "material-symbols:live-tv",
 		pageKey: "anime",
+	},
+	Projects: {
+		name: "项目",
+		url: "/projects/",
+		icon: "material-symbols:rocket-launch",
+		pageKey: "projects",
+	},
+	Booknav: {
+		name: "书签导航",
+		url: "/booknav/",
+		icon: "material-symbols:bookmarks",
+		pageKey: "booknav",
 	},
 };
 

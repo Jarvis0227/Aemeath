@@ -2,6 +2,7 @@
 import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import { analyticsConfig } from "@/config/analyticsConfig";
+import { homeCardConfig } from "@/config/homeCardConfig";
 import { profileConfig } from "@/config/profileConfig";
 import { url } from "@/utils/url-utils";
 
@@ -21,11 +22,16 @@ const showUmamiStats = Boolean(
 );
 const socialLinks = [
 	...profileConfig.links,
-	{
-		name: "RSS",
-		icon: "material-symbols:rss-feed-rounded",
-		url: url("/rss.xml"),
-	},
+	// RSS 图标与首页卡片共用 homeCardConfig.showRss 开关
+	...(homeCardConfig.showRss
+		? [
+				{
+					name: "RSS",
+					icon: "material-symbols:rss-feed-rounded",
+					url: url("/rss.xml"),
+				},
+			]
+		: []),
 ];
 ---
 
@@ -45,6 +51,7 @@ const socialLinks = [
 	<div class="profile-details">
 		<div class="profile-name">{profileConfig.name}</div>
 		{profileConfig.bio && <p class="profile-bio">{profileConfig.bio}</p>}
+		{socialLinks.length > 0 && (
 		<nav class="profile-socials" aria-label="个人社交链接">
 			{socialLinks.map((item) =>
 				item.url.startsWith("copy:") ? (
@@ -72,6 +79,7 @@ const socialLinks = [
 			)}
 			<span class="profile-copy-toast" role="status" aria-live="polite"></span>
 		</nav>
+		)}
 		{showUmamiStats && (
 			<div class="profile-stats" aria-label="站点访问统计">
 				<div class="profile-stat">

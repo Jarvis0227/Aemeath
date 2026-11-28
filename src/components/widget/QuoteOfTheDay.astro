@@ -1,5 +1,6 @@
 ---
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
+import { quoteOfTheDayConfig } from "@/config/quoteConfig";
 import type { WidgetComponentConfig } from "@/types/config";
 
 interface Props {
@@ -9,6 +10,15 @@ interface Props {
 }
 
 const { class: className, style } = Astro.props;
+
+// 今日一言：按「今年第几天」轮换，同一天内保持不变
+const quotes = quoteOfTheDayConfig.quotes;
+const dayOfYear = Math.floor(
+	(Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000,
+);
+const quote = quotes.length > 0 ? quotes[dayOfYear % quotes.length] : undefined;
+const quoteText = quote?.text ?? "慢一点，也是在向前走。";
+const quoteAuthor = quote?.author ?? "";
 ---
 
 <WidgetLayout
@@ -20,10 +30,10 @@ const { class: className, style } = Astro.props;
 	<daily-quote>
 		<blockquote>
 			<span class="quote-mark" aria-hidden="true">“</span>
-			<span class="quote-text">慢一点，也是在向前走。</span>
+			<span class="quote-text">{quoteText}</span>
 			<span class="quote-mark" aria-hidden="true">”</span>
 		</blockquote>
-		<cite class="quote-author">—— Rain</cite>
+		{quoteAuthor && <cite class="quote-author">—— {quoteAuthor}</cite>}
 	</daily-quote>
 </WidgetLayout>
 

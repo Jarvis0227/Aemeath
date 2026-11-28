@@ -657,6 +657,33 @@ const canonicalUrl = new URL(
     ]}
   >
 
+    {/* 卡片样式：用访客在外观设置里的选择覆盖 siteConfig 的默认值 */}
+    <script is:inline define:vars={{
+      defaultCardBorder: siteConfig.card?.border ?? false,
+      defaultCardFollowTheme: siteConfig.card?.followTheme ?? false,
+    }}>
+      (() => {
+        const body = document.body;
+        if (!body) return;
+        const read = (key, fallback) => {
+          try {
+            const stored = localStorage.getItem(key);
+            return stored === null ? fallback : stored === "true";
+          } catch {
+            return fallback;
+          }
+        };
+        body.classList.toggle(
+          "enable-card-border",
+          read("cardBorderEnabled", defaultCardBorder),
+        );
+        body.classList.toggle(
+          "card-follow-theme-hue",
+          read("cardFollowThemeEnabled", defaultCardFollowTheme),
+        );
+      })();
+    </script>
+
     <!-- 页面顶部渐变高光效果 - 只在full和semifull模式下显示 -->
     {shouldShowTopHighlight && <div class="top-gradient-highlight" />}
     <ConfigCarrier />

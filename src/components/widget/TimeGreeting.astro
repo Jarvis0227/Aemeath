@@ -260,15 +260,10 @@ const { class: className, style } = Astro.props;
 		"SATURDAY",
 	];
 
-	const wutheringWavesImages = [
-		"01",
-		...Array.from({ length: 23 }, (_, index) =>
-			String(index + 25).padStart(2, "0"),
-		),
-	].map(
-		(index) =>
-			`/assets/images/wallpaper/thumbs/wallpaper-${index}.webp`,
-	);
+	// 时段问候的装饰图池：取壁纸缩略图（wallpaper-01 ~ wallpaper-20）
+	const wutheringWavesImages = Array.from({ length: 20 }, (_, index) =>
+		String(index + 1).padStart(2, "0"),
+	).map((index) => `/assets/images/wallpaper/thumbs/wallpaper-${index}.webp`);
 
 	function getRandomWutheringWavesImage(): string {
 		return wutheringWavesImages[

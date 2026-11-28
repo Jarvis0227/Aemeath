@@ -10,6 +10,7 @@ import type { APIContext } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import sanitizeHtml from "sanitize-html";
 import { siteConfig } from "@/config";
+import { projectName, projectRepoUrl } from "@/config/projectConfig";
 import pkg from "../../package.json";
 
 function stripInvalidXmlChars(str: string): string {
@@ -53,9 +54,9 @@ export async function GET(context: APIContext): Promise<Response> {
 		title: siteConfig.title,
 		description: siteConfig.subtitle || "No description",
 		site: context.site ?? "https://example.com",
-		customData: `<templateTheme>Aemeath</templateTheme>
+		customData: `<templateTheme>${projectName}</templateTheme>
 		<templateThemeVersion>${pkg.version}</templateThemeVersion>
-		<templateThemeUrl>https://github.com/Jarvis0227/Aemeath</templateThemeUrl>
+		<templateThemeUrl>${projectRepoUrl}</templateThemeUrl>
 		<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>`,
 		items: feedItems,
 	});

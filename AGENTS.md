@@ -2,7 +2,9 @@
 
 ## Project Structure & Module Organization
 
-Aemeath is an Astro 7 site with Svelte islands and TypeScript configuration. Main source code lives in `src/`: routes in `src/pages`, layouts in `src/layouts`, reusable UI in `src/components`, styles in `src/styles`, content in `src/content`, helpers in `src/utils`, and Markdown/HTML plugins in `src/plugins`. Site configuration is split across `src/config` with matching type definitions in `src/types`; prefer imports from `@/config` when available. Static files served directly belong in `public`, supporting documentation in `docs`, and automation in `scripts`.
+GleanBlog is an Astro 7 site with Svelte islands and TypeScript configuration. Main source code lives in `src/`: routes in `src/pages`, layouts in `src/layouts`, reusable UI in `src/components`, styles in `src/styles`, content in `src/content`, helpers in `src/utils`, and Markdown/HTML plugins in `src/plugins`. Site configuration is split across `src/config` with matching type definitions in `src/types`; prefer imports from `@/config` when available. Static files served directly belong in `public`, supporting documentation in `docs`, and automation in `scripts`.
+
+> 基于 [Aemeath](https://github.com/Jarvis0227/Aemeath) 的再次开发。修改文档或清理模板痕迹时，请保留 `README.md` 与 `docs/licenses/` 中的上游署名。
 
 ## Build, Test, and Development Commands
 

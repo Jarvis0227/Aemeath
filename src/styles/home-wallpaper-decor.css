@@ -294,13 +294,15 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 	transform: rotate(-0.45deg);
 }
 
+/* 卡片顶部那条黄白斜纹「和纸胶带」装饰（位于头像上方），默认关闭。
+   想恢复：把下面的 content: none 改回 content: ""。 */
 .home-wallpaper-card::after {
 	position: absolute;
 	top: -10px;
 	left: 50%;
 	width: 84px;
 	height: 20px;
-	content: "";
+	content: none;
 	background: repeating-linear-gradient(
 		-45deg,
 		rgba(255, 244, 184, 0.82) 0 5px,

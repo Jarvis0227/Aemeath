@@ -1,5 +1,8 @@
 ---
-import { siteThemeConfig } from "@/config/siteThemeConfig";
+import {
+	SITE_THEME_STORAGE_KEY,
+	siteThemeConfig,
+} from "@/config/siteThemeConfig";
 
 interface Props {
 	pureStylesheets: string[];
@@ -12,15 +15,15 @@ const {
 
 <meta name="astro-view-transitions-enabled" content="true" />
 <meta name="astro-view-transitions-fallback" content="swap" />
-<script is:inline define:vars={{ siteThemeConfig, pureStylesheets }}>
+<script is:inline define:vars={{ siteThemeConfig, pureStylesheets, SITE_THEME_STORAGE_KEY }}>
 	(() => {
 		const root = document.documentElement;
 		const valid = (value) => value === "aemeath" || value === "pure";
 		const requested = new URLSearchParams(window.location.search).get("siteTheme");
 		let saved;
 		try {
-			saved = localStorage.getItem("rainzt.site-theme.v1");
-			if (valid(requested)) localStorage.setItem("rainzt.site-theme.v1", requested);
+			saved = localStorage.getItem(SITE_THEME_STORAGE_KEY);
+			if (valid(requested)) localStorage.setItem(SITE_THEME_STORAGE_KEY, requested);
 		} catch {
 			// The URL also supports theme selection when browser storage is blocked.
 			root.dataset.siteThemePersistence = "url";

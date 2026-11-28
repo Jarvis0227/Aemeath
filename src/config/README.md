@@ -1,6 +1,6 @@
 # 配置文件说明
 
-本目录包含 Aemeath 站点的配置文件，采用模块化设计，每个文件负责特定的功能模块。
+本目录包含 GleanBlog 站点的配置文件，采用模块化设计，每个文件负责特定的功能模块。
 
 ## 📁 配置文件结构
 
@@ -25,7 +25,9 @@ src/config/
 ├── pioConfig.ts              # 看板娘配置（Spine、Live2D）
 ├── plantumlConfig.ts         # PlantUML 图表配置
 ├── profileConfig.ts          # 用户资料配置
+├── projectConfig.ts          # 项目仓库与名称（页脚、关于页、RSS 共用）
 ├── sidebarConfig.ts          # 侧边栏布局配置
+├── siteThemeConfig.ts        # 站点主题（双布局）与主题选项
 ├── sponsorConfig.ts          # 打赏配置
 └── README.md                 # 本文件
 ```
@@ -65,6 +67,9 @@ import { profileConfig } from "@/config/profileConfig";
 | `pioConfig.ts` | 看板娘配置（Spine 模型、Live2D 模型） |
 | `plantumlConfig.ts` | PlantUML 图表渲染配置 |
 | `profileConfig.ts` | 用户资料配置（头像、姓名、社交链接） |
+| `projectConfig.ts` | 项目仓库地址与名称（页脚署名、关于页、RSS、看板娘菜单共用） |
+| `booknavConfig.ts` | 书签导航配置（分类、站点列表、favicon 接口） |
+| `siteThemeConfig.ts` | 站点主题配置（默认布局、主题选项文案、存储键） |
 | `sidebarConfig.ts` | 侧边栏布局配置（左侧/右侧/移动端组件列表） |
 | `sponsorConfig.ts` | 打赏配置（打赏方式、打赏者列表） |
 
@@ -74,3 +79,5 @@ import { profileConfig } from "@/config/profileConfig";
 - 每个配置文件对应 `types/` 目录下的独立类型定义文件
 - `siteConfig.ts` 只保留站点核心信息，不聚合其他模块配置
 - `navBarConfig.ts` 底部的 `LinkPresets` 可自由自定义导航栏链接的名称、图标和 URL
+
+> 配置的组织方式沿用上游 [Aemeath](https://github.com/Jarvis0227/Aemeath)，GleanBlog 是基于它的再次开发；`projectConfig.ts`、`booknavConfig.ts`、`siteThemeConfig.ts` 为本站新增或调整的部分。

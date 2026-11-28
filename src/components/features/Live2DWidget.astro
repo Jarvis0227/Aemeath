@@ -105,6 +105,7 @@ function serializeMenus(menus: Props["config"]["menus"]) {
 
 <script>
 	import { createWidget } from "l2d-widget";
+	import { projectRepoUrl } from "@/config/projectConfig";
 
 	// 修复 l2d-widget 气泡 不会自动换行
 	// l2d-widget 使用行内样式，CSS 无法覆盖，需用 JS 修改
@@ -133,7 +134,7 @@ function serializeMenus(menus: Props["config"]["menus"]) {
 		home: () => (window.location.href = "/"),
 		scrollToTop: () => window.scrollTo({ top: 0, behavior: "smooth" }),
 		sleep: (widget) => widget.sleep(),
-		github: () => window.open("https://github.com/Jarvis0227/Aemeath", "_blank"),
+		github: () => window.open(projectRepoUrl, "_blank"),
 		switchModel: (widget) => {
 			const container = document.getElementById("l2d-widget-container");
 			const models = JSON.parse(container?.dataset.models || "[]");

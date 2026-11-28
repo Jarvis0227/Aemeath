@@ -1,48 +1,47 @@
 ---
-import { Icon } from "astro-icon/components";
 import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
+import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
-import { profileConfig, siteConfig } from "@/config";
+import { homeCardConfig, profileConfig, siteConfig } from "@/config";
 import { url } from "@/utils/url-utils";
 
-const quickLinks = [
-	{ label: "文章", href: url("/archive/") },
-	{ label: "友链", href: url("/friends/") },
-	{ label: "朋友圈", href: url("/moments/") },
-	{ label: "留言板", href: url("/guestbook/") },
-	{ label: "关于", href: url("/about/") },
-];
+// 快捷链接与 RSS 图标由 src/config/homeCardConfig.ts 控制，留空即隐藏整行
+const quickLinks = homeCardConfig.quickLinks.map((link) => ({
+	label: link.label,
+	href: /^https?:\/\//.test(link.href) ? link.href : url(link.href),
+}));
 
 const cardOrnaments = [
 	{
 		key: "dove",
 		src: url("/images/home-stickers/golden-dove.png"),
-		initialStyle:
-			"left: 14.3103%; top: -62.2141%; right: auto; bottom: auto;",
+		initialStyle: "left: 14.3103%; top: -62.2141%; right: auto; bottom: auto;",
 	},
 	{
 		key: "cloud",
 		src: url("/images/home-stickers/golden-cloud.png"),
-		initialStyle:
-			"left: 58.2759%; top: 5.8809%; right: auto; bottom: auto;",
+		initialStyle: "left: 58.2759%; top: 5.8809%; right: auto; bottom: auto;",
 	},
 	{
 		key: "cloud-stream",
 		src: url("/images/home-stickers/golden-cloud-stream.png"),
-		initialStyle:
-			"left: -10.8621%; top: 65.6188%; right: auto; bottom: auto;",
+		initialStyle: "left: -10.8621%; top: 65.6188%; right: auto; bottom: auto;",
 	},
 ];
 
 const socialLinks = [
 	...profileConfig.links,
-	{
-		name: "RSS",
-		icon: "material-symbols:rss-feed-rounded",
-		url: url("/rss.xml"),
-		showName: false,
-	},
+	...(homeCardConfig.showRss
+		? [
+				{
+					name: "RSS",
+					icon: "material-symbols:rss-feed-rounded",
+					url: url("/rss.xml"),
+					showName: false,
+				},
+			]
+		: []),
 ];
 
 const stickerImages = [
@@ -129,26 +128,34 @@ const stickerModules = import.meta.glob<ImageMetadata>(
 	],
 	{ import: "default" },
 );
-const optimizedStickers = await Promise.all(stickerImages.map(async (sticker) => {
-	const sourcePath = `../../../public${sticker.src.replace(import.meta.env.BASE_URL, "/")}`;
-	const loadSource = stickerModules[sourcePath];
-	if (!loadSource) return { ...sticker, width: undefined, height: undefined };
-	const source = await loadSource();
-	const image = await getImage({
-		src: source,
-		width: Math.min(360, source.width),
-		format: "webp",
-		quality: 85,
-	});
-	return {
-		...sticker,
-		src: image.src,
-		width: image.attributes.width,
-		height: image.attributes.height,
-	};
-}));
+// 关闭时连图片优化都不做，直接产出空列表
+const optimizedStickers = homeCardConfig.showStickers
+	? await Promise.all(
+			stickerImages.map(async (sticker) => {
+				const sourcePath = `../../../public${sticker.src.replace(import.meta.env.BASE_URL, "/")}`;
+				const loadSource = stickerModules[sourcePath];
+				if (!loadSource)
+					return { ...sticker, width: undefined, height: undefined };
+				const source = await loadSource();
+				const image = await getImage({
+					src: source,
+					width: Math.min(360, source.width),
+					format: "webp",
+					quality: 85,
+				});
+				return {
+					...sticker,
+					src: image.src,
+					width: image.attributes.width,
+					height: image.attributes.height,
+				};
+			}),
+		)
+	: [];
 
-const quoteSticker = optimizedStickers.find((sticker) => sticker.key === "quote");
+const quoteSticker = optimizedStickers.find(
+	(sticker) => sticker.key === "quote",
+);
 const floatingStickerImages = optimizedStickers.filter(
 	(sticker) => sticker.key !== "quote",
 );
@@ -163,7 +170,8 @@ const mobileStickerKeys = [
 
 <div class="home-wallpaper-decor" data-home-wallpaper-decor>
 	<div class="home-wallpaper-decor__stickers" aria-hidden="true">
-		{floatingStickerImages.map((sticker) => (
+		{homeCardConfig.showStickers &&
+			floatingStickerImages.map((sticker) => (
 			<div
 				class:list={[
 					"home-wallpaper-sticker",
@@ -200,17 +208,20 @@ const mobileStickerKeys = [
 			</div>
 		))}
 
-		<div
-			class="home-wallpaper-sticker home-wallpaper-sticker--note home-wallpaper-sticker--fixed"
-			style="inset: 60.079825% auto auto 60.952083%;"
-		>
-			<span>欢迎访问</span>
-		</div>
+		{homeCardConfig.showWelcomeNote && (
+			<div
+				class="home-wallpaper-sticker home-wallpaper-sticker--note home-wallpaper-sticker--fixed"
+				style="inset: 60.079825% auto auto 60.952083%;"
+			>
+				<span>欢迎访问</span>
+			</div>
+		)}
 	</div>
 
 	<article class="home-wallpaper-card">
 		<div class="home-wallpaper-card__ornaments" aria-hidden="true">
-			{cardOrnaments.map((ornament) => (
+			{homeCardConfig.showStickers &&
+				cardOrnaments.map((ornament) => (
 				<img
 					class:list={[
 						"home-wallpaper-card__ornament",
@@ -231,13 +242,13 @@ const mobileStickerKeys = [
 		<div class="home-wallpaper-card__content">
 			<div class="home-wallpaper-card__avatar-wrap">
 				<ImageWrapper
-					src={profileConfig.avatar || "/assets/ai-xiaoai-avatar.png"}
+					src={profileConfig.avatar || "/assets/avatar-512.webp"}
 					alt={`${profileConfig.name}头像`}
 					class="home-wallpaper-card__avatar"
 					loading="eager"
 					fetchpriority="high"
 				/>
-				{quoteSticker && (
+				{homeCardConfig.showStickers && quoteSticker && (
 					<img
 						class="home-wallpaper-card__avatar-sticker"
 						src={quoteSticker.src}
@@ -266,13 +277,15 @@ const mobileStickerKeys = [
 			<p class="home-wallpaper-card__subtitle home-wallpaper-card__subtitle--national-day">
 				<span class="home-wallpaper-card__motion-text">山河锦绣，万家灯火，愿以热爱守护这盛世中华</span>
 			</p>
-			<nav class="home-wallpaper-card__nav" aria-label="首页快捷导航">
-				{quickLinks.map((link) => (
-					<a href={link.href}>
-						<span class="home-wallpaper-card__motion-text">{link.label}</span>
-					</a>
-				))}
-			</nav>
+			{quickLinks.length > 0 && (
+				<nav class="home-wallpaper-card__nav" aria-label="首页快捷导航">
+					{quickLinks.map((link) => (
+						<a href={link.href}>
+							<span class="home-wallpaper-card__motion-text">{link.label}</span>
+						</a>
+					))}
+				</nav>
+			)}
 
 			{socialLinks.length > 0 && (
 				<div class="home-wallpaper-card__socials" aria-label="社交链接">

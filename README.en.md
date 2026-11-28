@@ -1,15 +1,15 @@
 <div align="center">
-  <h1>Aemeath</h1>
-  <p><strong>朝朝听雨 · 物物而不物于物，念念而不念于念</strong></p>
-  <p>A personal blog built with Astro 7, with Aemeath and Pure themes.</p>
+  <h1>GleanBlog</h1>
+  <p><strong>Keep learning, keep shipping</strong></p>
+  <p>A personal blog built with Astro 7 and Svelte, shipping two site themes: GleanBlog and Pure.</p>
   <p>
-    <a href="https://rainzt.cn/">Visit the blog</a> ·
-    <a href="https://github.com/Jarvis0227/Aemeath">GitHub</a> ·
-    <a href="https://github.com/Jarvis0227/Aemeath/issues">Report an issue</a>
+    <a href="https://example.com/">Visit the blog</a> ·
+    <a href="https://github.com/LdyTima/GleanBlog">GitHub</a> ·
+    <a href="https://github.com/LdyTima/GleanBlog/issues">Report an issue</a>
   </p>
   <p>
     <a href="https://astro.build/"><img src="https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white" alt="Astro 7"></a>
-    <img src="https://img.shields.io/badge/Aemeath-V4.3.0-4A67D6" alt="Aemeath V4.3.0">
+    <img src="https://img.shields.io/badge/GleanBlog-V1.0.0-4A67D6" alt="GleanBlog V1.0.0">
     <a href="https://svelte.dev/"><img src="https://img.shields.io/badge/Svelte-UI-FF3E00?logo=svelte&logoColor=white" alt="Svelte UI"></a>
     <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white" alt="TypeScript">
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.12-339933?logo=node.js&logoColor=white" alt="Node.js 22.12+">
@@ -24,160 +24,117 @@
   <a href="#features">Features</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#content-and-configuration">Configuration</a> ·
+  <a href="#images-and-assets">Images</a> ·
   <a href="#project-structure">Project structure</a> ·
   <a href="#license-and-credits">Credits</a>
 </p>
 
 ## Theme previews
 
-### Aemeath · Wallpapers, cards and a personal homepage
+### GleanBlog · Wallpapers, cards and a personal homepage
 
 A full-screen wallpaper, an introduction card, character decorations and sidebar widgets give the homepage its own atmosphere.
 
 <p align="center">
-  <a href="https://rainzt.cn/?siteTheme=aemeath">
-    <img src="docs/images/home-aemeath.png" alt="Aemeath homepage with a full-screen wallpaper, introduction card, top navigation and character decorations" width="100%">
-  </a>
+  <img src="docs/images/home-aemeath.png" alt="GleanBlog homepage with a full-screen wallpaper, introduction card, top navigation and character decorations" width="100%">
 </p>
 
-<p align="center"><a href="https://rainzt.cn/?siteTheme=aemeath">Explore Aemeath →</a></p>
+### Pure · Minimal navigation and focused reading
 
-### Pure · Simple navigation and a focus on reading
-
-Whitespace, article previews and lightly bordered cards organize the page, with a profile and recent comments alongside the post list.
+Whitespace, article lists and lightly bordered cards, with minimal navigation, a profile block and a recent-comments sidebar.
 
 <p align="center">
-  <a href="https://rainzt.cn/?siteTheme=pure">
-    <img src="docs/images/home-pure.png" alt="Pure homepage with simple navigation, article previews, fading covers and a profile sidebar" width="100%">
-  </a>
+  <img src="docs/images/home-pure.png" alt="Pure homepage with minimal navigation, article list, fading covers and a profile sidebar" width="100%">
 </p>
 
-<p align="center"><a href="https://rainzt.cn/?siteTheme=pure">Explore Pure →</a></p>
-
-| | Aemeath | Pure |
+| | GleanBlog | Pure |
 | --- | --- | --- |
-| Homepage | Wallpaper, personal introduction and content cards | Article list with descriptions and covers |
-| Layout | Multiple sidebars and decorative widgets | Simple navigation and a reading sidebar |
-| Appearance | Wallpapers, hue, cards and display preferences | Whitespace, light borders and clear text hierarchy |
-| Shared content | One set of posts, pages, navigation, comments and configuration | The same content and routes after switching themes |
+| Homepage | Wallpaper plus introduction, card-based content | Article list with summaries and covers |
+| Layout | Multiple sidebars and decorative widgets | Minimal navigation and a reading sidebar |
+| Appearance | Wallpaper, hue, card style and display preferences | Whitespace, light borders and typographic hierarchy |
+| Shared content | Posts, pages, navigation, comments and config are shared | Switching themes keeps the same content and routes |
 
-Use the theme control in the navigation bar to switch layouts. Theme selection is saved separately from light/dark mode. Set the default in [`src/config/siteThemeConfig.ts`](src/config/siteThemeConfig.ts); see the [theme guide](docs/site-themes.md) for details.
+Both layouts can be switched from **Appearance settings → Site theme**. The theme choice and the light/dark choice are stored separately. The default theme lives in [`src/config/siteThemeConfig.ts`](src/config/siteThemeConfig.ts); see [the dual-theme notes](docs/site-themes.md) for details.
 
-> These screenshots show the author's live blog. Posts, comments, visitor counts and profile details illustrate the finished site. The public edition keeps the pages and components, with empty content templates and service connections ready for your own data.
-
-## About
-
-Aemeath is the open-source project behind Rain's personal blog, [rainzt.cn](https://rainzt.cn/). Built with **Astro 7, Svelte and TypeScript**, it brings writing, a personal homepage and everyday collections into one site, with content stored in Markdown / MDX.
-
-Both themes use the same posts and configuration. Start with the empty template, replace the profile and wallpapers, then add your posts, friends, albums and other page content.
+> **A re-development based on [Aemeath](https://github.com/Jarvis0227/Aemeath).** This project keeps Aemeath's dual-theme architecture and most of its page capabilities, then adapts them into this site: the theme switch moved into appearance settings, appearance options were trimmed, project and bookmark pages were added, and all branding was replaced. Aemeath itself is built on [CuteLeaf / Firefly](https://github.com/CuteLeaf/Firefly) and [saicaca / Fuwari](https://github.com/saicaca/fuwari).
 
 ## Features
 
-<table>
-  <tr>
-    <td width="33%"><strong>🎨 Themes and appearance</strong><br>Aemeath / Pure switching, light and dark modes, fonts, hue, wallpapers and responsive layouts.</td>
-    <td width="33%"><strong>✍️ Writing and reading</strong><br>Markdown / MDX, categories, tags, archives, Pagefind search, RSS and article navigation.</td>
-    <td width="33%"><strong>🧭 Personal pages</strong><br>About, projects, friends, friend feeds, guestbook, tools and changelogs.</td>
-  </tr>
-  <tr>
-    <td><strong>🖼️ Collections and records</strong><br>Galleries, anime tracking, music, sponsorship and bill charts, ready for your own content.</td>
-    <td><strong>💬 Comments and site data</strong><br>Comment providers, emoji and label displays, analytics, friend-response probes and status displays.</td>
-    <td><strong>📝 Local authoring</strong><br>Post scaffolding, a local editor, content checks, image and font processing, and static builds.</td>
-  </tr>
-</table>
+- **Two themes and appearance controls** — layout switching, light/dark, fonts, hue, card style, wallpapers and responsive layout.
+- **Writing and reading** — Markdown / MDX, categories, tags, archive, Pagefind full-text search, RSS and table of contents.
+- **Personal pages** — about, projects, bookmarks, friends, moments, guestbook, tools and changelog.
+- **Hobbies and records** — gallery, anime list, music, sponsorship and bills.
+- **Comments and site data** — comment providers, emoji and labels, analytics, friend-link probing.
+- **Local content workflow** — post scaffolding, a local editing studio, content type checks, image and font processing, static builds.
 
-Comments, analytics and some status displays require your own services. Pages show configuration guidance or an empty state until those services are configured.
+Comments, analytics and some status widgets need your own services. Without them the pages fall back to explanations or empty states.
 
 ## Getting started
 
-Requirements: **Node.js 22.12 or later** and **pnpm 9**.
+Requires **Node.js 22.12+** and **pnpm 9**.
 
 ```sh
-git clone https://github.com/Jarvis0227/Aemeath.git
-cd Aemeath
+git clone https://github.com/LdyTima/GleanBlog.git
+cd GleanBlog
 pnpm install
 pnpm dev
 ```
 
-The development server runs at `http://localhost:4321` by default. Configure your site profile, then create your first post.
-
-### Commands
+The dev server runs at `http://localhost:4321`. Fill in your site profile first, then write your first post.
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Start the development server |
-| `pnpm new-post <filename>` | Create a post under `src/content/posts/` |
+| `pnpm dev` | Start the local dev server |
+| `pnpm new-post <name>` | Scaffold a post under `src/content/posts/` |
 | `pnpm post-studio` | Start the local post editor |
-| `pnpm check` | Run Astro diagnostics and synchronize content types |
-| `pnpm type-check` | Run TypeScript checks |
-| `pnpm build` | Build the site, optimized assets and Pagefind index |
+| `pnpm check` | Run Astro diagnostics and sync content types |
+| `pnpm type-check` | Run the TypeScript checker |
+| `pnpm build` | Build the site plus the Pagefind search index |
 | `pnpm preview` | Preview the production build |
-| `pnpm friend-latency` | Generate a friend-response snapshot |
 
 ## Content and configuration
 
-### Make the site yours
-
-| Configuration | Purpose |
+| Config | Purpose |
 | --- | --- |
-| [`siteConfig.ts`](src/config/siteConfig.ts) | Title, domain, language, start date and page switches |
+| [`siteConfig.ts`](src/config/siteConfig.ts) | Title, URL, language, start date and page switches |
 | [`profileConfig.ts`](src/config/profileConfig.ts) | Name, avatar, bio and social links |
-| [`siteThemeConfig.ts`](src/config/siteThemeConfig.ts) | Default theme and theme-switch control |
+| [`projectConfig.ts`](src/config/projectConfig.ts) | Repository and project name used by the footer, about page and RSS |
+| [`siteThemeConfig.ts`](src/config/siteThemeConfig.ts) | Default theme and theme switch |
 | [`navBarConfig.ts`](src/config/navBarConfig.ts) | Navigation labels, order and menus |
+| [`booknavConfig.ts`](src/config/booknavConfig.ts) | Bookmark navigation groups and sites |
 | [`backgroundWallpaper.ts`](src/config/backgroundWallpaper.ts), [`fontConfig.ts`](src/config/fontConfig.ts) | Wallpapers, background video and fonts |
-| [`friendsConfig.ts`](src/config/friendsConfig.ts), [`galleryConfig.ts`](src/config/galleryConfig.ts) | Friends, RSS and galleries |
-| [`commentConfig.ts`](src/config/commentConfig.ts), [`analyticsConfig.ts`](src/config/analyticsConfig.ts) | Comments and analytics services |
-| [`serviceConfig.ts`](src/config/serviceConfig.ts) | Optional server metrics, friend status, comment labels, administration and location services |
-| [`footerConfig.ts`](src/config/footerConfig.ts), [`FooterConfig.html`](src/config/FooterConfig.html) | Footer content and registration links |
-| [`musicConfig.ts`](src/config/musicConfig.ts), [`sponsorConfig.ts`](src/config/sponsorConfig.ts) | Music and sponsorship |
-| [`billsSummary.json`](src/data/billsSummary.json) | Bill data template |
+| [`friendsConfig.ts`](src/config/friendsConfig.ts), [`galleryConfig.ts`](src/config/galleryConfig.ts) | Friends, RSS and gallery |
+| [`commentConfig.ts`](src/config/commentConfig.ts), [`analyticsConfig.ts`](src/config/analyticsConfig.ts) | Comment and analytics providers |
+| [`footerConfig.ts`](src/config/footerConfig.ts) | Footer content and filing links |
 
-Replace `https://example.com` in `site_url` with your domain and set your own start date. Independent About, friends and guestbook content lives in [`src/content/spec/`](src/content/spec/). Fill in the About-page projects and tool lists as needed.
+Set `site_url` to your own domain, point `projectConfig.ts` at your repository, and set the site start date. Standalone page content lives in [`src/content/spec/`](src/content/spec/).
 
-### Add your first post
+Posts are Markdown or MDX files under [`src/content/posts/`](src/content/posts/). Projects live in [`src/content/projects/`](src/content/projects/), where the body is the project README and the frontmatter drives the card and detail page.
 
-Run `pnpm new-post my-first-post.md`, then write Markdown or MDX under [`src/content/posts/`](src/content/posts/). A minimal frontmatter example:
+## Images and assets
 
-```yaml
----
-title: My first post
-published: 2026-10-29
-description: A short introduction to this post
-image: ""
-tags: [Notes]
-category: Journal
-draft: true
----
-```
-
-Set `draft` to `false` when ready to publish, then run `pnpm check`, `pnpm type-check` and `pnpm build`. Article-scene components retain their animation structure and accept your own text and images through component properties.
-
-### Connect services and add data
-
-Comments and analytics are disabled by default. Configure your own services in their respective files to enable them. Endpoints in `serviceConfig.ts` are empty by default; custom comment labels, friend status and related features require a compatible backend.
-
-Posts, friends, galleries, music and bill data start empty or as templates. Keep the bill file's structure when adding your own records. Build output, local debugging files, comment servers and deployment operations are managed separately.
+Every replaceable image — avatar, wallpapers, covers, intro characters, favicon, sponsor QR codes and more — is listed in [`docs/图片替换清单.md`](docs/图片替换清单.md) (Chinese). Replace the files listed there; no component changes are needed.
 
 ## Project structure
 
 ```text
 src/
 ├── config/       Site and theme configuration
-├── content/      Posts and independent page content
+├── content/      Posts, projects and standalone pages
 ├── components/   Astro and Svelte components
 ├── layouts/      Page layouts
-├── pages/        Routes and static APIs
+├── pages/        Routes and static API endpoints
 ├── styles/       Global and component styles
 └── data/         Site data templates
-public/           Website static assets
-scripts/          Build and authoring tools
+public/           Static assets
+scripts/          Build and content helpers
 docs/
-├── images/       README theme previews
+├── images/       README theme screenshots
 └── licenses/     Third-party licenses and notices
 ```
 
 ## License and credits
 
-Aemeath builds on [CuteLeaf / Firefly](https://github.com/CuteLeaf/Firefly) and [saicaca / Fuwari](https://github.com/saicaca/fuwari). Thank you to the original authors and contributors. The Pure layouts adapt [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure) and retain its [Apache-2.0 notice](docs/licenses/astro-theme-pure-LICENSE.txt).
+GleanBlog is a re-development based on [Aemeath](https://github.com/Jarvis0227/Aemeath): the dual-theme architecture, page components and content organization come from upstream, with site-specific changes layered on top. Aemeath in turn builds on [CuteLeaf / Firefly](https://github.com/CuteLeaf/Firefly) and [saicaca / Fuwari](https://github.com/saicaca/fuwari); thanks to the original authors and contributors. The Pure layout is adapted from [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure), keeping its [Apache-2.0 notice](docs/licenses/astro-theme-pure-LICENSE.txt).
 
-See the [MIT License](LICENSE) for project code and [`docs/licenses/`](docs/licenses/) for third-party notices. Characters, wallpapers, music and other third-party assets remain subject to their respective rights and licenses.
+Code is released under the [MIT License](LICENSE); third-party notices live in [`docs/licenses/`](docs/licenses/). Characters, wallpapers, music and other third-party assets remain under their own licenses.

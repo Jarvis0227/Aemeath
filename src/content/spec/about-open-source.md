@@ -1,5 +1,7 @@
 # 开源项目
 
-请在 `src/content/spec/about-open-source.md` 中添加自己的项目。
+- 本站源码：[GleanBlog](https://github.com/LdyTima/GleanBlog)
+- 基于 [Aemeath](https://github.com/Jarvis0227/Aemeath) 的再次开发（上游项目，双主题与页面结构来自这里）
+- 框架与工具：Astro、Svelte、Tailwind CSS、Pagefind、Biome
 
-本站主题：[Aemeath](https://github.com/Jarvis0227/Aemeath)。
+> 这里的仓库地址请与 `src/config/projectConfig.ts` 中的 `projectRepo` 保持一致。

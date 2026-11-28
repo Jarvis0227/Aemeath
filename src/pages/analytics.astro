@@ -1,9 +1,12 @@
 ---
 import { Icon } from "astro-icon/components";
 import AnalyticsSnapshot from "@/components/widget/AnalyticsSnapshot.astro";
-import { analyticsConfig, commentConfig } from "@/config";
+import { analyticsConfig, commentConfig, siteConfig } from "@/config";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
-import { COMMENT_AVATAR_PROVIDERS, DEFAULT_COMMENT_AVATAR } from "@/utils/comment-avatars";
+import {
+	COMMENT_AVATAR_PROVIDERS,
+	DEFAULT_COMMENT_AVATAR,
+} from "@/utils/comment-avatars";
 
 const umamiAnalytics = analyticsConfig.umamiAnalytics;
 const shareId = umamiAnalytics?.shareId ?? "";
@@ -68,7 +71,7 @@ const walineServerUrl =
 			</div>
 
 			<div class="analytics-hero__rail" aria-hidden="true">
-				<span>RZ / 2026</span>
+				<span>{siteConfig.title} / {new Date().getFullYear()}</span>
 				<span></span>
 				<span>MEASURE WHAT MATTERS</span>
 			</div>

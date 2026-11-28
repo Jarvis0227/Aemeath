@@ -1,7 +1,7 @@
 {
-  "name": "aemeath",
+  "name": "gleanblog",
   "type": "module",
-  "version": "4.3.0",
+  "version": "1.0.0",
   "scripts": {
     "dev": "pnpm friend-colors && astro dev",
     "start": "pnpm dev",

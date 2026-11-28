@@ -72,10 +72,53 @@ const specCollection: SpecCollection = defineCollection({
 	schema: z.object({}),
 });
 
+type ProjectData = {
+	title: string;
+	published: Date;
+	draft: boolean;
+	order?: number;
+	description: string;
+	image: string;
+	tags: string[];
+	link: { label: string; icon: string; value: string }[];
+	status: string;
+	lang: string;
+};
+
+type ProjectsCollection = CollectionConfig<z.ZodType<ProjectData>>;
+
+// 项目集合：正文即项目 README，frontmatter 供列表卡片与详情页顶部使用
+const projectsCollection: ProjectsCollection = defineCollection({
+	loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/projects" }),
+	schema: z.object({
+		title: z.string(),
+		published: z.date(),
+		draft: z.boolean().optional().default(false),
+		order: z.number().optional(),
+		description: z.string().optional().default(""),
+		image: z.string().optional().default(""),
+		tags: z.array(z.string()).optional().default([]),
+		link: z
+			.array(
+				z.object({
+					label: z.string(),
+					icon: z.string().optional().default(""),
+					value: z.string(),
+				}),
+			)
+			.optional()
+			.default([]),
+		status: z.string().optional().default(""),
+		lang: z.string().optional().default(""),
+	}),
+});
+
 export const collections: {
 	posts: typeof postsCollection;
 	spec: typeof specCollection;
+	projects: typeof projectsCollection;
 } = {
 	posts: postsCollection,
 	spec: specCollection,
+	projects: projectsCollection,
 };

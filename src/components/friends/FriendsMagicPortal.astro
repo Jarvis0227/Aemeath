@@ -1,5 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
+import { siteConfig } from "@/config";
 import type { FriendLink } from "@/types/friendsConfig";
 
 interface Props {
@@ -8,7 +9,11 @@ interface Props {
 }
 
 const { items, routeMode = false } = Astro.props;
-const availableItems = items.filter((item) => !item.temporarilyUnavailable && (!item.visibilityStatus || item.visibilityStatus === "normal"));
+const availableItems = items.filter(
+	(item) =>
+		!item.temporarilyUnavailable &&
+		(!item.visibilityStatus || item.visibilityStatus === "normal"),
+);
 ---
 
 <div
@@ -25,7 +30,7 @@ const availableItems = items.filter((item) => !item.temporarilyUnavailable && (!
 	<div class="friends-portal-backdrop" data-portal-close></div>
 	<div class="friends-portal-transition" aria-hidden="true"></div>
 	<div class="friends-portal-shell" role="document">
-		<div class="friends-portal-caption-layer" aria-hidden="true">即将驶出朝朝听雨</div>
+		<div class="friends-portal-caption-layer" aria-hidden="true">即将驶出{siteConfig.title}</div>
 		<div
 			class="friends-portal-frame"
 			data-portal-frame

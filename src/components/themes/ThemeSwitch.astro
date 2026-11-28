@@ -1,7 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import FontSwitch from "@/components/controls/FontSwitch.svelte";
-import { siteThemeConfig } from "@/config/siteThemeConfig";
+import { siteThemeConfig, siteThemeOptions } from "@/config/siteThemeConfig";
 
 interface Props {
 	id: string;
@@ -11,10 +11,11 @@ interface Props {
 }
 const { id, showFonts = false, inline = false, navigation = false } = Astro.props;
 const label = inline && showFonts ? "主题与字体" : "主题";
-const choices = [
-	{ value: "aemeath", name: "Aemeath", detail: "壁纸 · 卡片 · 侧栏" },
-	{ value: "pure", name: "Pure", detail: "简洁导航 · 专注阅读" },
-];
+const choices = siteThemeOptions.map((option) => ({
+	value: option.value,
+	name: option.name,
+	detail: option.detail,
+}));
 ---
 
 {siteThemeConfig.enabled && (
@@ -47,6 +48,7 @@ const choices = [
 <script>
 	import { siteThemeConfig } from "@/config/siteThemeConfig";
 	import type { SiteTheme } from "@/types/siteThemeConfig";
+	import { getStoredSiteTheme, setStoredSiteTheme } from "@/utils/setting-utils";
 
 	function syncThemeChoices() {
 		const theme = document.documentElement.dataset.siteTheme ?? siteThemeConfig.defaultTheme;
@@ -58,13 +60,9 @@ const choices = [
 	function chooseTheme(theme: SiteTheme) {
 		if (document.documentElement.dataset.siteTheme === theme) return;
 		const destination = new URL(window.location.href);
-		try {
-			localStorage.setItem("rainzt.site-theme.v1", theme);
-			// A URL override must not defeat the visitor's new selection.
-			destination.searchParams.delete("siteTheme");
-		} catch {
-			destination.searchParams.set("siteTheme", theme);
-		}
+		// A URL override must not defeat the visitor's new selection.
+		destination.searchParams.delete("siteTheme");
+		if (!setStoredSiteTheme(theme)) destination.searchParams.set("siteTheme", theme);
 		// A document navigation releases the outgoing layout's islands and effects.
 		window.location.assign(destination.href);
 	}
@@ -91,13 +89,11 @@ const choices = [
 	});
 	window.addEventListener("pageshow", (event) => {
 		if (event.persisted && siteThemeConfig.enabled && !new URLSearchParams(location.search).has("siteTheme")) {
-			try {
-				const saved = localStorage.getItem("rainzt.site-theme.v1");
-				if ((saved === "pure" || saved === "aemeath") && saved !== document.documentElement.dataset.siteTheme) {
-					location.reload();
-					return;
-				}
-			} catch { /* The current document still works without storage. */ }
+			const saved = getStoredSiteTheme(siteThemeConfig.defaultTheme);
+			if (saved !== document.documentElement.dataset.siteTheme) {
+				location.reload();
+				return;
+			}
 		}
 		syncThemeChoices();
 	});

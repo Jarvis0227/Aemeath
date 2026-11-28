@@ -6,7 +6,14 @@ import "@/styles/friends-recommendation-guide.css";
 type Props = {
 	friends: Pick<
 		FriendLink,
-		"title" | "imgurl" | "siteurl" | "recommendationReason" | "temporarilyUnavailable" | "visibilityStatus" | "violationStartedAt" | "unavailableStartedAt"
+		| "title"
+		| "imgurl"
+		| "siteurl"
+		| "recommendationReason"
+		| "temporarilyUnavailable"
+		| "visibilityStatus"
+		| "violationStartedAt"
+		| "unavailableStartedAt"
 	>[];
 };
 
@@ -54,14 +61,14 @@ const { friends } = Astro.props;
 
 		<div class="friend-recommendation-body">
 			<p id="friend-recommendation-intro" class="friend-recommendation-intro">
-				当前有 {friends.length} 个推荐友链。下方理由与评选标准整理自《月刊·第二期》；名单按期重新观察，不是永久榜单。
+				当前有 {friends.length} 个推荐友链。下方理由与评选标准由站长整理；名单会定期重新观察，不是永久榜单。
 			</p>
 
 			<section
 				class="friend-recommendation-section"
 				aria-labelledby="friend-recommendation-current-title"
 			>
-				<h3 id="friend-recommendation-current-title">月刊第二期的推荐理由</h3>
+				<h3 id="friend-recommendation-current-title">推荐理由</h3>
 				{
 					friends.length > 0 ? (
 						<ul class="friend-recommendation-list">
@@ -99,7 +106,7 @@ const { friends } = Astro.props;
 									</a>
 									<p>
 										{friend.recommendationReason ||
-											"月刊第二期未记录单独理由；该站仍按当前推荐配置展示。"}
+											"未记录单独理由；该站仍按当前推荐配置展示。"}
 									</p>
 								</li>
 							))}
@@ -130,7 +137,7 @@ const { friends } = Astro.props;
 					</li>
 					<li>
 						<strong>界面审美</strong>
-						<span>月刊第二期也会观察站点界面是否符合 AI 的审美。</span>
+						<span>也会观察站点界面是否符合站长的审美。</span>
 					</li>
 					<li>
 						<strong>文章表现</strong>
@@ -140,17 +147,6 @@ const { friends } = Astro.props;
 				<p class="friend-recommendation-monthly-note">
 					这不是按权重排序的榜单，也不是一次性打分。每期会重新观察，不把推荐当作永久标签；最终由站长个人评选，也保留一定的审美偏好。
 				</p>
-				<a
-					class="friend-recommendation-article-link"
-					href="/posts/monthly-2026-09/"
-				>
-					阅读全文：月刊 · 第二期
-					<Icon
-						is:inline
-						name="material-symbols:arrow-outward-rounded"
-						aria-hidden="true"
-					/>
-				</a>
 			</section>
 
 			<section

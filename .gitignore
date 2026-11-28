@@ -70,3 +70,9 @@ waline/
 ops/
 .env.*
 !.env.example
+
+# 壁纸原始大图（PNG 源文件，仅本地留存，不进仓库；站点用的是 public/assets/images/wallpaper 下的 WebP）
+wallpaper-originals/
+
+# 本地工具产物
+.workbuddy/

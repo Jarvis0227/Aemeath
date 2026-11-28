@@ -1,3 +1,7 @@
+---
+import { siteConfig } from "@/config/siteConfig";
+---
+
 <welcome-toast
 	class="welcome-toast"
 	aria-live="polite"
@@ -7,7 +11,7 @@
 	<div class="welcome-toast-icon" aria-hidden="true">✦</div>
 	<div class="welcome-toast-copy">
 		<span class="welcome-toast-kicker">WELCOME</span>
-		<strong class="welcome-toast-title">欢迎来到Aemeath</strong>
+		<strong class="welcome-toast-title">欢迎来到{siteConfig.title}</strong>
 		<p class="welcome-toast-message">很高兴在这里遇见你。</p>
 	</div>
 	<button class="welcome-toast-close" type="button" aria-label="关闭欢迎提示">
@@ -147,6 +151,7 @@
 
 <script>
 	import { serviceConfig } from "@/config/serviceConfig";
+	import { siteConfig } from "@/config/siteConfig";
 	const welcomeSessionKey = "rain_welcome_seen_v1";
 
 	function getTimeGreeting(hour: number): string {
@@ -217,7 +222,7 @@
 			);
 			const greeting = getTimeGreeting(new Date().getHours());
 
-			if (title) title.textContent = `${greeting}，欢迎来到Aemeath`;
+			if (title) title.textContent = `${greeting}，欢迎来到${siteConfig.title}`;
 			this.dataset.state = "visible";
 			if (!serviceConfig.visitorLocationUrl) {
 				if (message) message.textContent = "很高兴在这里遇见你。";

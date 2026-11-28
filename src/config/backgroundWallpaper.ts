@@ -1,43 +1,20 @@
 import type { BackgroundWallpaperConfig } from "@/types/backgroundWallpaper";
 
-export const homepageWallpaper = "/assets/images/wallpaper/homepage-anniversary-fireworks-20260930.webp";
-export const alternateHomepageWallpaper = "/assets/images/wallpaper/homepage-anniversary-blossoms.webp";
-export const mobileHomepageWallpaper = "/assets/images/wallpaper/homepage-anniversary-mobile-20260930.webp";
-const originalWallpaperImages = Array.from(
-	{ length: 24 },
+export const homepageWallpaper = "/assets/images/wallpaper/homepage-default.webp";
+export const alternateHomepageWallpaper = "/assets/images/wallpaper/homepage-alternate.webp";
+export const mobileHomepageWallpaper = "/assets/images/wallpaper/homepage-mobile.webp";
+
+// 壁纸库：public/assets/images/wallpaper/wallpaper-01.webp ~ wallpaper-20.webp
+// 换图时请保持 "wallpaper-两位数字.webp" 命名，界面里的壁纸选择器会按这个规则自动找 thumbs/ 下的缩略图。
+const WALLPAPER_COUNT = 20;
+const wallpaperImages = Array.from(
+	{ length: WALLPAPER_COUNT },
 	(_, index) =>
 		`/assets/images/wallpaper/wallpaper-${String(index + 1).padStart(2, "0")}.webp`,
 );
 
-const importedWutheringWavesImages = Array.from(
-	{ length: 23 },
-	(_, index) =>
-		`/assets/images/wallpaper/wallpaper-${String(index + 25).padStart(2, "0")}.webp`,
-);
-
-const wutheringWavesWallpaperImages = [
-	originalWallpaperImages[0],
-	...importedWutheringWavesImages,
-];
-const otherWallpaperImages = originalWallpaperImages.slice(1);
-const desktopWallpaperImages = [
-	homepageWallpaper,
-	alternateHomepageWallpaper,
-	...wutheringWavesWallpaperImages,
-	...otherWallpaperImages,
-];
-
-const mobileOnlyWutheringWavesImages = Array.from(
-	{ length: 3 },
-	(_, index) =>
-		`/assets/images/wallpaper/wallpaper-mobile-${String(index + 1).padStart(2, "0")}.webp`,
-);
-const mobileWallpaperImages = [
- mobileHomepageWallpaper,
- ...mobileOnlyWutheringWavesImages,
-	...wutheringWavesWallpaperImages,
-	...otherWallpaperImages,
-];
+const desktopWallpaperImages = wallpaperImages;
+const mobileWallpaperImages = wallpaperImages;
 
 export const backgroundWallpaper: BackgroundWallpaperConfig = {
 	// 壁纸模式："banner" 横幅壁纸，"fullscreen" 全屏壁纸，"overlay" 全屏透明，"none" 纯色背景无壁纸

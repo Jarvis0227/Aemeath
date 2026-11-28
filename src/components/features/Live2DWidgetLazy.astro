@@ -17,6 +17,8 @@ const { config } = Astro.props;
 <div id="l2d-widget-lazy-container" data-config={JSON.stringify(config)}></div>
 
 <script>
+	import { projectRepoUrl } from "@/config/projectConfig";
+
 	async function initLive2DWidget() {
 		const container = document.getElementById("l2d-widget-lazy-container");
 		if (!container) return;
@@ -75,8 +77,7 @@ const { config } = Astro.props;
 				home: () => (window.location.href = "/"),
 				scrollToTop: () => window.scrollTo({ top: 0, behavior: "smooth" }),
 				sleep: (widget) => widget.sleep(),
-				github: () =>
-					window.open("https://github.com/Jarvis0227/Aemeath", "_blank"),
+				github: () => window.open(projectRepoUrl, "_blank"),
 				switchModel: (widget) => {
 					const models = JSON.parse(widgetContainer.dataset.models || "[]");
 					currentModelIndex = (currentModelIndex + 1) % models.length;
