@@ -1,10 +1,9 @@
 <div align="center">
   <h1>Aemeath</h1>
   <p><strong>朝朝听雨 · 物物而不物于物，念念而不念于念</strong></p>
-  <p>一套文章，两种读法。用 Aemeath 做一本有插画的手帐，用 Pure 安静地读长文。</p>
   <p>
-    <a href="https://rainzt.cn/?siteTheme=aemeath">体验手帐首页</a> ·
-    <a href="https://rainzt.cn/?siteTheme=pure">体验 Pure</a> ·
+    <a href="https://rainzt.cn/?siteTheme=aemeath">Aemeath 预览</a> ·
+    <a href="https://rainzt.cn/?siteTheme=pure">Pure 预览</a> ·
     <a href="https://rainzt.cn/blog-changelog/">版本记录</a> ·
     <a href="https://github.com/Jarvis0227/Aemeath/issues">问题反馈</a>
   </p>
@@ -31,15 +30,15 @@
   <a href="#常用命令">常用命令</a>
 </p>
 
-**Aemeath** 是个人博客 [朝朝听雨](https://rainzt.cn/) 的开源版本，基于 [CuteLeaf / Firefly](https://github.com/CuteLeaf/Firefly) 继续开发。Astro 负责生成静态页面，Svelte 负责搜索、外观设置等交互。文章保存在仓库里，用 Markdown 或 MDX 写作。
+**Aemeath** 是 [朝朝听雨](https://rainzt.cn/) 使用的博客主题，基于 [Firefly](https://github.com/CuteLeaf/Firefly) 二次开发。主题使用 Astro 7 和 Svelte 5，支持 Markdown 和 MDX。Aemeath 和 Pure 共用文章、配置和页面地址。
 
-第一次使用可以直接运行示例站。三篇带封面的文章、一册插画、三张友链卡片和一条版本时间线都已配好，无需申请服务密钥。想边看边改，先打开[上手文章的源码](src/content/posts/first-post/index.md)。
+仓库附带[示例文章](src/content/posts/first-post/index.md)、相册、友链和更新日志。运行示例站无需配置数据库或第三方服务。
 
 ## 双主题预览
 
-### Aemeath · 盛夏手帐
+### Aemeath
 
-树荫下的手帐卡片放着站名、快捷导航和书签。打开右上角的调色板，可以改用透明玻璃卡片。点击「纯享模式」隐藏页面控件，按 Esc 或向下滚动即可返回。
+首页默认显示全屏壁纸和手帐卡片。点击右上角的调色板，在「首页卡片」中可切换为「透明玻璃」。点击「纯享模式」可隐藏页面控件，按 Esc 或向下滚动退出。
 
 <p align="center">
   <a href="https://rainzt.cn/?siteTheme=aemeath">
@@ -49,9 +48,9 @@
 
 <p align="center"><a href="https://rainzt.cn/?siteTheme=aemeath">查看 Aemeath 主题 →</a></p>
 
-### Pure · 从文章列表开始
+### Pure
 
-首页直接展示文章、摘要和渐隐封面。进入长文后，可以沿着分级目录定位章节。切换布局时文章地址保持不变，深浅色偏好单独保存。
+首页以列表形式显示文章标题、摘要和封面。文章页提供分级目录和阅读进度。浏览器分别保存布局和深浅色设置。
 
 <p align="center">
   <a href="https://rainzt.cn/?siteTheme=pure">
@@ -61,14 +60,13 @@
 
 <p align="center"><a href="https://rainzt.cn/?siteTheme=pure">查看 Pure 主题 →</a></p>
 
-> 两张大图来自作者站。公开版使用独立的示例内容，默认关闭评论、定位、访问统计和听雨茶室。截图中的访客身份、城市、评论和访问量来自作者站的服务。
+> 以上截图来自 [朝朝听雨](https://rainzt.cn/)。公开版使用示例数据，默认关闭评论、定位、访问统计和听雨茶室。
 
 ### 友链与移动端预览
 
-以下图片截自公开版。友链页用三个开源项目演示推荐标签、头像取色与普通卡片，点击图片可看原图。
+以下截图来自公开版示例站。友链页展示了普通卡片和按月份推荐的卡片。
 
 [![桌面端友链示例，三张项目卡片与两侧栏](docs/images/demo-friends.png)](docs/images/demo-friends.png)
-
 
 <table>
   <tr>
@@ -81,16 +79,16 @@
 
 ## 功能特性
 
-| 模块 | 可以做什么 |
+| 模块 | 功能 |
 | --- | --- |
 | 首页与外观 | 在手帐和玻璃卡片之间切换，分别设置电脑与手机壁纸，调整字体、主题色、网格和列表布局。 |
 | 文章与阅读 | 用分类、标签和归档组织文章。阅读时可通过目录、阅读进度、相关文章和站内双链继续浏览。 |
-| 月刊与专题 | 首页提示最近一期月刊。年度示例把七个月的手记做成能翻页的序章，正文保持独立可读。 |
+| 月刊与专题 | 首页提示最近一期月刊。十二月刊包含可翻页的序章，支持跳过和回看。 |
 | 搜索与订阅 | 构建时生成 Pagefind 全文索引、RSS 和站点地图。朋友圈可以汇总友链的 RSS 或 Atom 更新。 |
 | 友链与留言 | 支持推荐月份、标签筛选、随机漫游、头像取色和延迟快照。接入 Waline 后可使用信笺式留言和友链申请模板。 |
 | 个人页面 | 编辑关于页、相册、工具推荐和博客日志。追番、账单、赞助等页面按需启用。 |
 
-**V4.17.3 的阅读体验**　首次打开十二月刊可以翻阅序章。读到末页进入正文后，同一浏览器再次打开会直达文章。想重看时，在封面附近点「回看」。带章节锚点的链接会直接定位，系统开启「减少动态效果」时可手动播放。序章资源加载失败时仍可阅读正文。
+**V4.17.3 更新**　从十二月刊序章末页进入正文后，浏览器会保存已读状态。再次访问时直接显示正文，点击封面附近的「回看」可重播序章。带锚点的链接直接定位到对应章节。开启「减少动态效果」或序章加载失败时，页面默认显示正文。
 
 ## 快速开始
 
@@ -103,21 +101,17 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-打开终端给出的地址，默认是 [localhost:4321](http://localhost:4321/)。第一次启动建议试三件事。
+开发服务器默认地址为 [localhost:4321](http://localhost:4321/)，实际端口以终端输出为准。可通过 URL 参数切换 [Aemeath](http://localhost:4321/?siteTheme=aemeath) 和 [Pure](http://localhost:4321/?siteTheme=pure)。
 
-1. 依次打开 [Aemeath](http://localhost:4321/?siteTheme=aemeath) 和 [Pure](http://localhost:4321/?siteTheme=pure)，对照同一批文章在两种布局中的位置。
-2. 打开[第一篇文章](http://localhost:4321/posts/first-post/)，在编辑器里改动它的 `title`，保存后观察标题、归档和首页卡片。
-3. 打开[十二月刊](http://localhost:4321/posts/monthly-2026-12/)，翻阅序章。要体验完整搜索，请继续做一次[生产构建](#静态部署)。
+本地示例包括[建站指南](http://localhost:4321/posts/first-post/)和[十二月刊](http://localhost:4321/posts/monthly-2026-12/)。测试全文搜索前，先完成一次[生产构建](#静态部署)。
 
 ## 示例导览
-
-下表的网址相对于你刚启动的站点。右栏链接直达仓库中的文件。
 
 | 页面 | 演示内容 | 从哪里修改 |
 | --- | --- | --- |
 | `/posts/first-post/` | 置顶的建站指南，含本地封面和正文插图 | [上手文章](src/content/posts/first-post/index.md) |
-| `/posts/markdown-guide/` | 一场雨的观察手记，含表格、公式、折叠答案和可执行的 JS 示例 | [排版示例](src/content/posts/markdown-guide/index.md) |
-| `/posts/monthly-2026-12/` | 七张明信片与可回看的年度序章 | [正文](src/content/posts/monthly-2026-12/index.md) · [手记与配图](public/monthly-2026-12/issue.js) |
+| `/posts/markdown-guide/` | Markdown 排版、表格、公式、折叠块和 JavaScript 代码 | [排版示例](src/content/posts/markdown-guide/index.md) |
+| `/posts/monthly-2026-12/` | 年度月刊的序章、正文和回看功能 | [正文](src/content/posts/monthly-2026-12/index.md) · [手记与配图](public/monthly-2026-12/issue.js) |
 | `/gallery/postcards/` | 同一组插画的相册视图 | [相册配置](src/config/galleryConfig.ts) · [图片清单](public/gallery/postcards/urls.txt) |
 | `/friends/` | Firefly、Astro Theme Pure 和 Fuwari 的项目推荐卡，演示普通与推荐样式 | [卡片数据](src/config/friendsConfig.ts) · [申请说明](src/content/spec/friends.mdx) |
 | `/about/`、`/guestbook/` | 个人简介、开源致谢和留言邀请 | [关于](src/content/spec/about.md) · [项目](src/content/spec/about-open-source.md) · [留言板](src/content/spec/guestbook.md) |
@@ -127,12 +121,12 @@ pnpm dev
 
 - **保留文章地址**时，直接改写对应目录的 `index.md` 并替换同目录的封面。删除示例时，同时检查[资料书签](src/config/profileConfig.ts)、[侧栏公告](src/config/announcementConfig.ts)、关于页和其他文章里的链接。
 - **保留月刊序章**时，沿用 `monthly-2026-12` 目录名。[文章路由](src/pages/posts/%5B...slug%5D.astro) 按这个标识加载[序章组件](src/components/article/DecemberOpening.astro)。在 `issue.js` 中改写七篇手记和结尾，按注释顺序替换配图。普通月刊可用 `monthly-YYYY-MM` 命名，首页会选取日期已到的最新非草稿月刊。
-- **换一册照片**时，在 `galleryConfig.ts` 填写相册 `id`，将图片放进 `public/gallery/<id>/`，也可以在其中的 `urls.txt` 每行写一条图片路径。封面依次采用配置中的 `cover`、目录中的 `cover.*`、第一张图片。
+- **添加相册**时，在 `galleryConfig.ts` 填写相册 `id`，将图片放进 `public/gallery/<id>/`，也可以在其中的 `urls.txt` 每行写一条图片路径。封面依次采用配置中的 `cover`、目录中的 `cover.*`、第一张图片。
 - **改写独立页面**时，保留 `src/content/spec/` 下的文件名。关于页、友链和留言板按文件名读取内容。关于页的项目卡与兴趣标签可在 [about.astro](src/pages/about.astro) 中修改。
 
 ## 内容与配置
 
-建议先换掉域名、站名和个人资料，再调整布局。配置文件集中在 [src/config](src/config/README.md)，对应类型可在 [src/types](src/types/) 查阅。
+配置文件集中在 [src/config](src/config/README.md)，对应类型可在 [src/types](src/types/) 查阅。
 
 | 目标 | 入口和字段 |
 | --- | --- |
@@ -152,10 +146,10 @@ pnpm dev
 
 ```ts
 {
-    title: "海风来信",
+    title: "示例博客",
     siteurl: "https://blog.example.com/",
     imgurl: "/images/demo/friends/firefly.svg",
-    desc: "海边散步和每月读书笔记。",
+    desc: "个人博客，主要发布读书笔记。",
     tags: ["随笔", "阅读"],
     rss: "https://blog.example.com/rss.xml",
     weight: 10,
@@ -181,27 +175,27 @@ pnpm dev
 ## 写作指南
 
 ```sh
-pnpm new-post seaside/index
+pnpm new-post site-setup/index
 ```
 
-命令会生成 `src/content/posts/seaside/index.md`，对应 `/posts/seaside/`。指定 `.mdx` 后缀可新建 MDX。同名文件已存在时，脚本会停止并保留原文。生成模板中的 `draft` 默认为 `false`，未写完时记得先改为 `true`。
+命令会生成 `src/content/posts/site-setup/index.md`，对应 `/posts/site-setup/`。指定 `.mdx` 后缀可新建 MDX。同名文件已存在时，脚本会停止并保留原文。生成模板中的 `draft` 默认为 `false`，未写完时记得先改为 `true`。
 
 ### Frontmatter
 
 ```markdown
 ---
-title: 海边的第七级台阶
+title: 如何设置博客域名
 published: 2026-12-12
-description: 傍晚的潮水，在相同的位置留下了两条线。
-category: 散步
-tags: [海边, 随笔]
+description: 修改站点地址并检查 RSS 和站点地图。
+category: 建站
+tags: [Astro, RSS]
 draft: true
 aiPolished: false
 ---
 
-## 四点到五点
+## 设置站点地址
 
-去的时候有七级台阶露在水面上。回来时，只剩下三级。
+打开 `src/config/siteConfig.ts`，将 `site_url` 改为博客的正式域名。
 ```
 
 | 字段 | 用法 |
@@ -219,9 +213,9 @@ aiPolished: false
 
 ### Markdown 扩展
 
-把[排版示例源码](src/content/posts/markdown-guide/index.md)和本地页面并排打开，可以直接对照这些写法。
+完整示例见 [markdown-guide/index.md](src/content/posts/markdown-guide/index.md)。
 
-| 想表达的内容 | 写法 |
+| 语法 | 写法 |
 | --- | --- |
 | 提示信息 | 引用第一行写 `> [!TIP]`，下一行用 `> ` 开头写正文。 |
 | 数学公式 | 行内用 `$v = s/t$`，独立公式用一对 `$$` 包住内容。 |

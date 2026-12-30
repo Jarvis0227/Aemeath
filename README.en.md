@@ -1,7 +1,6 @@
 <div align="center">
   <h1>Aemeath</h1>
   <p><strong>朝朝听雨 · 物物而不物于物，念念而不念于念</strong></p>
-  <p>A personal blog with two layouts, an illustrated journal and a shared Markdown library.</p>
   <p>
     <a href="https://rainzt.cn/">Live blog</a> ·
     <a href="https://github.com/Jarvis0227/Aemeath">Source</a> ·
@@ -30,15 +29,15 @@
   <a href="#commands">Commands</a>
 </p>
 
-Aemeath is the open-source edition of [Rain’s personal blog](https://rainzt.cn/). Astro builds the pages from Markdown and MDX. Svelte handles interactive features such as search, appearance settings and the table of contents. Readers can switch between an illustrated homepage and a quieter reading layout without changing the address of a post.
+Aemeath is the blog theme used at [rainzt.cn](https://rainzt.cn/). It is based on [Firefly](https://github.com/CuteLeaf/Firefly) and uses Astro 7 and Svelte 5. Both layouts use the same Markdown and MDX posts, configuration and URLs.
 
-The public edition includes three sample posts in Simplified Chinese, a seven-image gallery and a directory of open-source projects. You can build and explore these pages without a database or service credentials. The live blog has its own articles, reader accounts and community services.
+The repository includes three sample posts in Simplified Chinese, a gallery, a link directory and a changelog. The examples run without a database or service credentials.
 
 ## Theme previews
 
 ### Aemeath
 
-A full-screen illustration frames a journal card with ribbon bookmarks and character stickers. Try the glass card to show your configured site title, or select **纯享模式** to hide the controls and enjoy the wallpaper.
+The homepage displays a full-screen wallpaper and a journal card. Open the appearance settings to switch to the glass card. Select **纯享模式** to hide the controls. Press Esc or scroll down to exit.
 
 <p align="center">
   <a href="https://rainzt.cn/?siteTheme=aemeath">
@@ -46,11 +45,11 @@ A full-screen illustration frames a journal card with ribbon bookmarks and chara
   </a>
 </p>
 
-<p align="center"><a href="https://rainzt.cn/?siteTheme=aemeath">Explore Aemeath →</a></p>
+<p align="center"><a href="https://rainzt.cn/?siteTheme=aemeath">Preview Aemeath →</a></p>
 
 ### Pure
 
-Pure opens directly on the post list. Faded covers give each entry its own color, while the reading view keeps the current heading in sight as you scroll.
+The homepage lists posts with titles, excerpts and cover images. Article pages include a nested table of contents and a reading progress indicator.
 
 <p align="center">
   <a href="https://rainzt.cn/?siteTheme=pure">
@@ -58,14 +57,13 @@ Pure opens directly on the post list. Faded covers give each entry its own color
   </a>
 </p>
 
-<p align="center"><a href="https://rainzt.cn/?siteTheme=pure">Explore Pure →</a></p>
+<p align="center"><a href="https://rainzt.cn/?siteTheme=pure">Preview Pure →</a></p>
 
-Both layouts share one collection of posts, URLs, navigation and comment threads. The browser remembers the layout separately from light or dark mode. See the [theme implementation notes in Chinese](docs/site-themes.md).
+The browser remembers the layout separately from light or dark mode. See the [theme implementation notes in Chinese](docs/site-themes.md).
 
 ### Link directory and mobile previews
 
 [![Desktop link directory with three example project cards](docs/images/demo-friends.png)](docs/images/demo-friends.png)
-
 
 <table>
   <tr>
@@ -78,7 +76,7 @@ Both layouts share one collection of posts, URLs, navigation and comment threads
 
 ## Features
 
-| Area | What you can try |
+| Area | Features |
 | --- | --- |
 | Homepage | Choose a journal or glass card, set separate desktop and mobile wallpapers, adjust fonts and accent colors, and switch between grid and list views. |
 | Reading | Follow the nested table of contents, jump to a section, browse related posts and navigate by tag, category or publication date. |
@@ -153,10 +151,10 @@ When chat is enabled, the [development proxy](astro.config.mjs) forwards `/chat-
 ## Writing a post
 
 ```sh
-pnpm new-post coastal-notes/index
+pnpm new-post site-setup/index
 ```
 
-This creates `src/content/posts/coastal-notes/index.md` and leaves an existing file untouched. Use an explicit `.mdx` extension for MDX. The scaffold starts with `draft: false`. Switch it to `true` while you write.
+This creates `src/content/posts/site-setup/index.md` and leaves an existing file untouched. Use an explicit `.mdx` extension for MDX. The scaffold starts with `draft: false`. Switch it to `true` while you write.
 
 ### Frontmatter
 
@@ -164,18 +162,18 @@ Only `title` and `published` are required. Keep the date unquoted. This example 
 
 ```markdown
 ---
-title: Notes from the coast
+title: How to set your blog domain
 published: 2026-12-12
-description: A walk along the shore after the last train.
-tags: [Travel, Photography]
-category: Journal
+description: Update the site URL and check the RSS feed and sitemap.
+tags: [Astro, RSS]
+category: Setup
 draft: true
 aiPolished: false
 ---
 
-## Last light
+## Set the site URL
 
-By the time I reached the pier, the tide had covered three steps.
+Set `site_url` in `src/config/siteConfig.ts` to the public URL of your blog.
 ```
 
 | Optional fields | Behavior |
