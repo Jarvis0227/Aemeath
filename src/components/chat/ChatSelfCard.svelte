@@ -40,8 +40,8 @@
 	<div class="card-body content-layer" class:loading={pending} inert={pending || Boolean(status)}>
 		{#if visitor}
 			<div class="welcome">
-				<strong>欢迎来听雨</strong>
-				<p>先看看大家在聊什么，取个昵称就能一起聊。</p>
+				<strong>正在浏览</strong>
+				<p>当前可以阅读公开消息，加入后可以发言。</p>
 			</div>
 		{:else}
 		<header>

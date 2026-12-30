@@ -73,7 +73,7 @@ export async function getChatShareCatalog(): Promise<ChatShareOption[]> {
 				preview: item.imgurl,
 				tags: item.tags,
 				recommendation: item.recommended && !isOwnSite
-					? month && month !== 8 ? `${month}月份推荐友链` : "推荐友链" : undefined,
+					? month ? `${month}月份推荐友链` : "推荐友链" : undefined,
 				friendDetails: {
 					ownSite: isOwnSite,
 					avatarColor: color && `--friend-avatar-hue: ${color.hue}; --friend-avatar-saturation: ${color.saturation}%;`,
