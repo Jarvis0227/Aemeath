@@ -1,9 +1,7 @@
-## 在树荫下写一封信
+## Aemeath 示例站
 
-这里是 **Aemeath** 的示例站。首页挂着一张手帐卡片，往下滚动就能翻阅文章。习惯先看目录的话，试试在显示设置中切到 Pure。
+本站用同一组文章演示两种布局。打开右上角的显示设置，在「站点主题」里切换 Aemeath 和 Pure。
 
-- 想搭自己的博客，先读 [写作入门](/posts/first-post/)。
-- 想试试长文阅读，翻开 [十二月刊](/posts/monthly-2026-12/)。
-- 只有一分钟，就去 [相册](/gallery/postcards/) 挑一张喜欢的明信片。
-
-你可以直接改写这篇介绍，文件在 `src/content/spec/about.md`。
+- [上手指南](/posts/first-post/)介绍如何更换首页壁纸、修改站名和发布文章。
+- [Markdown 排版示例](/posts/markdown-guide/)包含表格、公式和代码块。
+- [十二月刊](/posts/monthly-2026-12/)用七张插画演示翻页和回看。[相册](/gallery/postcards/)收录了原图。

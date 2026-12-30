@@ -45,8 +45,8 @@ const aboutChangelogEntries = blogChangelogEntries.slice(0, 4).map((entry) => {
 });
 
 const personalProjects = [
-	{ title: "七张明信片", description: "把半年的手记做成一册可以翻阅的月刊。", tags: ["插画", "动画"], tone: "gold", icon: "material-symbols:menu-book-rounded" },
-	{ title: "窗边的十二分钟", description: "用表格、公式和一小段程序，算出一场雨的节奏。", tags: ["Markdown", "JavaScript"], tone: "mint", icon: "material-symbols:terminal-rounded" },
+	{ title: "七张明信片", description: "十二月刊的七张插画，支持翻页、查看手记和回看。", tags: ["插画", "动画"], tone: "gold", icon: "material-symbols:menu-book-rounded" },
+	{ title: "Markdown 排版示例", description: "用一组观测数据演示表格、公式和代码块。", tags: ["Markdown", "JavaScript"], tone: "mint", icon: "material-symbols:terminal-rounded" },
 ];
 
 const interests = ["随笔", "插画", "摄影", "网页设计"];
@@ -110,7 +110,7 @@ const serverStats = [
 					<p class="profile-lead">{profileConfig.bio}</p>
 					<div class="profile-status" aria-label="当前状态">
 						<span class="profile-status__dot"></span>
-						<span>正在收集下一期月刊的素材</span>
+						<span>{siteConfig.themeVersion}</span>
 					</div>
 				</div>
 			</div>
@@ -156,10 +156,9 @@ const serverStats = [
 							<Icon is:inline name="material-symbols:menu-book-rounded" aria-hidden="true" />
 							<h2 id="readme-title">README.md</h2>
 						</div>
-						<span class="profile-panel__meta">公开 · 持续更新</span>
+						<span class="profile-panel__meta">{profileConfig.name}</span>
 					</header>
 					<div class="profile-readme__body">
-						<p class="profile-readme__quote">{profileConfig.bio}</p>
 						<Markdown class="profile-markdown">
 							<Content />
 						</Markdown>
@@ -170,9 +169,9 @@ const serverStats = [
 					<header class="profile-section-heading">
 						<div>
 							<p class="profile-section-kicker">MY PROJECTS</p>
-							<h2 id="personal-projects-title">写作项目</h2>
+							<h2 id="personal-projects-title">示例文章</h2>
 						</div>
-						<span class="profile-section-note">持续迭代中</span>
+						<span class="profile-section-note">{personalProjects.length} 篇</span>
 					</header>
 					<div class="project-grid">
 						{personalProjects.map((project) => (
@@ -188,12 +187,12 @@ const serverStats = [
 							</article>
 						))}
 					</div>
-					<p class="project-continuation"><a href="/archive/">去归档阅读作品 →</a></p>
+					<p class="project-continuation"><a href="/archive/">查看全部文章 →</a></p>
 				</section>
 
 				<section class="profile-panel card-base profile-foundation-panel" aria-labelledby="profile-foundation-title">
 					<header class="profile-section-heading">
-						<h2 id="profile-foundation-title">站在巨人的肩膀上</h2>
+						<h2 id="profile-foundation-title">开源项目</h2>
 						<span class="profile-section-note">开源致谢</span>
 					</header>
 					<p class="profile-foundation-copy">感谢为这些开源项目编写代码、整理文档和反馈问题的朋友们。</p>
@@ -210,7 +209,7 @@ const serverStats = [
 						<Icon is:inline name="material-symbols:explore-rounded" aria-hidden="true" />
 						<h2 id="interests-title">正在关注</h2>
 					</header>
-					<p>平时写些小事，偶尔也记录搭建博客的过程。</p>
+					<p>这里收录了建站笔记、排版示例和插画。</p>
 					<div class="chip-list">
 						{interests.map((item) => <span>{item}</span>)}
 					</div>
@@ -219,12 +218,12 @@ const serverStats = [
 				<section class="profile-panel profile-side-panel card-base" aria-labelledby="stack-title">
 					<header class="profile-side-heading">
 						<Icon is:inline name="material-symbols:terminal-rounded" aria-hidden="true" />
-						<h2 id="stack-title">技术轨迹</h2>
+						<h2 id="stack-title">技术栈</h2>
 					</header>
 					<div class="stack-list">
 						{stack.map((item) => <span>{item}</span>)}
 					</div>
-					<p class="profile-side-note">工具会变化，解决问题的方式会留下。</p>
+					<p class="profile-side-note">Astro 生成静态页面，Svelte 处理交互，Pagefind 提供搜索。</p>
 				</section>
 
 				<section class="profile-panel profile-side-panel card-base" aria-labelledby="connect-title">
@@ -268,7 +267,7 @@ const serverStats = [
 						<h2 id="profile-history-title">魔改日记</h2>
 						<a class="profile-history-more" href="/blog-changelog/">完整记录 <span aria-hidden="true">→</span></a>
 					</header>
-					<p class="profile-history-intro">从博客上线开始，记下几次重要变化。</p>
+					<p class="profile-history-intro">最近四次版本更新。</p>
 					<ol class="profile-history-list">
 						{aboutChangelogEntries.map((entry) => (
 							<li class="profile-history-item">
@@ -292,10 +291,10 @@ const serverStats = [
 		<footer class="profile-footer card-base">
 			<div>
 				<span class="profile-footer__eyebrow">OPEN SOURCE, OPEN CHANNEL</span>
-				<strong>如果你也在把想法变成东西，欢迎来坐坐。</strong>
+				<strong>友链与最近更新</strong>
 			</div>
 			<div class="profile-footer__links">
-				<a href="/friends/">认识友链 <Icon is:inline name="material-symbols:arrow-right-alt-rounded" aria-hidden="true" /></a>
+				<a href="/friends/">查看友链 <Icon is:inline name="material-symbols:arrow-right-alt-rounded" aria-hidden="true" /></a>
 				<a href="/moments/">看看朋友圈 <Icon is:inline name="material-symbols:arrow-right-alt-rounded" aria-hidden="true" /></a>
 			</div>
 		</footer>
@@ -826,17 +825,6 @@ const serverStats = [
 		overflow: visible;
 	}
 
-	.profile-readme__quote {
-		margin: 0 0 1.15rem;
-		padding: 0.8rem 1rem;
-		border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line-divider));
-		border-radius: 0.7rem;
-		background: color-mix(in srgb, var(--primary) 7%, var(--card-bg));
-		color: var(--text-color);
-		font-size: clamp(1rem, 1.8vw, 1.18rem);
-		font-weight: 700;
-		line-height: 1.7;
-	}
 
 	:global(.profile-markdown) {
 		margin: 0;
@@ -1744,10 +1732,6 @@ const serverStats = [
 			font-size: 0.62rem;
 		}
 
-		.profile-readme__quote {
-			padding: 0.7rem 0.8rem;
-			font-size: 0.92rem;
-		}
 
 		:global(.profile-markdown p) {
 			font-size: 0.86rem;

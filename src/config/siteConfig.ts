@@ -21,7 +21,7 @@ export const siteConfig: SiteConfig = {
 
 	// 站点描述
 	description:
-		"Aemeath 示例站 · 从一张明信片开始，记录写作、插画和生活。",
+		"Aemeath 博客主题示例站，包含建站指南、Markdown 排版示例和图文月刊。",
 
 	// 站点关键词
 	keywords: [

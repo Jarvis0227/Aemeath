@@ -3,7 +3,7 @@ import type { FriendLink, FriendsPageConfig } from "../types/friendsConfig";
 export const friendsPageConfig: FriendsPageConfig = {
 	title: "友链",
 	description:
-		"从这里出发，看看 Aemeath 借鉴过的开源项目。以下卡片用于演示资源推荐，不代表双方已交换友链。",
+		"这里列出 Aemeath 参考的三个开源项目。点击「推荐友链评选规范」可查看推荐理由和收录条件。",
 	showCustomContent: true,
 	showComment: true,
 	randomizeSort: false,
@@ -23,7 +23,7 @@ export const friendsConfig: FriendLink[] = [
 		recommended: true,
 		recommendationMonth: 5,
 		recommendationReason:
-			"想给博客换一种气质，可以从 Firefly 的首页开始，看看壁纸、侧栏和文章卡片怎样搭配。",
+			"Aemeath 基于 Firefly 开发。对照它的首页，可以看到壁纸、侧栏和文章列表在原主题中的布局。",
 		rss: [],
 		weight: 30,
 		enabled: true,
@@ -37,7 +37,7 @@ export const friendsConfig: FriendLink[] = [
 		recommended: true,
 		recommendationMonth: 9,
 		recommendationReason:
-			"排长文时，试着对照它的博客和文档页面，观察标题层级、目录和正文宽度。",
+			"Aemeath 的 Pure 布局参考了这个项目。它的文档页和博客文章使用不同的导航，适合同时维护教程和个人博客。",
 		rss: [],
 		weight: 20,
 		enabled: true,
@@ -46,7 +46,7 @@ export const friendsConfig: FriendLink[] = [
 		title: "Fuwari",
 		siteurl: "https://github.com/saicaca/fuwari",
 		imgurl: "/images/demo/friends/fuwari.svg",
-		desc: "从一篇 Markdown 开始搭博客。",
+		desc: "使用 Astro 和 Markdown 的博客模板。",
 		tags: ["Astro", "主题", "写作"],
 		rss: [],
 		weight: 10,

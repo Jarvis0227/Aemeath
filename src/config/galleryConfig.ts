@@ -6,7 +6,7 @@ export const galleryConfig: GalleryConfig = {
 		{
 			id: "postcards",
 			name: "七张明信片",
-			description: "从六月到十二月，每个月挑一张插画，给那段日子留一个书签。",
+			description: "十二月刊的七张插画，按六月至十二月的顺序排列。",
 			date: "2026-12-24",
 			tags: ["插画", "月刊"],
 		},

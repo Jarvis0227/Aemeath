@@ -127,14 +127,7 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 			// 主页横幅主标题字体大小
 			titleSize: "3.8rem",
 			// 主页横幅副标题
-			subtitle: [
-				"把重复交给脚本，把思考留给自己。",
-				"工具负责提速，判断与创造仍然属于人。",
-				"在每一次调试里，把复杂留给代码，把从容还给生活。",
-				"记录解决问题的过程，也收藏一路生长的痕迹。",
-				"自动化不是替代双手，而是为真正重要的事腾出时间。",
-				"让 AI 参与工作，把真实的感受留在文字里。",
-			],
+			subtitle: ["Aemeath 博客主题", "建站指南与 Markdown 示例"],
 			// 主页横幅副标题字体大小
 			subtitleSize: "1.5rem",
 			typewriter: {

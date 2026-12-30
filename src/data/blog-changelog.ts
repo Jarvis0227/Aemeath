@@ -41,7 +41,7 @@ export const blogChangelogEntries: BlogChangelogEntry[] = [
 		version: "V4.17.0",
 		displayDate: "2026 年 12 月 27 日",
 		kind: "功能",
-		title: "把一年装进七张明信片",
+		title: "十二月刊新增七张可翻页的明信片",
 		summary: "年度月刊加入独立序章、手记和目录。",
 		details: [
 			"滚动或触摸翻页，打开每个月的手记。序章资源不可用时仍能阅读正文。"
@@ -57,7 +57,7 @@ export const blogChangelogEntries: BlogChangelogEntry[] = [
 		version: "V4.16.0",
 		displayDate: "2026 年 12 月 26 日",
 		kind: "功能",
-		title: "把留言写成一封信",
+		title: "Waline 信笺与收信回执",
 		summary: "Waline 评论区加入信笺样式和收信回执。",
 		details: [
 			"配置自己的服务后即可体验。两套布局沿用相同的评论路径。"

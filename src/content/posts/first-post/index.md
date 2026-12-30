@@ -1,7 +1,7 @@
 ---
-title: 从一张海边的照片开始，搭好你的 Aemeath 博客
+title: Aemeath 上手指南
 published: 2026-12-01
-description: 给站点取名，试试手帐和玻璃卡片，再把第一篇图文放进归档。文中的文件路径都可以在项目里直接找到。
+description: 从修改首页站名开始，新建一篇带封面的文章，再用归档、搜索和 RSS 检查发布结果。
 image: "./cover.webp"
 imageColor: "#779ec2"
 category: 建站笔记
@@ -12,56 +12,60 @@ draft: false
 aiPolished: true
 ---
 
-假如相册里有一张舍不得删的海边照片，你会怎么把它寄给一年后的自己？我想把博客叫作「海风来信」，每次散步回来，选一张照片，写两三句话。等到明年，打开归档就能沿着原路再走一遍。
+首页卡片上的站名改了，导航栏怎么还写着「朝朝听雨」？这两个位置各有一个标题。打开 `src/config/siteConfig.ts`，把 `title` 和 `navbar.title` 一起改掉。
 
-## 先让首页认得你
+## 改站名、头像和导航
 
-在项目根目录运行 `pnpm install --frozen-lockfile` 和 `pnpm dev`，打开终端显示的地址。把首页和编辑器并排放好，先改 `src/config/` 里的三个文件。
+在项目根目录依次运行 `pnpm install --frozen-lockfile` 和 `pnpm dev`，打开终端显示的地址。下表中的文件都在 `src/config/` 下。
 
-| 文件 | 改哪里 | 去哪里看 |
+| 文件 | 修改内容 | 检查位置 |
 | --- | --- | --- |
-| `siteConfig.ts` | 把 `title`、`navbar.title` 改成「海风来信」，再写一句 `subtitle` | 浏览器标签、导航栏和首页卡片 |
-| `profileConfig.ts` | 填自己的 `name`、`bio`、`avatar` 和 `links` | 个人资料和社交入口 |
-| `navBarConfig.ts` | 在 `getDynamicNavBarConfig` 里调整链接顺序 | 桌面导航与手机菜单 |
+| `siteConfig.ts` | 站名、导航标题和副标题 `subtitle` | 首页卡片、导航栏、浏览器标签页 |
+| `profileConfig.ts` | 昵称 `name`、简介 `bio`、头像 `avatar` 和链接 `links` | 个人资料卡、首页书签 |
+| `navBarConfig.ts` | 调整 `getDynamicNavBarConfig` 中的链接顺序 | 桌面导航、手机菜单 |
 
-站点地址也要改。把 `siteConfig.ts` 的 `site_url` 换成最终访问地址，例如 `https://blog.example.com`。发布前打开 [RSS 订阅](/rss.xml)，检查文章链接的域名。
+在 `siteConfig.ts` 里把 `site_url` 改成博客最终使用的地址，例如 `https://blog.example.com`。生成 RSS 时，文章链接会用到这个域名。
 
-## 给照片留一点位置
+## 选首页壁纸和卡片
 
-![海天交界处的一线粉色落日，风把银色长发吹向左侧](./cover.webp)
+![海边的落日和随风扬起的银色长发](./cover.webp)
 
-这张图的主体偏右。桌面上能看见远处的云，到了手机竖屏，画面两侧就容易被裁掉。可以在 `backgroundWallpaper.ts` 里分别设置 `src.desktop` 和 `src.mobile`。图片放在 `public/images/sea.webp` 时，配置里写 `/images/sea.webp`。
+拿这张封面做壁纸时，先看手机上的裁切效果。人物在画面右侧，竖屏居中裁切容易把脸切掉。可以另存一张竖版，在 `backgroundWallpaper.ts` 里分别设置 `src.desktop` 和 `src.mobile`。放在 `public/images/sea.webp` 的图片，路径写成 `/images/sea.webp`。
 
 > [!TIP]
-> 手帐上的示例站名画在 `public/images/summer/journal.webp` 里。修改 `title` 后，卡片会用纸签显示新标题。可以换一张同尺寸的手绘图，也可以在「显示设置 → 首页卡片」选「透明玻璃」，直接显示配置里的站名。
+> 手帐上的「朝朝听雨」画在 `public/images/summer/journal.webp` 里。改名后，卡片会用纸签盖住原字。想直接显示文字，可以在「显示设置 → 首页卡片」里选「透明玻璃」。
 
-「站点主题」还可以切换 Aemeath 和 Pure。试着在这篇文章里切换一次，看看同一张照片在两种版式下的样子。要让新访客先看见 Pure，就把 `siteThemeConfig.ts` 的 `defaultTheme` 改为 `"pure"`。浏览器会记住上次的选择，用新的隐私窗口更容易看出默认值的变化。
+想让首页直接列出文章，可以把 `siteThemeConfig.ts` 的 `defaultTheme` 改为 `"pure"`。浏览器会记住访客上次选择的主题，检查新默认值时请用隐私窗口。
 
-## 寄出第一封信
+## 写一篇带图的文章
 
-在项目根目录新开一个终端，运行 `pnpm new-post sea-letter/index`。打开生成的 `src/content/posts/sea-letter/index.md`，把自己的照片放在旁边，命名为 `sea.webp`。下面的内容可以直接替换新文件里的模板。
+另开一个终端，在项目根目录运行 `pnpm new-post sea-letter/index`。命令会创建 `src/content/posts/sea-letter/index.md`。把本文目录里的 `cover.webp` 复制到新目录，改名为 `sea.webp`，再将下面的内容写入新文章。
 
 ```markdown
 ---
-title: 海风来信第一封
+title: 海边的傍晚
 published: 2026-12-01
 image: "./sea.webp"
-tags: [散步, 海边]
-category: 日常
+tags: [海边, 插画]
+category: 图集
 draft: true
 ---
 
-![退潮后的石阶](./sea.webp)
+![落日下的海岸](./sea.webp)
 
-下午四点，海水退到了第七级台阶。回来时只剩三级了。
+海平线上有一条粉色光带，云的边缘也被照亮了。
 ```
 
-保存后，在开发站点打开 `/posts/sea-letter/`。照片和正文都正常，就把 `draft` 改为 `false`。想把这篇放到最前面，可以加上 `pinned: true`，同时取消本篇的置顶。
+打开 `/posts/sea-letter/`。文章顶部的封面由 `image` 指定，正文里的图片由 `![落日下的海岸](./sea.webp)` 插入。只想显示一次，删掉正文里的图片语法即可。
 
-## 把示例换成自己的故事
+## 发布前检查
 
-在 `src/content/posts/` 里，先把不想展示的示例设为草稿，再检查正文里指向它们的链接。运行 `pnpm build`，完成后用 `pnpm preview` 打开生产预览。去[归档](/archive/)找找第一封信，再搜一搜「第七级台阶」。
+新建文章默认公开。上面的示例把 `draft` 设为 `true`，方便在本地预览。确认发布后改成 `false`，依次运行 `pnpm build` 和 `pnpm preview`。在预览站点检查三处。
 
-草稿仍然保存在源码里。准备公开仓库时，请把私人文字和照片移到仓库之外。
+1. 打开[归档](/archive/)，确认日期和标题。
+2. 在站内搜索「粉色光带」，检查正文能否搜到。
+3. 打开 [RSS](/rss.xml)，核对新文章链接的域名和路径。
 
-下一次下雨，可以试试[用 Markdown 写一篇窗边手记](/posts/markdown-guide/)。等攒够一年的照片，再翻翻[十二月刊](/posts/monthly-2026-12/)，想想哪些日子值得重读。
+本文设置了 `pinned: true`。如果新文章没有排到首页第一位，可以先取消本文置顶。把示例设为草稿时，也要更新指向它的链接。草稿仍然保存在 Git 仓库里，私人文字和图片请留在仓库外。
+
+继续阅读 [Markdown 排版示例](/posts/markdown-guide/)，或打开[十二月刊](/posts/monthly-2026-12/)试试带动画的文章。
