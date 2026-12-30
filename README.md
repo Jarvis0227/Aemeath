@@ -21,6 +21,8 @@
 
 <p align="center">
   <a href="#双主题预览">主题预览</a> ·
+  <a href="#推荐友链">推荐友链</a> ·
+  <a href="#听雨茶室">听雨茶室</a> ·
   <a href="#功能特性">功能特性</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#示例导览">示例导览</a> ·
@@ -62,16 +64,51 @@
 
 > 以上截图来自 [朝朝听雨](https://rainzt.cn/)。公开版使用示例数据，默认关闭评论、定位、访问统计和听雨茶室。
 
-### 友链与移动端预览
+## 推荐友链
 
-以下截图来自公开版示例站。友链页展示了普通卡片和按月份推荐的卡片。
+[朝朝听雨的友链页](https://rainzt.cn/friends/)把普通友链和推荐友链放在同一份列表中。金色卡片标出推荐月份。点「推荐友链评选规范」可以按月查看入选站点、推荐理由和收录条件。
 
-[![桌面端友链示例，三张项目卡片与两侧栏](docs/images/demo-friends.png)](docs/images/demo-friends.png)
+**评选标准**　从已收录的友链里挑选。除了更新频率和原创内容，站长还会看文章是否值得继续读、页面在手机上是否易用，参考站点截图、RSS 和资料完整度。朝朝听雨也会参考 AI 对页面和文章的评价，最终由站长决定。公开版由站长手动填写，不会按点击量或响应速度自动排名。
+
+**月刊推荐**　[十一月刊的推荐栏目](https://rainzt.cn/posts/monthly-2026-11/#11月份推荐友链)收录了三个博客。每个站点都有独立的卡片和当期评语。在自己的 MDX 文章里引用 [MonthlyFriendRecommendation](src/components/article/MonthlyFriendRecommendation.astro) 即可复用友链资料。
+
+[![公开版友链页，Firefly 和 Astro Theme Pure 使用金色推荐卡，Fuwari 使用普通卡](docs/images/demo-friends.png)](docs/images/demo-friends.png)
+
+公开版用三个开源项目演示卡片样式。下例为 [friendsConfig.ts](src/config/friendsConfig.ts) 中 Firefly 条目的推荐设置。
+
+```ts
+recommended: true,
+recommendationMonth: 5,
+recommendationReason: "Aemeath 基于 Firefly 开发。对照它的首页，可以看到壁纸、侧栏和文章列表在原主题中的布局。",
+```
+
+月份表示入选时间。过了 5 月，推荐仍会保留。撤下推荐时把 `recommended` 改为 `false` 并重新发布，原来的友链仍在。省略月份的推荐会列在「其他推荐友链」中。
+
+[查看分月名单截图](docs/images/demo-recommendations.png) · [配置、评选规则与月刊写法](docs/recommended-friends.md) · [友链与朋友圈](#友链与朋友圈)
+
+## 听雨茶室
+
+[听雨茶室](https://rainzt.cn/chat/)是朝朝听雨的公开聊天室。读者可以引用回复、分享文章和友链、发起投票。开通互联后，在各自博客里也能看到同一间大厅的消息。参与互联的站点列在聊天区上方。
+
+[![听雨茶室本机演示，两名测试访客讨论推荐友链](docs/images/demo-tea-room.png)](docs/images/demo-tea-room.png)
+
+上图使用仓库里的[本机示例](examples/tea-room/)，两位访客的文字消息、在线状态和已读回执都由本机服务处理。示例保留最近 100 条消息，重启即清空。公开版默认关闭茶室。
+
+| 用途 | 做法 |
+| --- | --- |
+| 本机试用 | 按[快速开始](#快速开始)安装依赖，再看[双窗口联调步骤](docs/tea-room.md#本机运行)。 |
+| 静态博客建聊天室 | 在 Element [新建 Matrix 房间](docs/tea-room.md#新建-matrix-房间)，把分享链接加到导航。访客在 Matrix 客户端里交流。 |
+| 使用截图里的站内页面 | [接入自己的 HTTP 和 Socket.IO 服务](docs/tea-room.md#接入站内服务)，配置同源代理。上传、投票、点歌等功能另需相应后端。 |
+| 加入跨站聊天 | 按[互联接入指南](docs/tea-room.md#申请加入互联聊天室)完成限流、同步告知和双向断联测试，再向 [federated-chat](https://github.com/Jarvis0227/federated-chat) 提交申请。 |
+
+[听雨茶室完整指南](docs/tea-room.md) · [十一月刊茶室篇](https://rainzt.cn/posts/monthly-2026-11/#茶室篇) · [申请加入互联聊天室](https://github.com/Jarvis0227/federated-chat/issues/new?template=join.yml)
+
+## 移动端预览
 
 <table>
   <tr>
     <td width="33%"><a href="docs/images/demo-home.png"><img src="docs/images/demo-home.png" alt="手机端手帐首页" width="100%"></a></td>
-    <td width="33%"><a href="docs/images/demo-article.png"><img src="docs/images/demo-article.png" alt="手机端 Markdown 手记" width="100%"></a></td>
+    <td width="33%"><a href="docs/images/demo-article.png"><img src="docs/images/demo-article.png" alt="手机端 Markdown 排版示例" width="100%"></a></td>
     <td width="33%"><a href="docs/images/demo-gallery.png"><img src="docs/images/demo-gallery.png" alt="手机端明信片相册" width="100%"></a></td>
   </tr>
   <tr><td align="center">手帐首页</td><td align="center">文章阅读</td><td align="center">插画相册</td></tr>
@@ -82,7 +119,7 @@
 | 模块 | 功能 |
 | --- | --- |
 | 首页与外观 | 在手帐和玻璃卡片之间切换，分别设置电脑与手机壁纸，调整字体、主题色、网格和列表布局。 |
-| 文章与阅读 | 用分类、标签和归档组织文章。阅读时可通过目录、阅读进度、相关文章和站内双链继续浏览。 |
+| 文章与阅读 | 用分类、标签和归档组织文章。目录可跳转至指定章节。支持阅读进度、相关文章和站内双链。 |
 | 月刊与专题 | 首页提示最近一期月刊。十二月刊包含可翻页的序章，支持跳过和回看。 |
 | 搜索与订阅 | 构建时生成 Pagefind 全文索引、RSS 和站点地图。朋友圈可以汇总友链的 RSS 或 Atom 更新。 |
 | 友链与留言 | 支持推荐月份、标签筛选、随机漫游、头像取色和延迟快照。接入 Waline 后可使用信笺式留言和友链申请模板。 |
@@ -168,7 +205,7 @@ pnpm dev
 | 评论与留言 | [commentConfig.ts](src/config/commentConfig.ts) 默认 `type: "none"`。可选 Waline、Twikoo、Artalk、Giscus 或 Disqus。使用信笺界面时选 `"waline"`，并设置 `waline.serverURL`。 |
 | 访问统计 | 在 [analyticsConfig.ts](src/config/analyticsConfig.ts) 配置统计脚本。Umami 公开统计页需要 `websiteId`、`shareId` 和 `shareApiBase`。 |
 | 访客位置与状态 | [serviceConfig.ts](src/config/serviceConfig.ts) 集中管理位置、服务器状态、友链可见性和评论扩展接口。默认留空。 |
-| 听雨茶室 | 公开版提供[客户端](src/components/chat/)和[配置](src/config/chatConfig.ts)。接入兼容的 HTTP 接口 `/chat-api` 与 Socket.IO 路径 `/chat-api/socket.io` 后设置 `enabled: true`。点歌台另受 `musicEnabled` 控制。 |
+| 听雨茶室 | [chatConfig.ts](src/config/chatConfig.ts) 的 `enabled` 控制站内入口，`musicEnabled` 控制点歌台。[接入指南](docs/tea-room.md)列出基础接口和反向代理示例。 |
 
 茶室开启后，[开发代理](astro.config.mjs) 默认转发到 `http://127.0.0.1:8788`。部署时需要在自己的主机上提供对应的 HTTP 和 WebSocket 路由。仓库不包含作者站的服务端、账户、聊天记录、审核数据或生产凭据。
 
@@ -245,7 +282,7 @@ pnpm preview
 ### 上线前自检
 
 - [ ] 直接访问一篇文章，再刷新页面。确认封面、导航和目录锚点可用。
-- [ ] 打开 `/search/`，搜索示例正文中的「第七级台阶」。如果开发模式下只搜到标题，请用生产预览核对 Pagefind 索引。
+- [ ] 打开 `/search/`，搜索示例正文中的「粉色光带」。如果开发模式下只搜到标题，请用生产预览核对 Pagefind 索引。
 - [ ] 检查 `/rss.xml`、`/sitemap-index.xml` 和 `/robots.txt` 中的域名，确认已经替换 `example.com`。
 - [ ] 在手机和桌面各切换一次主题。核对头像、书签、页脚与示例文章链接。
 - [ ] 确认只启用了已经接入的服务。检查 Git 变更，排除本地环境文件、访问凭据和个人数据。
@@ -259,6 +296,7 @@ pnpm preview
 | `pnpm post-studio` | 启动本地文章编辑工具，默认端口 4323。仅在可信开发环境使用。 |
 | `pnpm check` / `pnpm type-check` | 分别执行 Astro 诊断和 TypeScript 检查。 |
 | `pnpm build` / `pnpm preview` | 构建静态站并在本机预览产物。 |
+| `pnpm --dir examples/tea-room test` | 安装[示例依赖](docs/tea-room.md#本机运行)后，检查会话、消息收发和已读回执。 |
 | `pnpm friend-colors --refresh` | 头像地址未变但图片已更新时重新取色。 |
 | `pnpm friend-latency` | 在运行命令的机器上测量友链响应时间，写入本地快照。 |
 | `pnpm format` / `pnpm lint` | 用 Biome 格式化或执行安全修复。两个命令都会写回文件。 |

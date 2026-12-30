@@ -20,6 +20,8 @@
 
 <p align="center">
   <a href="#theme-previews">Previews</a> ·
+  <a href="#recommended-links">Recommended links</a> ·
+  <a href="#tingyu-tea-room">Tea room</a> ·
   <a href="#features">Features</a> ·
   <a href="#local-development">Quick start</a> ·
   <a href="#sample-content">Examples</a> ·
@@ -61,9 +63,39 @@ The homepage lists posts with titles, excerpts and cover images. Article pages i
 
 The browser remembers the layout separately from light or dark mode. See the [theme implementation notes in Chinese](docs/site-themes.md).
 
-### Link directory and mobile previews
+## Recommended links
 
-[![Desktop link directory with three example project cards](docs/images/demo-friends.png)](docs/images/demo-friends.png)
+On the [live link directory](https://rainzt.cn/friends/), a gold card shows the month in which the site owner recommended a blog. Open **推荐友链评选规范** to read the reasons by month. The owner reviews original posts, recent activity, layout, readability, feeds and screenshots. On rainzt.cn, AI feedback on design and writing also informs that decision. The public theme reads the owner’s selections from a file.
+
+[![Two recommendations and one standard card on the sample site](docs/images/demo-friends.png)](docs/images/demo-friends.png)
+
+To feature an existing entry in [friendsConfig.ts](src/config/friendsConfig.ts), add these properties to the object.
+
+```ts
+recommended: true,
+recommendationMonth: 5,
+recommendationReason: "Firefly is the upstream theme. Its homepage shows the original sidebar and post cards.",
+```
+
+The month is a label. Recommendations stay up until you set `recommended` to `false` and rebuild. Omit the month to list a site under **其他推荐友链**. Use [MonthlyFriendRecommendation](src/components/article/MonthlyFriendRecommendation.astro) in an MDX post to display the card with an editorial note, as in the [November issue](https://rainzt.cn/posts/monthly-2026-11/#11月份推荐友链).
+
+[Monthly list screenshot](docs/images/demo-recommendations.png) · [Configuration, selection and MDX examples (Chinese)](docs/recommended-friends.md)
+
+## Tingyu Tea Room
+
+The [live tea room](https://rainzt.cn/chat/) lets readers reply, share articles and recommended blogs, and run polls. Participating blogs can exchange public messages and read receipts through Matrix.
+
+[![Two local test guests discussing recommended links in the tea room](docs/images/demo-tea-room.png)](docs/images/demo-tea-room.png)
+
+The screenshot shows [the local example](examples/tea-room/). It supports guest sessions, text, replies, presence and read receipts. It keeps the last 100 messages in memory and clears them on restart. Use this example on your computer only.
+
+1. Complete [local development setup](#local-development). Run `pnpm --dir examples/tea-room install --frozen-lockfile` and `pnpm --dir examples/tea-room start` from the repository root.
+2. In [chatConfig.ts](src/config/chatConfig.ts), set `enabled: true`, leave `musicEnabled: false` and keep `apiBase: "/chat-api"`. Restart `pnpm dev --host 127.0.0.1` in another terminal.
+3. Open `/chat/` in regular and private windows. Join with different names and example email addresses, then send a message in each direction. Restore `enabled: false` before a static deployment.
+
+For a static site, create a room in Element and add its share link to [navigation](src/config/navBarConfig.ts). To host the embedded UI, provide a compatible HTTP and Socket.IO backend. For cross-site chat, [federated-chat](https://github.com/Jarvis0227/federated-chat) manages the directory and applications. Coordinate the Matrix bridge with the maintainers, including rate limits, user notice and an authorized pause control for both directions. [Room setup, API examples and application checklist (Chinese)](docs/tea-room.md).
+
+## Mobile previews
 
 <table>
   <tr>
@@ -104,7 +136,7 @@ Open the address printed by Astro, usually [localhost:4321](http://localhost:432
 
 ## Sample content
 
-The first two screenshots show the author’s live site. The link directory and mobile screenshots show the examples included here. The paths below are relative to your running site. The source links open files in this repository.
+The first two screenshots show the author’s live site. The link directory and mobile screenshots show the examples included here.
 
 | Route | Example | Source |
 | --- | --- | --- |
@@ -188,7 +220,7 @@ See the [content schema](src/content.config.ts) for all fields. Setting `draft: 
 
 ### Markdown extensions
 
-Try this in the new post while the examples are installed. The wiki link resolves the directory name `first-post` and displays your custom label.
+The wiki link below uses the sample post in `src/content/posts/first-post/` and displays a custom label.
 
 ````markdown
 > [!TIP]

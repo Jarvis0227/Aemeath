@@ -52,7 +52,7 @@ import { profileConfig } from "@/config/profileConfig";
 |------|------|
 | `siteConfig.ts` | 站点基础配置（标题、描述、主题色、页面宽度、文章内容页配置等） |
 | [`siteThemeConfig.ts`](siteThemeConfig.ts) | 默认布局和访客切换入口 |
-| [`chatConfig.ts`](chatConfig.ts) | 茶室客户端和点歌台。默认关闭，需自行提供后端 |
+| [`chatConfig.ts`](chatConfig.ts) | [听雨茶室](../../docs/tea-room.md) · 本机示例、站内服务、Matrix 建房与互联申请 |
 | [`serviceConfig.ts`](serviceConfig.ts) | 可选状态接口、评论扩展和定位服务，默认无连接 |
 | `analyticsConfig.ts` | 统计分析配置（Google Analytics、Microsoft Clarity、Umami、51la） |
 | `announcementConfig.ts` | 公告配置（标题、内容、类型、链接等） |
@@ -63,7 +63,7 @@ import { profileConfig } from "@/config/profileConfig";
 | `expressiveCodeConfig.ts` | 代码高亮配置（亮色/暗色主题、折叠、语言徽章） |
 | `fontConfig.ts` | 字体配置（字体列表、回退、预加载） |
 | `footerConfig.ts` | 页脚配置（自定义 HTML 注入，如备案号） |
-| `friendsConfig.ts` | 友链配置（友链列表、页面设置） |
+| `friendsConfig.ts` | [推荐友链](../../docs/recommended-friends.md) · 推荐月份、理由、展示效果与月刊卡片 |
 | `galleryConfig.ts` | 相册配置（相册列表、瀑布流列宽） |
 | `licenseConfig.ts` | 许可证配置（CC 协议等） |
 | `musicConfig.ts` | 音乐播放器配置（Meting API / 本地音乐） |
