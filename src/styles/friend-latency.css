@@ -1,0 +1,31 @@
+.friend-latency {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.2rem;
+	min-height: 20px;
+	color: var(--friend-latency-color, var(--content-meta));
+	font-size: 10px;
+	font-weight: 500;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.friend-latency-dot {
+	width: 6px;
+	height: 6px;
+	flex: none;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.friend-latency--fast { --friend-latency-color: #32c574; }
+.friend-latency--normal { --friend-latency-color: #4b9df5; }
+.friend-latency--slow { --friend-latency-color: #e8ad25; }
+.friend-latency--down { --friend-latency-color: #f1637b; }
+html.dark .friend-latency--fast { --friend-latency-color: #72e3a8; }
+html.dark .friend-latency--normal { --friend-latency-color: #83bdff; }
+html.dark .friend-latency--slow { --friend-latency-color: #ffd164; }
+html.dark .friend-latency--down { --friend-latency-color: #ff91a4; }

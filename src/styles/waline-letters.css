@@ -1,0 +1,1546 @@
+/* The letterhead and thread scale with the article column, including the two-sidebar layout. */
+#post-comments[data-letters] {
+	--letter-ink: #203250;
+	--letter-muted: #5f708c;
+	--letter-blue: #2067bc;
+	--letter-danger: #bb4254;
+	--letter-line: #c9ddf6;
+	--letter-sheet: #fff;
+	--letter-note: #f0f7ff;
+	--letter-grid: #bddaff4a;
+	--receipt-ink: #7551b9;
+	--receipt-pass: #218256;
+	--receipt-wait: #ac670d;
+	--letter-art: url("/images/letters/day.webp");
+	--letter-gutter: clamp(1rem, 2vw, 2.25rem);
+	container: letters / inline-size;
+	padding: 0 var(--letter-gutter) 1.5rem;
+	border: 1px solid var(--letter-line);
+	border-radius: 1.55rem;
+	background: var(--letter-sheet);
+	box-shadow: 0 12px 36px #477dbc0a;
+	scroll-margin-top: 5rem;
+}
+
+html.dark #post-comments[data-letters] {
+	--letter-ink: #e0eaf9;
+	--letter-muted: #a0b2cb;
+	--letter-blue: #8ec6ff;
+	--letter-danger: #ff98a1;
+	--letter-line: #334a69;
+	--letter-sheet: #121e32;
+	--letter-note: #1b304c;
+	--letter-grid: #73aaff15;
+	--receipt-ink: #c6a9ff;
+	--receipt-pass: #6edbb2;
+	--receipt-wait: #f7c071;
+	--letter-art: url("/images/letters/night.webp");
+}
+
+#post-comments[data-letters] .comment-section-content {
+	padding: 0;
+}
+
+.letterhead {
+	position: relative;
+	container-type: inline-size;
+	aspect-ratio: 4.1;
+	margin: 0 calc(-1 * var(--letter-gutter)) .6rem;
+	overflow: hidden;
+	border-radius: inherit;
+	color: color-mix(in srgb, var(--letter-blue) 70%, var(--letter-ink));
+	font-family: "LXGW WenKai Screen", KaiTi, serif;
+}
+
+.letterhead-art {
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: 66%;
+	background: var(--letter-art) right center / cover no-repeat;
+	mask-image: linear-gradient(to right, transparent, #000 22%), linear-gradient(#000 92%, transparent);
+	mask-composite: intersect;
+}
+
+.letterhead::before {
+	content: "";
+	position: absolute;
+	inset: 6% auto auto 2.8%;
+	width: 12%;
+	aspect-ratio: 128 / 82;
+	background: url("/images/letters/postmark.svg") center / contain no-repeat;
+	transform: rotate(-13deg);
+	opacity: .84;
+}
+
+.letterhead h3, .letterhead p, .letter-flight {
+	position: absolute;
+	margin: 0;
+}
+
+.letterhead h3 {
+	top: 25%;
+	left: 10%;
+	font: 700 6.15cqw/1.15 "LXGW WenKai Screen", KaiTi, serif;
+	letter-spacing: .04em;
+	transform: rotate(-4deg);
+}
+
+.letterhead h3 svg {
+	display: inline-block;
+	width: .36em;
+	margin-left: .1em;
+	vertical-align: .48em;
+	color: #659dfb;
+}
+
+.letterhead p {
+	top: 59%;
+	left: 8%;
+	font-size: 1.95cqw;
+	letter-spacing: .15em;
+}
+
+.letterhead p::before {
+	content: "✧";
+	margin-right: .35em;
+	color: #75a5e6;
+}
+
+.letter-flight {
+	left: 19%;
+	bottom: 13%;
+	width: 31%;
+	color: var(--letter-blue);
+}
+
+.letterhead--friends {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: flex-start;
+	gap: 1.2cqw;
+	width: calc(100% + 2 * var(--letter-gutter));
+	min-height: 152px;
+	padding-top: 2.5cqw;
+}
+
+.letterhead.letterhead--friends :is(h3, p) {
+	position: relative;
+	top: auto;
+}
+
+.letterhead--friends .letter-flight {
+	left: max(21%, calc(8% + 7.8rem));
+	width: min(26%, calc(39% - 7.8rem));
+	bottom: 11%;
+	pointer-events: none;
+}
+
+.letterhead .letter-apply {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .4em;
+	margin-left: 8%;
+	padding: 0 1em;
+	min-height: 36px;
+	border: 0;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--letter-blue) 10%, transparent);
+	box-shadow: none;
+	color: var(--letter-blue);
+	font: 600 .875rem/1.4 var(--font-active-sans);
+	letter-spacing: .04em;
+	white-space: nowrap;
+	cursor: pointer;
+	transition: background-color .18s ease;
+}
+
+.letter-apply svg { width: 1.25em; height: 1.25em; }
+.letterhead .letter-apply:is(:hover, :focus-visible) {
+	background: color-mix(in srgb, var(--letter-blue) 17%, transparent);
+}
+.letterhead .letter-apply:focus-visible {
+	outline: 2px solid var(--letter-blue);
+	outline-offset: 2px;
+}
+
+#post-comments #waline {
+	--waline-color: var(--letter-ink);
+	--waline-info-color: var(--letter-muted);
+	--waline-theme-color: var(--letter-blue);
+	--comment-composer-ink: var(--letter-ink);
+	--comment-composer-muted: var(--letter-muted);
+	--comment-composer-line: var(--letter-line);
+	--comment-composer-surface: var(--letter-sheet);
+	color: var(--letter-ink);
+}
+
+#post-comments #waline .wl-comment > .wl-panel, .letter-entry {
+	border-radius: 1.1rem;
+	border: 1px solid var(--letter-line);
+	box-shadow: 0 4px 10px #4a81bb0f;
+	background: linear-gradient(115deg, var(--letter-sheet), color-mix(in srgb, var(--letter-sheet) 68%, var(--letter-note)));
+}
+
+#post-comments #waline .wl-panel::after, .letter-entry::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	right: 14px;
+	width: 72px;
+	height: 6px;
+	border-radius: 2px;
+	background: repeating-linear-gradient(-60deg, transparent 0 6px, #f3a5b4 6px 11px, transparent 11px 17px, #8fc3ff 17px 22px);
+	pointer-events: none;
+	opacity: .65;
+}
+
+#post-comments #waline .wl-footer .wl-btn.primary, .letter-entry span {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .38rem;
+	border: 1px solid #478feb;
+	border-radius: 2rem;
+	background: linear-gradient(155deg, #69b6ff, #2378df);
+	box-shadow: inset 0 1px 1px #ffffff55, 0 3px 8px #398be72e;
+	color: white;
+	font-weight: 700;
+}
+
+#post-comments #waline .wl-footer .wl-btn.primary:enabled:hover {
+	background: #246fc9;
+}
+
+#post-comments #waline .wl-footer .wl-info .wl-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 44px;
+	padding: .48rem 1.1rem;
+	gap: .35rem;
+	border-radius: 999px;
+	font-size: .92rem;
+	line-height: 1.25;
+	white-space: nowrap;
+	transition: background-color .18s, border-color .18s, box-shadow .18s;
+}
+
+#post-comments #waline .wl-footer .wl-info .wl-btn:not(.primary) {
+	border: 1px solid var(--letter-line);
+	background: var(--letter-sheet);
+	color: var(--letter-blue);
+}
+
+#post-comments #waline .wl-footer .wl-info .wl-btn:not(.primary):hover {
+	border-color: var(--letter-blue);
+	background: var(--letter-note);
+}
+
+#post-comments #waline .wl-panel > .waline-inline-editor {
+	resize: none;
+	/* The wrapper measures the final editor height before it starts moving. */
+	transition-property: color, background-color, border-color;
+}
+
+#post-comments #waline .wl-panel:focus-within {
+	border-color: color-mix(in srgb, var(--letter-blue) 45%, var(--letter-line));
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--letter-blue) 7%, transparent);
+}
+
+@media (min-width: 581px) {
+	#post-comments #waline .wl-comment > .wl-panel > .wl-footer {
+		align-items: center;
+		border-top: 1px dashed var(--letter-line);
+		padding-block: .7rem;
+	}
+	#post-comments #waline .wl-panel .wl-info {
+		flex: 1 1 auto;
+		flex-wrap: wrap;
+		gap: .6rem;
+	}
+	#post-comments #waline .wl-panel .wl-info > .wl-btn { margin: 0; }
+	#post-comments #waline .wl-panel .wl-actions { flex: 0 0 auto; gap: .2rem; }
+	#post-comments #waline .wl-panel .wl-actions .wl-action {
+		display: inline-grid;
+		place-items: center;
+		width: 2.2rem;
+		height: 2.2rem;
+		margin: 0;
+		color: var(--letter-muted);
+		border-radius: 50%;
+	}
+	#post-comments #waline .wl-panel .wl-actions .wl-action:is(:hover, :focus-visible, .active) {
+		background: var(--letter-note);
+		color: var(--letter-blue);
+	}
+	#post-comments #waline .wl-footer .wl-info > .wl-btn[type="button"]::before {
+		content: "";
+		width: 1.08em;
+		height: 1.08em;
+		background: currentColor;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7.5' r='4'/%3E%3Cpath d='M4 21v-2a8 5 0 0 1 16 0v2z'/%3E%3C/svg%3E") center / contain no-repeat;
+	}
+}
+
+#post-comments #waline .wl-btn.primary:not(:has(svg))::before, .letter-entry span::before {
+	content: "";
+	width: 1.15em;
+	height: 1.15em;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='m2 10 20-8-8 20-3-9-9-3Zm9 3L22 2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Only fold an empty main form. An active draft, review or reply stays open. */
+@media (min-width: 581px) {
+	/* The wrapper animates its height. Keep the 3px focus ring visible
+	   while it clips the panel, and let the header stay in place. */
+	#post-comments #waline [data-waline] > .wl-comment {
+		/* Contain the signed-in avatar's top margin when the panel opens. */
+		display: flow-root;
+		overflow-clip-margin: 4px;
+	}
+	#post-comments #waline [data-waline] > .wl-comment .wl-composer-identity {
+		animation: none;
+	}
+	/* Keep Waline's profile and sign-out controls in one row inside the letter. */
+	#post-comments #waline .wl-comment:has(> .wl-login-info) {
+		--profile-height: 4rem;
+	}
+	#post-comments #waline .wl-comment > .wl-login-info + .wl-panel {
+		padding-top: var(--profile-height);
+	}
+	#post-comments #waline .wl-comment > .wl-login-info {
+		position: absolute;
+		z-index: 1;
+		inset: 1px 1px auto;
+		display: flex;
+		align-items: center;
+		gap: .65rem;
+		box-sizing: border-box;
+		height: var(--profile-height);
+		max-width: none;
+		margin: 0;
+		padding: 0 5.5rem 0 1rem;
+		border-bottom: 1px dashed var(--letter-line);
+		text-align: start;
+	}
+	#post-comments #waline .wl-comment > .wl-login-info .wl-avatar {
+		position: static;
+		flex: none;
+		width: 2.25rem;
+		height: 2.25rem;
+		margin: 0;
+		border: 0;
+		box-shadow: 0 0 0 2px var(--letter-sheet), 0 0 0 3px var(--letter-line);
+	}
+	#post-comments #waline .wl-comment > .wl-login-info .wl-avatar :is(.wl-login-nick, img) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: 50%;
+	}
+	#post-comments #waline .wl-comment > .wl-login-info > .wl-login-nick {
+		min-width: 0;
+		font-size: .94rem;
+		font-weight: 650;
+		color: var(--letter-ink);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	#post-comments #waline .wl-comment > .wl-login-info .wl-login-nick:is(:hover, :focus-visible) {
+		color: var(--letter-blue);
+		box-shadow: 0 0 0 3px var(--letter-note);
+	}
+	#post-comments #waline .wl-login-info > .wl-composer-identity {
+		flex: none;
+		gap: .24rem;
+		margin: 0;
+		min-height: 0;
+		padding: .22rem .46rem;
+		border-radius: .45rem;
+		font-size: .75rem;
+		font-weight: 500;
+		color: color-mix(in srgb, var(--waline-role-ink) 80%, var(--letter-ink));
+		background: color-mix(in srgb, var(--waline-role-accent) 12%, var(--letter-sheet));
+		box-shadow: none;
+	}
+	#post-comments #waline .wl-comment > .wl-login-info .wl-logout-btn {
+		position: absolute;
+		inset: 0 .75rem 0 auto;
+		margin-block: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: .35rem;
+		height: 2.15rem;
+		padding: 0 .6rem;
+		color: var(--letter-muted);
+		font-size: .8rem;
+		background: transparent;
+		border-radius: .55rem;
+		box-shadow: none;
+	}
+	#post-comments #waline .wl-login-info .wl-logout-btn svg { display: none; }
+	#post-comments #waline .wl-login-info .wl-logout-btn::before {
+		content: "";
+		width: 1rem;
+		height: 1rem;
+		background: currentColor;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m0-8h11m-5-5 5 5-5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+	}
+	#post-comments #waline .wl-login-info .wl-logout-btn::after { content: "退出"; }
+	#post-comments #waline .wl-comment > .wl-login-info .wl-logout-btn:is(:hover, :focus-visible) {
+		background: var(--letter-note);
+		color: var(--letter-blue);
+	}
+	/* Leave the full profile row in place when replying, including the
+	   native cancel control. The compact empty state below is main-only. */
+	#post-comments #waline .wl-reply-wrapper > .wl-comment > .wl-login-info {
+		padding-inline-end: 8rem;
+	}
+	#post-comments #waline .wl-reply-wrapper .wl-login-info .wl-logout-btn {
+		inset-inline-end: 3.25rem;
+	}
+	#post-comments #waline .wl-reply-wrapper .wl-comment:has(> .wl-login-info) > .wl-close {
+		z-index: 2;
+		inset: calc((var(--profile-height) - 2.25rem) / 2) .75rem auto auto;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: .55rem;
+		color: var(--letter-muted);
+		background: transparent;
+	}
+	#post-comments #waline .wl-reply-wrapper .wl-comment > .wl-close:is(:hover, :focus-visible) {
+		color: var(--letter-blue);
+		background: var(--letter-note);
+	}
+	#post-comments #waline .wl-reply-wrapper .wl-comment:has(> .wl-login-info) > .wl-close svg { display: none; }
+	#post-comments #waline .wl-reply-wrapper .wl-comment:has(> .wl-login-info) > .wl-close::after {
+		content: "";
+		width: 1.1rem;
+		height: 1.1rem;
+		background: currentColor;
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-width='2'%3E%3Cpath d='m5 5 14 14M19 5 5 19'/%3E%3C/svg%3E") center / contain no-repeat;
+	}
+	#post-comments #waline .wl-comment:has(> .wl-panel[data-waline-review-state]) > :is(.wl-login-info, .wl-close) {
+		visibility: hidden;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		#post-comments #waline [data-waline] > .wl-comment > .wl-panel {
+			transition: border-color .16s ease, box-shadow .16s ease;
+		}
+	}
+
+	#post-comments #waline [data-waline] > .wl-comment:not([data-writing]):has(.waline-inline-editor:empty):not(:has(.wl-emoji-popup.display, .wl-gif-popup.display, .wl-action.active, .waline-review-overlay:not([hidden]), .wl-header:focus-within)) {
+		.wl-login-info {
+			inset: .9rem auto auto .9rem;
+			width: 3rem;
+			height: 3rem;
+			padding: 0;
+			border: none;
+		}
+		.wl-login-info :is(.wl-logout-btn, .wl-composer-identity), .wl-login-info > .wl-login-nick { display: none; }
+		.wl-login-info :is(.wl-avatar, img) { width: 3rem; height: 3rem; }
+		&:has(.wl-login-info) .wl-panel::before { visibility: hidden; }
+		.wl-panel {
+			display: flex;
+			align-items: center;
+			gap: .75rem;
+			padding: .85rem;
+		}
+
+		.wl-panel::before {
+			content: "";
+			display: block;
+			position: static;
+			flex: 0 0 3rem;
+			height: 3rem;
+			border-radius: 50%;
+			background: var(--letter-note) url("/assets/comment-default-pig.webp") center / cover;
+		}
+
+		.wl-header, .wl-composer-identity, .waline-comment-mode-note,
+		.wl-actions > :is(a, button:not([title="表情"])),
+		.wl-info > :not(.wl-btn) {
+			display: none;
+		}
+
+		.waline-inline-editor {
+			flex: 1;
+			min-width: 0;
+			height: 2.8rem;
+			min-height: 0;
+			padding: .55rem 5.4rem .55rem .85rem;
+			border: 1px solid var(--letter-line);
+			border-radius: .7rem;
+			font-size: 1rem;
+			resize: none;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.wl-footer {
+			position: relative;
+			min-height: 0;
+			padding: 0;
+			border: 0;
+		}
+
+		.wl-actions {
+			position: absolute;
+			right: calc(100% + 1.12rem);
+			display: flex;
+			margin: 0;
+			gap: .25rem;
+		}
+
+		.wl-action {
+			align-items: center;
+			justify-content: center;
+			width: 2.1rem;
+			height: 2.1rem;
+			margin: 0;
+			color: var(--letter-muted);
+		}
+		.wl-action svg { width: 1.3rem; height: 1.3rem; }
+		.wl-info, .wl-btn.primary { margin: 0; }
+		.wl-info { flex-wrap: nowrap; }
+		@container letters (max-width: 545px) {
+			.wl-info > .wl-btn:not(.primary) { display: none; }
+		}
+	}
+}
+
+#post-comments #waline .wl-meta-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .45rem 1rem;
+	margin: 1rem 0 .35rem;
+	padding: 0;
+}
+
+#post-comments #waline .wl-count {
+	display: flex;
+	align-items: baseline;
+	gap: .55rem;
+	color: var(--letter-ink);
+	font-size: 1.35rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+#post-comments #waline .wl-num {
+	order: 1;
+	color: var(--letter-blue);
+}
+
+#post-comments #waline .firefly-comment-filter-toggle[data-active="false"] {
+	min-height: 40px;
+	padding: .2rem;
+	color: var(--letter-muted);
+	border-color: transparent;
+	font-weight: 400;
+}
+
+#post-comments #waline .firefly-comment-filter:has([data-active="false"]) .firefly-comment-filter-status {
+	position: absolute;
+	clip-path: inset(50%);
+}
+
+#post-comments #waline .wl-sort {
+	display: flex;
+	align-items: center;
+	gap: .35rem;
+}
+
+#post-comments #waline .wl-sort li {
+	position: relative;
+	display: grid;
+	place-items: center;
+	min-height: 44px;
+	margin: 0;
+	padding: 0 .55rem;
+	font-size: 1rem;
+	white-space: nowrap;
+	color: var(--letter-muted);
+}
+
+#post-comments #waline .wl-sort li.active {
+	color: var(--letter-blue);
+	font-weight: 700;
+}
+
+#post-comments #waline .wl-sort li.active::after {
+	position: absolute;
+	content: "";
+	bottom: 2px;
+	width: 86%;
+	height: 5px;
+	border-top: 2px solid currentColor;
+	border-radius: 50%;
+	transform: rotate(-5deg);
+}
+
+/* Preserve the native comment tree. Flatten only the header box so actions can
+   sit below the text without moving buttons out of Vue's component. */
+#post-comments #waline .wl-card-item:not([hidden], .waline-reply-hidden) {
+	--portrait: 2.6rem;
+	--column-gap: .8rem;
+	display: grid;
+	grid-template-columns: var(--portrait) minmax(0, 1fr);
+	align-items: start;
+	column-gap: var(--column-gap);
+	margin: 0;
+	padding: .8rem .35rem .52rem;
+}
+
+#post-comments #waline .wl-card-item[hidden] { display: none; }
+
+#post-comments #waline .wl-cards > .wl-card-item + .wl-card-item {
+	border-top: 1px dashed var(--letter-line);
+}
+
+#post-comments #waline .wl-card-item > .wl-user {
+	--avatar-size: var(--portrait);
+	position: relative;
+	overflow: visible;
+	width: var(--portrait);
+	height: var(--portrait);
+	margin: 0;
+}
+
+#post-comments #waline .wl-user[data-letter-initial]:not(:has(.wl-user-avatar:not([data-letter-failed]))) {
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--letter-note);
+	box-shadow: 0 0 0 1px var(--letter-line);
+	color: var(--letter-blue);
+	font-size: 1.1rem;
+	font-weight: 600;
+}
+#post-comments #waline .wl-user[data-letter-initial]:not(:has(.wl-user-avatar:not([data-letter-failed])))::after {
+	content: attr(data-letter-initial);
+}
+#post-comments #waline .wl-user[data-letter-initial] .wl-user-avatar[data-letter-failed] { display: none; }
+
+#post-comments #waline .wl-user .wl-user-avatar {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px var(--letter-sheet), 0 0 0 3px var(--letter-line);
+}
+
+#post-comments #waline [data-waline-role="owner"] > .wl-user > .administrator-icon {
+	display: none;
+}
+
+#post-comments #waline .wl-card-item > .wl-card {
+	display: flex;
+	align-content: flex-start;
+	flex-wrap: wrap;
+	align-items: center;
+	min-width: 0;
+	width: auto;
+	gap: .16rem .65rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	text-align: left;
+}
+
+#post-comments #waline .wl-card > .wl-head {
+	display: contents;
+}
+
+#post-comments #waline .wl-card > :not(.wl-head) {
+	flex-basis: 100%;
+	min-width: 0;
+	max-width: 100%;
+	order: 7;
+}
+
+#post-comments #waline .wl-head > * {
+	margin: 0;
+	min-width: 0;
+}
+
+#post-comments #waline .wl-head > .wl-nick {
+	color: var(--letter-ink);
+	font-size: .94rem;
+	font-weight: 700;
+	line-height: 1.55;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+#post-comments #waline .wl-head > a.wl-nick:hover {
+	color: var(--letter-blue);
+	text-decoration: underline;
+}
+
+#post-comments #waline .wl-head > .wl-time {
+	order: 1;
+	font-size: .76rem;
+	color: var(--letter-muted);
+	white-space: nowrap;
+}
+
+#post-comments #waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-nick {
+	color: color-mix(in srgb, var(--waline-role-ink) 52%, var(--letter-ink));
+	text-underline-offset: .22em;
+	text-decoration-color: color-mix(in srgb, var(--waline-role-ink) 42%, transparent);
+}
+
+#post-comments #waline .wl-head > .wl-role-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: .2rem;
+	padding: .16rem .44rem;
+	font: 500 .73rem/1.45 var(--font-active-sans);
+	color: color-mix(in srgb, var(--waline-role-ink) 86%, var(--letter-ink));
+	background-color: color-mix(in srgb, var(--waline-role-accent) 12%, var(--letter-sheet));
+	border: 0;
+	border-radius: .42rem;
+	white-space: nowrap;
+}
+
+#post-comments #waline .wl-head > .wl-role-badge::before {
+	width: .88rem;
+	height: .88rem;
+}
+
+#post-comments #waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > a.wl-nick:is(:hover, :focus-visible) {
+	color: var(--waline-role-ink);
+}
+
+#post-comments #waline .wl-head > :is(.wl-sentiment-labels, .wl-thread-status) {
+	order: 1;
+	font-size: .7rem;
+}
+
+#post-comments #waline .wl-head > .wl-thread-status {
+	display: inline-flex;
+	align-items: center;
+	gap: .25rem;
+	color: var(--letter-blue);
+	white-space: nowrap;
+	line-height: 1.5;
+}
+
+#post-comments #waline .wl-thread-status::before {
+	content: "";
+	width: .86rem;
+	height: .86rem;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 11a9 9 0 0 1-9 9H4l1.3-3A9 9 0 1 1 21 11Zm-13 0 3 3 5-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#post-comments #waline .wl-head > .wl-thread-status[data-waline-thread-status="approved"] {
+	color: var(--receipt-pass);
+}
+#post-comments #waline .wl-head > .wl-thread-status[data-waline-thread-status="declined"] {
+	color: var(--receipt-wait);
+}
+#post-comments #waline .wl-thread-status[data-waline-thread-status="declined"]::before {
+	mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E");
+}
+
+#post-comments #waline .wl-card > :is(.wl-content, .wl-warning) {
+	display: flow-root;
+	order: 2;
+	margin: .07rem 0 0;
+	padding: 0;
+	width: 100%;
+	color: var(--letter-ink);
+	font-size: .875rem;
+	line-height: 1.52;
+	overflow-wrap: anywhere;
+}
+
+#post-comments #waline .wl-card > .wl-warning { color: var(--letter-muted); }
+#post-comments #waline .wl-content :is(pre, table) { max-width: 100%; overflow: auto; }
+#post-comments #waline .wl-content .wl-reply-to a { color: var(--letter-blue); }
+#post-comments #waline .wl-card > .waline-friend-review { order: 3; margin-block: .6rem; }
+
+/* On wider columns keep the review alongside the pinned message. */
+@container letters (min-width: 820px) {
+	#post-comments #waline [data-waline-friend-review] > .wl-card::before {
+		content: "";
+		flex-basis: 100%;
+		order: 2;
+	}
+	#post-comments #waline [data-waline-friend-review] > .wl-card > .wl-content {
+		flex: 1 1 42%;
+		align-self: flex-start;
+	}
+	#post-comments #waline [data-waline-friend-review] > .wl-card > .waline-friend-review {
+		flex: 1 1 53%;
+		margin-block: 0;
+		align-self: flex-start;
+	}
+}
+
+@container letters (max-width: 550px) {
+	#post-comments #waline .wl-card > .waline-friend-review {
+		--outdent: calc(var(--portrait) + var(--column-gap));
+		margin-left: calc(-1 * var(--outdent));
+		flex-basis: calc(100% + var(--outdent));
+		max-width: calc(100% + var(--outdent));
+	}
+}
+
+#post-comments .friend-review-dialog {
+	width: min(840px, calc(100% - 2rem));
+	max-height: calc(100dvh - 3rem);
+	overflow: auto;
+	overscroll-behavior: contain;
+	margin: auto;
+	padding: 0;
+	border: 1px solid var(--letter-line);
+	border-radius: 1.1rem;
+	background: var(--letter-sheet);
+	color: var(--letter-ink);
+}
+
+#post-comments .friend-review-dialog::backdrop { background: rgb(17 25 42 / 48%); }
+html:has(.friend-review-dialog[open]) { overflow: hidden; }
+
+#post-comments #waline .wl-card .wl-content a[href] {
+	display: inline;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+#post-comments #waline .wl-card > .wl-content > div,
+#post-comments #waline .wl-card > .wl-content p {
+	font-size: inherit;
+	line-height: inherit;
+}
+
+#post-comments #waline .wl-card > .wl-content p + p {
+	margin-top: .22rem;
+}
+
+
+#post-comments #waline .wl-comment-actions > button.waline-reply-toggle:not([hidden]) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .48rem;
+	padding: 0 .4rem;
+	min-height: 32px;
+	color: var(--letter-blue);
+	background: transparent;
+	border: 0;
+	border-radius: .55rem;
+	white-space: nowrap;
+	cursor: pointer;
+	font: 500 .8rem/1.4 var(--font-active-sans);
+}
+
+#post-comments #waline .wl-comment-actions > button.waline-reply-toggle:is(:hover, :focus-visible, [aria-expanded="true"]):not([hidden]) {
+	background: var(--letter-note);
+}
+
+#post-comments #waline .waline-reply-toggle:focus-visible {
+	outline: 2px solid var(--letter-blue);
+	outline-offset: 1px;
+}
+
+#post-comments #waline .wl-head > .wl-comment-actions {
+	order: 4;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: .15rem .85rem;
+	width: 100%;
+	float: none;
+}
+
+#post-comments #waline .wl-head > .wl-comment-actions:has(> .waline-reply-toggle) {
+	position: relative;
+	container: reply-actions / inline-size;
+}
+
+/* Keep the midpoint independent of the admin controls on the right. */
+@container reply-actions (min-width: 20.5rem) {
+	#post-comments #waline .wl-comment-actions > button.waline-reply-toggle:not([hidden]) {
+		position: absolute;
+		inset: 0 0 auto;
+		width: max-content;
+		margin-inline: auto;
+	}
+}
+@container reply-actions (width < 20.5rem) {
+	#post-comments #waline .wl-comment-actions > button.waline-reply-toggle:not([hidden]) {
+		order: 2;
+		flex-basis: 100%;
+	}
+}
+
+#post-comments #waline .wl-comment-actions > :is(button, a):not([hidden]) {
+	display: inline-flex;
+	box-sizing: border-box;
+	align-items: center;
+	justify-content: center;
+	gap: .38rem;
+	min-height: 34px;
+	min-width: 40px;
+	margin: 0;
+	padding: .2rem;
+	color: var(--letter-muted);
+	font-size: .82rem;
+	background: none;
+	border: none;
+	border-radius: .6rem;
+	cursor: pointer;
+}
+
+#post-comments #waline .wl-comment-actions > :is(button, a):not([hidden]):is(:hover, :focus-visible, .active) {
+	color: var(--letter-blue);
+	background: var(--letter-note);
+}
+
+#post-comments #waline .wl-comment-actions svg { width: 1rem; height: 1rem; }
+#post-comments #waline .wl-comment-actions .wl-reply::after { content: attr(title); }
+#post-comments #waline .wl-comment-actions .wl-like[aria-pressed="true"] { color: #e25a7e; }
+#post-comments #waline .wl-comment-actions button.letter-more:not([hidden]) {
+	margin-inline-start: auto;
+	order: 1;
+	padding-inline: .7rem;
+	font-size: .8rem;
+	border: 1px solid transparent;
+	border-radius: .65rem;
+	background: color-mix(in srgb, var(--letter-blue) 5%, var(--letter-sheet));
+}
+#post-comments #waline .letter-more::before {
+	content: "";
+	width: 1rem;
+	height: 1rem;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 7h3m6 0h9M3 17h9m6 0h3'/%3E%3Ccircle cx='9' cy='7' r='3'/%3E%3Ccircle cx='15' cy='17' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#post-comments #waline .wl-comment-actions button.letter-more:not([hidden]):is(:hover, :focus-visible, [aria-expanded="true"]) {
+	border-color: var(--letter-line);
+	color: var(--letter-blue);
+	background: color-mix(in srgb, var(--letter-blue) 11%, var(--letter-sheet));
+}
+#post-comments #waline :is(.letter-more, .waline-reply-toggle)::after {
+	content: "";
+	width: .42rem;
+	height: .42rem;
+	border: solid currentColor;
+	border-width: 0 1.5px 1.5px 0;
+	transform: translateY(-20%) rotate(45deg);
+}
+#post-comments #waline :is(.letter-more, .waline-reply-toggle)[aria-expanded="true"]::after {
+	transform: translateY(20%) rotate(225deg);
+}
+
+#post-comments #waline .wl-comment-actions > :is(.wl-edit, .wl-delete, .wl-rss):not([hidden]) {
+	order: 6;
+	max-width: none;
+	padding-inline: .55rem;
+	white-space: nowrap;
+}
+#post-comments #waline .wl-comment-actions:has(.letter-more[aria-expanded="true"])::after {
+	content: "";
+	flex-basis: 100%;
+	order: 5;
+	margin: .12rem 0 .25rem;
+	border-bottom: 1px dashed var(--letter-line);
+}
+#post-comments #waline .wl-comment-actions .wl-edit::after { content: "编辑"; }
+#post-comments #waline .wl-comment-actions .wl-delete::after { content: "删除"; }
+#post-comments #waline .wl-comment-actions .wl-rss::after { content: "订阅"; }
+#post-comments #waline .wl-comment-actions > .wl-delete:not([hidden]) { color: var(--letter-danger); }
+#post-comments #waline .wl-comment-actions > .wl-delete:not([hidden]):is(:hover, :focus-visible) {
+	background: color-mix(in srgb, var(--letter-danger) 11%, var(--letter-sheet));
+	color: var(--letter-danger);
+}
+#post-comments #waline .wl-comment-actions .wl-delete svg { color: inherit; }
+
+#post-comments #waline .wl-head:has(.letter-more[aria-expanded="false"]) {
+	:is(.wl-edit, .wl-delete, .wl-rss) { display: none; }
+	& ~ .wl-admin-actions { display: none; }
+}
+
+#post-comments #waline .wl-card > .wl-admin-actions {
+	order: 6;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .5rem;
+	margin: .15rem 0 .45rem;
+	font-size: .82rem;
+}
+#post-comments #waline .wl-admin-actions .wl-comment-status {
+	display: inline-flex;
+	box-sizing: border-box;
+	align-items: center;
+	padding: 3px;
+	gap: 2px;
+	border: 1px solid var(--letter-line);
+	background: color-mix(in srgb, var(--letter-blue) 4%, var(--letter-sheet));
+	border-radius: .75rem;
+}
+
+#post-comments #waline .wl-admin-actions .wl-btn {
+	--action-ink: var(--letter-blue);
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	white-space: nowrap;
+	min-height: 32px;
+	margin: 0;
+	gap: .28rem;
+	padding: .28rem .7rem;
+	font-size: .8rem;
+	line-height: 1.3;
+	border: none;
+	border-radius: .54rem;
+	box-shadow: none;
+	background: transparent;
+	color: var(--letter-muted);
+	cursor: pointer;
+}
+
+#post-comments #waline .wl-admin-actions .wl-approved { --action-ink: var(--receipt-pass); }
+#post-comments #waline .wl-admin-actions .wl-waiting { --action-ink: var(--receipt-wait); }
+#post-comments #waline .wl-admin-actions .wl-spam { --action-ink: var(--letter-danger); }
+#post-comments #waline .wl-admin-actions .wl-btn:enabled:is(:hover, :focus-visible) {
+	color: var(--action-ink);
+	background: color-mix(in srgb, var(--action-ink) 12%, var(--letter-sheet));
+}
+#post-comments #waline .wl-admin-actions .wl-btn:enabled:active {
+	color: var(--action-ink);
+	background: color-mix(in srgb, var(--action-ink) 20%, var(--letter-sheet));
+}
+#post-comments #waline .wl-admin-actions .wl-btn:disabled {
+	opacity: 1;
+	color: var(--action-ink);
+	font-weight: 600;
+	background: var(--letter-sheet);
+	box-shadow: 0 1px 4px #20325014, 0 0 0 1px color-mix(in srgb, var(--action-ink) 20%, transparent);
+	cursor: default;
+}
+#post-comments #waline .wl-admin-actions .wl-btn:disabled::before {
+	content: "";
+	width: .65rem;
+	height: .35rem;
+	border: solid currentColor;
+	border-width: 0 0 1.6px 1.6px;
+	transform: translateY(-.1rem) rotate(-45deg);
+}
+#post-comments #waline .wl-admin-actions .wl-sticky::before {
+	content: "";
+	width: 1rem;
+	height: 1rem;
+	background: currentColor;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M6 3h12l-2 3v5l3 4H5l3-4V6zM12 15v6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#post-comments #waline :is(.wl-admin-actions, .wl-comment-actions, .wl-login-info) > :is(button, a):focus-visible,
+#post-comments #waline .wl-comment-status .wl-btn:focus-visible {
+	outline: 2px solid var(--letter-blue);
+	outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+	#post-comments #waline :is(.wl-admin-actions, .wl-comment-actions) :is(button, a),
+	#post-comments #waline .wl-login-info .wl-logout-btn {
+		transition: background-color .16s, box-shadow .16s, color .16s, border-color .16s, transform .14s;
+	}
+	#post-comments #waline :is(.wl-admin-actions, .wl-comment-actions) :is(button:enabled, a):active,
+	#post-comments #waline .wl-login-info .wl-logout-btn:active {
+		transform: scale(.94);
+	}
+}
+/* Both sets of native controls share the same row if space allows. */
+@container letters (min-width: 551px) {
+	#post-comments #waline .wl-head > .wl-comment-actions:has(.letter-more[aria-expanded="true"]):not(:has(.waline-reply-toggle)) { display: contents; }
+	#post-comments #waline .wl-comment-actions:has(.letter-more[aria-expanded="true"]):not(:has(.waline-reply-toggle)) > :is(.wl-like, .wl-reply, button.letter-more):not([hidden]) {
+		order: 4;
+	}
+	#post-comments #waline .wl-comment-actions:has(.letter-more[aria-expanded="true"]) > button.letter-more:not([hidden]) { order: 5; }
+	#post-comments #waline .wl-card > .wl-admin-actions {
+		flex-basis: auto;
+		margin-inline-start: auto;
+	}
+}
+
+#post-comments #waline .wl-card > .wl-quote {
+	--branch-width: calc(var(--portrait) / 2 + var(--column-gap));
+	position: relative;
+	width: 100%;
+	margin: .15rem 0 0;
+	padding: 0;
+	border: 0;
+}
+
+#post-comments #waline .wl-card > .wl-quote:not(:has(> .wl-card-item:not([hidden], .waline-reply-hidden))) {
+	display: none;
+}
+
+/* One elbow per visible child. The trunk follows the height of each card,
+   including when a report opens or the editor grows. */
+#post-comments #waline .wl-quote > .wl-card-item > .wl-user::before {
+	content: "";
+	position: absolute;
+	bottom: 50%;
+	right: calc(100% + var(--reply-inset));
+	width: var(--branch-width);
+	height: calc(2.25rem + var(--reply-inset));
+	border: 1px dashed var(--letter-line);
+	border-width: 0 0 1px 1px;
+	border-radius: 0 0 0 1.4rem;
+	pointer-events: none;
+}
+
+#post-comments #waline .wl-quote > .wl-card-item:not([hidden], .waline-reply-hidden) {
+	--portrait: 2.55rem;
+	--column-gap: .85rem;
+	--reply-inset: 0px;
+	position: relative;
+	padding: .45rem 0 .1rem;
+	margin-top: .2rem;
+}
+
+#post-comments #waline .wl-quote > .wl-card-item:has(~ .wl-card-item:not([hidden], .waline-reply-hidden))::before {
+	content: "";
+	position: absolute;
+	left: calc(-1 * var(--branch-width));
+	top: 0;
+	bottom: -.7rem;
+	border-left: 1px dashed var(--letter-line);
+	pointer-events: none;
+}
+
+#post-comments #waline .wl-quote .wl-card-item:is([data-waline-role="owner"], [data-waline-receipt]):not([hidden], .waline-reply-hidden) {
+	--reply-inset: 1rem;
+	max-width: 90%;
+	margin: .6rem 0 .3rem;
+	padding: .8rem var(--reply-inset) .35rem;
+	border: 1px solid var(--letter-line);
+	border-radius: .8rem;
+}
+
+#post-comments #waline .wl-quote .wl-card-item[data-waline-role="owner"]:not([hidden], .waline-reply-hidden) {
+	border-bottom: none;
+	border-radius: .8rem .8rem .35rem .35rem;
+	background: linear-gradient(var(--letter-grid) 1px, transparent 1px) center / 18px 18px,
+		linear-gradient(90deg, var(--letter-grid) 1px, transparent 1px) center / 18px 18px, var(--letter-note);
+	box-shadow: 0 4px 9px #477dbc12;
+}
+
+#post-comments #waline .wl-quote > [data-waline-receipt] + .wl-card-item[data-waline-role="owner"]:not([hidden], .waline-reply-hidden) {
+	margin-top: 1rem;
+}
+
+#post-comments #waline .wl-quote [data-waline-role="owner"] > .wl-card {
+	background: none;
+	isolation: isolate;
+}
+
+#post-comments #waline .wl-quote [data-waline-role="owner"] > .wl-card::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: .6rem .38rem auto auto;
+	width: 6.5rem;
+	aspect-ratio: 128 / 82;
+	background: url("/images/letters/postmark.svg") no-repeat;
+	opacity: .28;
+	pointer-events: none;
+	transform: rotate(8deg);
+}
+
+#post-comments #waline .wl-quote [data-waline-role="owner"] > .wl-card::after,
+#post-comments #waline .wl-quote [data-waline-role="owner"]::after {
+	content: "";
+	position: absolute;
+	pointer-events: none;
+}
+
+#post-comments #waline .wl-quote [data-waline-role="owner"] > .wl-card::after {
+	top: .08rem;
+	left: -.7rem;
+	width: 3rem;
+	height: .85rem;
+	background: radial-gradient(#ffffffce 1px, transparent 1.2px) center / 5px 5px, #94c4fda6;
+	border: 1px dashed #77abe280;
+	transform: rotate(-28deg);
+}
+
+#post-comments #waline .wl-quote [data-waline-role="owner"]::after {
+	inset: auto 0 -4px;
+	height: 5px;
+	background: var(--letter-note);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='5'%3E%3Cpath d='M0 0h56v2l-9 1-4-2-11 3-5-2-8 3-9-3-4 2-6-2Z'/%3E%3C/svg%3E") repeat-x;
+}
+
+/* Friend application receipts use the original Waline author and controls. */
+#post-comments #waline .wl-quote .wl-card-item[data-waline-receipt]:not([hidden], .waline-reply-hidden) {
+	border-color: color-mix(in srgb, var(--receipt-ink) 24%, var(--letter-sheet));
+	background: linear-gradient(112deg, color-mix(in srgb, var(--receipt-ink) 4%, var(--letter-sheet)), color-mix(in srgb, var(--receipt-ink) 8%, var(--letter-sheet)));
+}
+#post-comments #waline [data-waline-receipt] > .wl-card > .wl-content,
+#post-comments #waline .receipt-report[hidden] { display: none; }
+
+#post-comments #waline [data-waline-receipt] > .wl-card > .wl-head::after {
+	content: "初审记录";
+	order: 1;
+	margin-left: auto;
+	font-size: .72rem;
+	color: var(--receipt-ink);
+}
+
+#post-comments #waline .wl-card > .letter-receipt {
+	order: 2;
+	margin-top: .38rem;
+	overflow-wrap: anywhere;
+	font-size: .84rem;
+	line-height: 1.65;
+	color: var(--letter-ink);
+}
+
+#post-comments #waline .receipt-title,
+#post-comments #waline .receipt-checks span,
+#post-comments #waline .receipt-toggle,
+#post-comments #waline .receipt-score {
+	display: inline-flex;
+	align-items: center;
+	gap: .36rem;
+}
+#post-comments #waline .receipt-title { font-size: .94rem; }
+#post-comments #waline .receipt-title::before {
+	content: "✦";
+	color: var(--receipt-ink);
+	font-size: 1.1em;
+}
+#post-comments #waline :is(.receipt-checks, .receipt-row) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .16rem 1rem;
+	margin-block: .38rem;
+}
+#post-comments #waline .receipt-checks span::before {
+	content: "";
+	box-sizing: border-box;
+	width: .9rem;
+	height: .9rem;
+	border-radius: 50%;
+	border: 1.5px dashed var(--receipt-wait);
+}
+#post-comments #waline .receipt-checks .is-ok::before {
+	border: none;
+	background: var(--receipt-pass);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m7.5 12 3 3 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#post-comments #waline .receipt-score {
+	gap: .62rem;
+	font-variant-numeric: tabular-nums;
+	font-size: .8rem;
+}
+#post-comments #waline .receipt-score meter {
+	appearance: none;
+	width: clamp(3.5rem, 16cqw, 11rem);
+	height: .46rem;
+	border: none;
+	border-radius: .5rem;
+	background: color-mix(in srgb, var(--receipt-ink) 12%, var(--letter-sheet));
+}
+#post-comments #waline .receipt-score meter::-webkit-meter-bar { background: none; border: none; height: 100%; }
+#post-comments #waline .receipt-score meter::-webkit-meter-optimum-value { background: linear-gradient(90deg, #ab8aef, #8d69da); border-radius: .5rem; }
+#post-comments #waline .receipt-score meter::-moz-meter-bar { background: var(--receipt-ink); border-radius: .5rem; }
+#post-comments #waline .receipt-toggle {
+	gap: 0;
+	margin-left: auto;
+	min-height: 2rem;
+	color: var(--receipt-ink);
+	border-radius: .4rem;
+	padding-inline: .25rem;
+	font-size: .8rem;
+}
+#post-comments #waline .receipt-short { display: none; }
+#post-comments #waline .receipt-toggle:is(:hover, :focus-visible) {
+	background: color-mix(in srgb, var(--receipt-ink) 9%, transparent);
+}
+#post-comments #waline .receipt-toggle::after {
+	content: "";
+	margin-inline-start: .4rem;
+	width: .45rem;
+	height: .45rem;
+	border: solid currentColor;
+	border-width: 0 1.5px 1.5px 0;
+	transform: translateY(-.1rem) rotate(45deg);
+}
+#post-comments #waline .receipt-toggle[aria-expanded="true"]::after {
+	transform: translateY(.1rem) rotate(225deg);
+}
+#post-comments #waline .receipt-report {
+	padding: .6rem .8rem;
+	margin-bottom: .6rem;
+	background: color-mix(in srgb, var(--letter-sheet) 72%, transparent);
+	border-radius: .55rem;
+	font-size: .82rem;
+	line-height: 1.7;
+}
+#post-comments #waline .receipt-report p { margin: 0; }
+#post-comments #waline .receipt-report p + p { margin-top: .36rem; }
+#post-comments #waline .receipt-foot {
+	border-top: 1px solid color-mix(in srgb, var(--receipt-ink) 16%, transparent);
+	padding-top: .38rem;
+	color: var(--letter-muted);
+	font-size: .75rem;
+}
+
+@container letters (min-width: 700px) {
+	#post-comments #waline [data-waline-receipt]::after {
+		content: "";
+		position: absolute;
+		top: 2.8rem;
+		right: 1.25rem;
+		width: 6.6rem;
+		height: 3.5rem;
+		pointer-events: none;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 58' fill='none' stroke='%239976e3' stroke-width='1.5'%3E%3Cg transform='rotate(-13 68 28)'%3E%3Crect x='47' y='14' width='44' height='28' rx='3'/%3E%3Cpath d='m48 16 21 15 21-15'/%3E%3C/g%3E%3Cpath d='M50 35C4 50 20 11 37 25S14 51 3 43' stroke-dasharray='2 3'/%3E%3Cpath d='M27 4v10M22 9h10M99 31v7m-3.5-3.5h7'/%3E%3C/svg%3E") center / contain no-repeat;
+		opacity: .46;
+	}
+	#post-comments #waline .receipt-checks { padding-right: 6.75rem; }
+}
+
+@media (max-width: 760px) {
+	#post-comments[data-letters] {
+		padding: 0 1rem 1rem !important;
+		border-radius: 1rem;
+	}
+}
+
+@container letters (max-width: 550px) {
+	.letterhead { aspect-ratio: 2.75; }
+	.letterhead-art { width: 70%; background-position: 73% center; mask-image: linear-gradient(to right, transparent 3%, #000 37%); }
+	.letterhead h3 { left: 5%; top: 34%; font-size: 8.4cqw; }
+	.letterhead p { left: 5%; top: 66%; font-size: 3.35cqw; letter-spacing: .06em; }
+	.letterhead p::before { display: none; }
+	.letterhead::before { width: 16%; }
+	.letter-flight { width: 28%; bottom: 6%; left: 15%; }
+	.letterhead--friends { min-height: 144px; padding-top: 6cqw; }
+	.letterhead--friends::before { width: 10%; top: 4%; }
+	.letterhead--friends .letter-apply { margin-left: 5%; min-height: 44px; }
+	.letterhead--friends .letter-flight { display: none; }
+
+	#post-comments #waline .wl-meta-head { gap: .15rem; margin: .55rem 0 0; }
+	#post-comments #waline .wl-count { font-size: 1rem; gap: .3rem; }
+	#post-comments #waline .wl-sort { margin-left: auto; gap: 0; }
+	#post-comments #waline .wl-sort li { font-size: .86rem; padding: 0 .3rem; min-width: 40px; }
+	#post-comments #waline .wl-meta-head { position: relative; }
+	#post-comments #waline .firefly-comment-filter { position: static; margin: 0; width: auto; }
+	#post-comments #waline .firefly-comment-filter:has([data-active="true"]) { order: 2; width: 100%; }
+	#post-comments #waline .firefly-comment-filter [data-active="false"] .firefly-comment-filter-label {
+		position: absolute;
+		clip-path: inset(50%);
+	}
+	#post-comments #waline .firefly-comment-filter [data-active="false"] {
+		width: 40px;
+		justify-content: center;
+	}
+	#post-comments #waline .firefly-comment-filter-toggle { min-height: 36px; padding: .25rem .45rem; }
+	#post-comments #waline .firefly-comment-filter-panel {
+		box-sizing: border-box;
+		width: 100%;
+		inset-inline: 0;
+	}
+	#post-comments #waline .firefly-comment-filter-input { font-size: 16px; }
+	#post-comments #waline .firefly-comment-filter-form button { min-height: 42px; }
+
+	#post-comments #waline .wl-card-item:not([hidden], .waline-reply-hidden) {
+		--portrait: 2.15rem;
+		--column-gap: .72rem;
+		padding: .82rem 0 .4rem;
+	}
+
+	#post-comments #waline .wl-card-item > .wl-card { gap: .2rem .48rem; }
+	#post-comments #waline .wl-head > .wl-nick { font-size: .92rem; }
+	#post-comments #waline .wl-head > .wl-time { font-size: .75rem; }
+	#post-comments #waline .wl-card > .wl-content { line-height: 1.58; }
+	#post-comments #waline .wl-quote > .wl-card-item:not([hidden], .waline-reply-hidden) {
+		--portrait: 1.95rem;
+		--column-gap: .55rem;
+	}
+	#post-comments #waline .wl-quote .wl-card-item:is([data-waline-role="owner"], [data-waline-receipt]):not([hidden], .waline-reply-hidden) {
+		--reply-inset: .65rem;
+		padding: .85rem var(--reply-inset) .25rem;
+		max-width: 100%;
+	}
+
+	#post-comments #waline .wl-quote [data-waline-role="owner"] > .wl-card::before { width: 4rem; opacity: .16; }
+	#post-comments #waline .wl-quote .wl-card > :not(.wl-head, .wl-admin-actions) {
+		--outdent: calc(var(--portrait) + var(--column-gap));
+		flex-basis: calc(100% + var(--outdent));
+		max-width: calc(100% + var(--outdent));
+		margin-inline-start: calc(-1 * var(--outdent));
+	}
+	#post-comments #waline .wl-quote .wl-card > .wl-content { margin-top: .68rem; }
+	#post-comments #waline .wl-card > .letter-receipt { margin-top: .72rem; }
+	#post-comments #waline .receipt-checks { gap: .32rem .7rem; font-size: .78rem; }
+	#post-comments #waline .receipt-toggle { min-height: 44px; margin: 0; }
+	#post-comments #waline .receipt-row { gap: 0 .3rem; justify-content: space-between; margin: .2rem 0 .1rem; }
+	#post-comments #waline .receipt-score { gap: .4rem; }
+	#post-comments #waline .receipt-long { display: none; }
+	#post-comments #waline .receipt-short { display: inline; }
+	#post-comments #waline [data-waline-receipt] > .wl-card > .wl-head::after { display: none; }
+	#post-comments #waline .wl-quote .wl-card > .wl-head > .wl-comment-actions {
+		margin-left: calc(-1 * (var(--portrait) + var(--column-gap)));
+		flex-grow: 1;
+	}
+	#post-comments #waline .wl-comment-actions > :is(button, a):not([hidden]) { min-height: 44px; min-width: 44px; }
+	#post-comments #waline .wl-head > .wl-comment-actions { gap: .1rem .35rem; }
+	#post-comments #waline .wl-comment-actions > button.waline-reply-toggle:not([hidden]) {
+		min-height: 44px;
+		padding-inline: .18rem;
+	}
+	#post-comments #waline .wl-quote .wl-card > .wl-admin-actions {
+		--outdent: calc(var(--portrait) + var(--column-gap));
+		flex-basis: calc(100% + var(--outdent));
+		max-width: calc(100% + var(--outdent));
+		margin-inline-start: calc(-1 * var(--outdent));
+	}
+	#post-comments #waline .wl-admin-actions .wl-btn { min-height: 44px; padding-inline: .48rem; }
+	#post-comments #waline .wl-admin-actions .wl-comment-status { flex: 1; max-width: 19rem; }
+	#post-comments #waline .wl-comment-status .wl-btn { flex: 1 0 auto; }
+	#post-comments #waline .wl-comment-actions > :is(.wl-edit, .wl-delete, .wl-rss):not([hidden]) { padding-inline: .38rem; }
+}
+
+body[data-waline-reading] .floating-controls-container,
+body[data-waline-mobile-sheet] .floating-controls-container {
+	visibility: hidden;
+}
+
+@media (max-width: 580px) {
+	body[data-waline-mobile-bar] #post-comments[data-letters] {
+		padding-bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
+	}
+
+	.letter-entry:not([hidden]) {
+		display: flex;
+		position: relative;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		padding: .48rem .55rem .48rem .9rem;
+		color: var(--letter-muted);
+		font-size: .915rem;
+	}
+
+	.letter-entry span { padding: .55rem .9rem; min-height: 40px; font-size: .875rem; }
+	.letter-entry::after { left: 14px; height: 4px; width: 55px; }
+	#post-comments #waline .wl-comment[data-waline-mobile-composer-active] {
+		background: var(--letter-note);
+		padding: .75rem .7rem max(.75rem, env(safe-area-inset-bottom));
+		border-radius: 1.25rem 1.25rem 0 0;
+	}
+	#post-comments #waline .wl-panel > .wl-header .wl-header-item { min-width: 0; }
+	#post-comments #waline .wl-panel .wl-header input { min-width: 0; font-size: 16px; }
+	#post-comments #waline .wl-panel .wl-editor { font-size: 16px; }
+	#post-comments #waline .wl-panel > .wl-footer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .25rem;
+		padding: .35rem;
+	}
+	#post-comments #waline .wl-footer .wl-info > .wl-btn {
+		min-width: 42px;
+		min-height: 44px;
+		padding: .4rem;
+		color: var(--letter-muted);
+	}
+	#post-comments #waline .wl-footer .wl-info > .wl-btn.primary {
+		padding: .4rem .75rem;
+		color: white;
+	}
+	#post-comments #waline .wl-footer .wl-actions { gap: 0; flex: 0 0 auto; }
+	#post-comments #waline .wl-footer .wl-actions .wl-action { width: 42px; height: 44px; }
+	#post-comments #waline .wl-footer .wl-info { flex: 1 1 auto; margin-left: auto; flex-wrap: wrap; }
+
+	/* The desktop picker is absolute. Let the mobile sheet measure the open
+	   picker as part of its own height, above the device's safe area. */
+	#post-comments #waline .wl-footer > .wl-emoji-popup.display {
+		position: relative;
+		inset: auto;
+		flex: 0 0 100%;
+		width: 100%;
+		min-width: 0;
+		margin: .25rem 0 0;
+		background: var(--letter-sheet);
+	}
+}
+
+@media (max-width: 460px) {
+	#post-comments #waline .wl-footer .wl-info {
+		flex: 0 0 100%;
+		width: 100%;
+		justify-content: flex-end;
+		border-top: 1px dashed var(--letter-line);
+		padding-top: .32rem;
+	}
+	#post-comments #waline .wl-footer .waline-text-limit-count { margin-right: auto; }
+	#post-comments #waline .wl-footer .wl-actions { flex-basis: 100%; width: 100%; justify-content: space-evenly; }
+	#post-comments #waline .wl-footer .wl-actions .wl-action { width: 22%; }
+	#post-comments #waline .wl-footer .wl-info > .wl-btn.primary { margin: 0; }
+}
+
+@media (max-width: 580px) and (max-height: 680px) {
+	#post-comments #waline .wl-comment:has(.wl-emoji-popup.display) {
+		--comment-emoji-body-height: min(30dvh, 11rem);
+		--comment-emoji-height: calc(var(--comment-emoji-body-height) + var(--comment-emoji-tabs-height) + 2px);
+	}
+	#post-comments #waline .wl-panel > .waline-inline-editor { height: 4.5rem; min-height: 4.5rem; }
+	#post-comments #waline .wl-panel:has(.wl-emoji-popup.display) > .wl-header { display: none; }
+}
+
+@container letters (max-width: 400px) {
+	#post-comments #waline .wl-card-item > .wl-card { gap: .32rem .36rem; }
+	#post-comments #waline .wl-head > .wl-role-badge { padding-inline: .3rem; }
+}
+
+@container letters (max-width: 320px) {
+	#post-comments #waline .wl-head > .wl-comment-actions { column-gap: .18rem; }
+	#post-comments #waline .wl-comment-actions button.letter-more:not([hidden]) {
+		padding-inline: .36rem;
+		gap: .28rem;
+	}
+	#post-comments #waline .letter-more::before { display: none; }
+	#post-comments #waline .receipt-score { gap: .3rem; font-size: .76rem; }
+	#post-comments #waline .receipt-score meter { width: 2.1rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	#post-comments #waline .wl-head > a.wl-nick {
+		transition: color .18s ease;
+	}
+	#post-comments #waline :is(.letter-more, .waline-reply-toggle, .receipt-toggle)::after { transition: transform .22s ease; }
+	#post-comments #waline .wl-quote[data-waline-reply-expanded="true"] .wl-card-item:nth-child(n+11),
+	#post-comments #waline .wl-card > .wl-admin-actions,
+	#post-comments #waline .wl-reply-wrapper > .wl-comment:not([data-waline-mobile-composer-active]),
+	#post-comments #waline .wl-edit-wrapper > .wl-comment:not([data-waline-mobile-composer-active]) {
+		animation: letter-appear .23s ease-out;
+	}
+}
+
+@keyframes letter-appear {
+	from { opacity: 0; transform: translateY(-.35rem); }
+	to { opacity: 1; transform: translateY(0); }
+}

@@ -10,7 +10,7 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
   class="hide"
 />
 
-<script is:inline>
+<script is:inline data-swup-ignore-script>
   window.scrollToCommentSection = function () {
     const commentSection = document.getElementById("post-comments");
     if (!commentSection) return;
@@ -41,6 +41,7 @@ import FloatingButton from "@/components/common/FloatingButton.astro";
   setTimeout(updateCommentButtonVisibility, 0);
   requestAnimationFrame(updateCommentButtonVisibility);
 
+  document.addEventListener("astro:after-swap", updateCommentButtonVisibility);
   document.addEventListener("astro:page-load", updateCommentButtonVisibility);
   document.addEventListener("swup:contentReplaced", updateCommentButtonVisibility);
   document.addEventListener("swup:enable", updateCommentButtonVisibility);

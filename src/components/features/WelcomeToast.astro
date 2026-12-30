@@ -1,152 +1,93 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+import { getEnabledFriends, siteConfig } from "@/config";
+import { siteAvatarIcon } from "@/config/siteConfig";
+import { getPostUrlBySlug, url } from "@/utils/url-utils";
+
+const recommendedFriendUrls = getEnabledFriends()
+	.filter((friend) => friend.recommended === true)
+	.map((friend) => friend.siteurl);
+
+const issues = await getCollection("posts", ({ id, data }) =>
+	/^monthly-\d{4}-\d{2}$/.test(id) && !data.draft && data.published.getTime() <= Date.now(),
+);
+const latest = issues.sort((a, b) => b.data.published.getTime() - a.data.published.getTime())[0];
+const covers = import.meta.glob<ImageMetadata>("../../content/posts/monthly-*/**/*.{png,jpg,jpeg,webp,avif}", {
+	import: "default",
+});
+const cover = latest && await covers[`../../content/posts/${latest.id}/${latest.data.image.replace(/^\.\//, "")}`]?.();
+---
+
 <welcome-toast
-	class="welcome-toast"
+	class="welcome-toast site-island"
 	aria-live="polite"
 	aria-atomic="true"
 	data-state="idle"
+	data-home-path={new URL(import.meta.env.BASE_URL, Astro.url).pathname}
+	data-issue={latest?.id}
+	data-recommended-links={JSON.stringify(recommendedFriendUrls)}
+	inert
 >
-	<div class="welcome-toast-icon" aria-hidden="true">✦</div>
-	<div class="welcome-toast-copy">
-		<span class="welcome-toast-kicker">WELCOME</span>
-		<strong class="welcome-toast-title">欢迎来到Aemeath</strong>
-		<p class="welcome-toast-message">很高兴在这里遇见你。</p>
+	<div class="island-content island-greeting">
+		<img class="island-avatar welcome-toast-avatar" src={url(siteAvatarIcon)} alt="" width="40" height="40" />
+		<div class="island-copy">
+			<strong class="island-title">
+				<span class="welcome-toast-highlight"></span>
+				<bdi class="welcome-toast-name">欢迎来到{siteConfig.title}！</bdi>
+				<span class="welcome-toast-badge island-badge" hidden>
+					<svg class="welcome-toast-owner-icon" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m3 7 5 3.5L12 4l4 6.5L21 7l-2 10H5Z" />
+						<path d="M6 20h12" fill="none" />
+					</svg>
+					<svg class="welcome-toast-friend-icon" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m12 2.5 3 6 6.6 1-4.8 4.7 1.1 6.5-5.9-3.1-5.9 3.1 1.1-6.5-4.8-4.7 6.6-1Z" />
+					</svg>
+					<span class="welcome-toast-badge-label"></span>
+				</span>
+			</strong>
+			<div class="island-detail">
+				<span class="welcome-toast-origin" hidden>
+					<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+						<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+						<circle cx="12" cy="10" r="2.8" />
+					</svg>
+					<span></span>
+				</span>
+				<span class="welcome-toast-message">很高兴在这里遇见你。</span>
+			</div>
+		</div>
 	</div>
-	<button class="welcome-toast-close" type="button" aria-label="关闭欢迎提示">
-		×
+	{latest && (
+		<a class="island-content island-issue" href={getPostUrlBySlug(latest.id)} hidden>
+			<span class="issue-book" aria-hidden="true">
+				{cover ? <Image src={cover} width={92} height={108} format="webp" alt="" /> : <b>{Number(latest.id.slice(-2))}</b>}
+			</span>
+			<span class="island-copy">
+				<strong class="island-title">
+					最新月刊已出炉
+					<span class="island-badge">
+						去阅读
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" /></svg>
+					</span>
+				</strong>
+				<span class="island-detail"><span title={latest.data.title}>{latest.data.title}</span></span>
+			</span>
+		</a>
+	)}
+	<button class="island-close welcome-toast-close" type="button" aria-label="关闭欢迎提示">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
 	</button>
 </welcome-toast>
 
-<style>
-	.welcome-toast {
-		position: fixed;
-		right: max(1.25rem, env(safe-area-inset-right));
-		bottom: max(1.25rem, env(safe-area-inset-bottom));
-		z-index: 1000;
-		display: grid;
-		width: min(24.5rem, calc(100vw - 2rem));
-		padding: 1.05rem 2.7rem 1.05rem 1rem;
-		border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
-		border-radius: 1rem;
-		grid-template-columns: auto 1fr;
-		align-items: center;
-		gap: 0.85rem;
-		background: color-mix(in srgb, var(--card-bg) 90%, transparent);
-		box-shadow:
-			0 1rem 2.5rem rgb(15 23 42 / 0.16),
-			inset 0 1px rgb(255 255 255 / 0.35);
-		opacity: 0;
-		pointer-events: none;
-		transform: translateY(calc(100% + 2rem)) scale(0.96);
-		backdrop-filter: blur(18px) saturate(1.2);
-		transition:
-			opacity 320ms ease,
-			transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.welcome-toast[data-state="visible"] {
-		opacity: 1;
-		pointer-events: auto;
-		transform: translateY(0) scale(1);
-	}
-
-	.welcome-toast-icon {
-		display: grid;
-		width: 2.7rem;
-		height: 2.7rem;
-		border-radius: 0.85rem;
-		place-items: center;
-		background:
-			radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.72), transparent 36%),
-			linear-gradient(135deg, color-mix(in srgb, var(--primary) 55%, white), var(--primary));
-		box-shadow: 0 0.6rem 1.4rem color-mix(in srgb, var(--primary) 22%, transparent);
-		color: white;
-		font-size: 1.35rem;
-	}
-
-	.welcome-toast-copy {
-		min-width: 0;
-		padding-right: 0.2rem;
-	}
-
-	.welcome-toast-kicker {
-		display: block;
-		margin-bottom: 0.12rem;
-		color: var(--primary);
-		font-size: 0.58rem;
-		font-weight: 850;
-		letter-spacing: 0.16em;
-	}
-
-	.welcome-toast-title {
-		display: block;
-		color: var(--content-regular);
-		font-size: 0.92rem;
-		line-height: 1.42;
-		overflow-wrap: anywhere;
-		white-space: normal;
-	}
-
-	.welcome-toast-message {
-		margin: 0.18rem 0 0;
-		color: var(--content-meta);
-		font-size: 0.78rem;
-		line-height: 1.58;
-		max-width: none;
-		max-height: none;
-		display: block;
-		overflow: visible;
-		text-overflow: clip;
-		-webkit-line-clamp: unset;
-		overflow-wrap: anywhere;
-		word-break: break-word;
-		white-space: normal;
-	}
-
-	.welcome-toast-close {
-		position: absolute;
-		top: 0.55rem;
-		right: 0.65rem;
-		display: grid;
-		width: 1.7rem;
-		height: 1.7rem;
-		border: 0;
-		border-radius: 999px;
-		place-items: center;
-		background: transparent;
-		color: var(--content-meta);
-		cursor: pointer;
-		font-size: 1.2rem;
-		line-height: 1;
-		transition:
-			background 160ms ease,
-			color 160ms ease,
-			transform 160ms ease;
-	}
-
-	.welcome-toast-close:hover {
-		background: var(--btn-regular-bg);
-		color: var(--primary);
-		transform: rotate(8deg);
-	}
-
-	@media (max-width: 640px) {
-		.welcome-toast {
-			right: 1rem;
-			bottom: calc(5rem + env(safe-area-inset-bottom));
-			left: 1rem;
-			width: auto;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.welcome-toast {
-			transition: opacity 120ms linear;
-			transform: none;
-		}
-	}
-</style>
-
 <script>
 	import { serviceConfig } from "@/config/serviceConfig";
+	import {
+		getSavedCommentVisitor,
+		normalizeCommentSiteUrl,
+	} from "@/utils/welcome-visitor";
+
 	const welcomeSessionKey = "rain_welcome_seen_v1";
 
 	function getTimeGreeting(hour: number): string {
@@ -183,47 +124,163 @@
 	}
 
 	class WelcomeToast extends HTMLElement {
-		private showTimer?: number;
-		private closeTimer?: number;
+		private lifecycle?: AbortController;
 		private abortController?: AbortController;
+		private closeTimer?: number;
+		private showTimer?: number;
+		private greeted = false;
+		private dismissed = false;
 
 		connectedCallback() {
-			if (document.documentElement.dataset.siteTheme === "pure") return;
-			if (sessionStorage.getItem(welcomeSessionKey)) return;
+			this.lifecycle = new AbortController();
+			const { signal } = this.lifecycle;
+			try {
+				this.greeted = !!sessionStorage.getItem(welcomeSessionKey);
+				this.dismissed = sessionStorage.getItem("rain_monthly_dismissed") === this.dataset.issue;
+			} catch {
+				// Keep the current page usable without session storage.
+			}
 
-			const closeButton =
-				this.querySelector<HTMLButtonElement>(".welcome-toast-close");
-			closeButton?.addEventListener("click", () => this.close(), {
-				once: true,
-			});
-
-			this.showTimer = window.setTimeout(() => this.show(), 850);
+			this.querySelector(".island-close")?.addEventListener("click", this.advance, { signal });
+			this.addEventListener("keydown", (event) => {
+				if (event.key === "Escape") this.close();
+			}, { signal });
+			this.addEventListener("pointerenter", this.pause, { signal });
+			this.addEventListener("pointerleave", this.scheduleClose, { signal });
+			this.addEventListener("focusin", this.pause, { signal });
+			this.addEventListener("focusout", () => queueMicrotask(this.scheduleClose), { signal });
+			document.addEventListener("visibilitychange", this.scheduleClose, { signal });
+			window.addEventListener("tingyu:chat-island-change", this.scheduleClose, { signal });
+			window.addEventListener("home-portfolio-intro-complete", this.showWhenReady, { signal });
+			window.addEventListener("scroll", this.dismissNearCategories, { passive: true, signal });
+			for (const name of ["swup:page:view", "astro:page-load"]) {
+				document.addEventListener(name, this.syncRoute, { signal });
+			}
+			this.syncRoute();
 		}
 
 		disconnectedCallback() {
-			if (this.showTimer) window.clearTimeout(this.showTimer);
-			if (this.closeTimer) window.clearTimeout(this.closeTimer);
-			this.abortController?.abort();
+			this.lifecycle?.abort();
+			this.close();
 		}
 
-		private async show() {
-			sessionStorage.setItem(welcomeSessionKey, "true");
+		private isHomePage() {
+			const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
+			return normalize(location.pathname) === normalize(this.dataset.homePath || "/");
+		}
 
-			const title = this.querySelector<HTMLElement>(
-				".welcome-toast-title",
-			);
-			const message = this.querySelector<HTMLElement>(
-				".welcome-toast-message",
-			);
-			const greeting = getTimeGreeting(new Date().getHours());
-
-			if (title) title.textContent = `${greeting}，欢迎来到Aemeath`;
-			this.dataset.state = "visible";
-			if (!serviceConfig.visitorLocationUrl) {
-				if (message) message.textContent = "很高兴在这里遇见你。";
-				this.closeTimer = window.setTimeout(() => this.close(), 6500);
+		private syncRoute = () => {
+			if (!this.isHomePage()) {
+				this.close();
+				this.dataset.state = "idle";
 				return;
 			}
+			window.clearTimeout(this.showTimer);
+			this.showTimer = window.setTimeout(this.showWhenReady, 850);
+		};
+
+		private showWhenReady = () => {
+			const root = document.documentElement;
+			if (!this.isConnected || this.dataset.state !== "idle" || !this.isHomePage() ||
+				root.dataset.siteTheme === "pure" || root.classList.contains("home-portfolio-intro-active")) return;
+			const intro = document.getElementById("home-portfolio-intro");
+			if (intro && !intro.classList.contains("is-complete") &&
+				!root.classList.contains("home-portfolio-intro-disabled") &&
+				!root.classList.contains("home-portfolio-intro-seen")) return;
+
+			if (this.greeted) return this.showIssue();
+			this.greeted = true;
+			try {
+				sessionStorage.setItem(welcomeSessionKey, "true");
+			} catch { /* The in-memory flag is enough for this visit. */ }
+			void this.showGreeting();
+		};
+
+		private pause = () => window.clearTimeout(this.closeTimer);
+
+		private scheduleClose = () => {
+			this.pause();
+			if (!this.isConnected || this.dataset.kind !== "welcome" || this.inert ||
+				document.hidden || document.querySelector(".outside-island-layer") ||
+				this.matches(":focus-within") || (matchMedia("(hover: hover)").matches && this.matches(":hover"))) return;
+			this.closeTimer = window.setTimeout(this.showIssue, 6500);
+		};
+
+		private advance = () => {
+			if (this.dataset.kind === "welcome") return this.showIssue();
+			this.dismissed = true;
+			try {
+				sessionStorage.setItem("rain_monthly_dismissed", this.dataset.issue!);
+			} catch { /* The close action still works without storage. */ }
+			this.close();
+		};
+
+		private showIssue = () => {
+			this.pause();
+			this.abortController?.abort();
+			const link = this.querySelector<HTMLAnchorElement>(".island-issue");
+			if (!link || this.dismissed || !this.isHomePage()) return this.close();
+			this.querySelector<HTMLElement>(".island-greeting")!.hidden = true;
+			link.hidden = false;
+			this.querySelector(".island-close")!.setAttribute("aria-label", "关闭月刊提示");
+			delete this.dataset.visitor;
+			this.reveal("monthly");
+		};
+
+		private reveal(kind: "welcome" | "monthly") {
+			this.dataset.kind = kind;
+			this.inert = false;
+			this.dataset.state = "visible";
+			this.dismissNearCategories();
+			this.scheduleClose();
+		}
+
+		private dismissNearCategories = () => {
+			if (this.inert || window.scrollY <= 0) return;
+			const bar = document.getElementById("category-bar");
+			if (bar && bar.getBoundingClientRect().top <= this.getBoundingClientRect().bottom + 12) {
+				this.close();
+			}
+		};
+
+		private close() {
+			window.clearTimeout(this.showTimer);
+			this.pause();
+			this.abortController?.abort();
+			this.inert = true;
+			this.dataset.state = "closed";
+		}
+
+		private async showGreeting() {
+			const prefix = this.querySelector<HTMLElement>(".welcome-toast-highlight")!;
+			const name = this.querySelector<HTMLElement>(".welcome-toast-name")!;
+			const message = this.querySelector<HTMLElement>(".welcome-toast-message")!;
+			const greeting = getTimeGreeting(new Date().getHours());
+			const visitor = getSavedCommentVisitor();
+			const isOwner = visitor?.isSiteOwner === true;
+			const recommendedUrls = new Set<string>(
+				(JSON.parse(this.dataset.recommendedLinks || "[]") as string[])
+					.map(normalizeCommentSiteUrl)
+					.filter(Boolean),
+			);
+			const isRecommended =
+				visitor && recommendedUrls.has(normalizeCommentSiteUrl(visitor.siteUrl));
+			const personal = visitor && (isOwner || isRecommended);
+			this.dataset.visitor = isOwner ? "owner" : isRecommended ? "recommended" : "default";
+			const badge = this.querySelector<HTMLElement>(".welcome-toast-badge")!;
+			badge.hidden = !personal;
+			if (personal) {
+				badge.querySelector(".welcome-toast-badge-label")!.textContent =
+					isOwner ? "本站主理人" : "推荐友链";
+				prefix.textContent = isOwner ? "欢迎回来，" : `${greeting}，`;
+				name.textContent = visitor.name;
+				name.title = visitor.name;
+				message.textContent = isOwner ? "今天写点什么？" : "欢迎来串门！";
+			} else {
+				prefix.textContent = greeting;
+			}
+			this.reveal("welcome");
+			if (this.inert || !serviceConfig.visitorLocationUrl) return;
 
 			this.abortController = new AbortController();
 			const timeout = window.setTimeout(
@@ -237,24 +294,17 @@
 				});
 				if (!response.ok) throw new Error("location unavailable");
 				const location = readLocation(await response.json());
-				if (message) {
-					message.textContent = location
-						? `来自 ${location}，很高兴遇见你。`
-						: "很高兴在这里遇见你。";
-				}
+				if (!location || this.abortController.signal.aborted) return;
+				const origin = this.querySelector<HTMLElement>(".welcome-toast-origin")!;
+				origin.querySelector("span")!.textContent = location;
+				origin.title = location;
+				origin.hidden = false;
+				if (!personal) message.textContent = "很高兴遇见你。";
 			} catch {
-				if (message) message.textContent = "很高兴在这里遇见你。";
+				// Keep the greeting intact when a location isn't available.
 			} finally {
 				window.clearTimeout(timeout);
 			}
-
-			this.closeTimer = window.setTimeout(() => this.close(), 6500);
-		}
-
-		private close() {
-			this.dataset.state = "closed";
-			this.abortController?.abort();
-			if (this.closeTimer) window.clearTimeout(this.closeTimer);
 		}
 	}
 

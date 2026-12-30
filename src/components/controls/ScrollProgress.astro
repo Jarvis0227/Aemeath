@@ -67,7 +67,6 @@
   .scroll-progress-circle > span {
     position: relative;
     z-index: 1;
-    min-width: 2.3em;
     color: var(--primary);
     font-size: 0.68rem;
     font-weight: 800;
@@ -91,6 +90,7 @@
   }
 
   @media (max-width: 480px) {
+    .scroll-progress-circle > span { font-size: .58rem; }
     .scroll-progress-circle {
       width: 2.5rem;
       height: 2.5rem;
@@ -106,7 +106,7 @@
     }
 
     .scroll-progress-circle > span {
-      font-size: 0.55rem;
+      font-size: 0.5rem;
     }
   }
 

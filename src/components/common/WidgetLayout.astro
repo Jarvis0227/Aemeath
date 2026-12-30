@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 
@@ -27,6 +27,22 @@ const {
 	style,
 } = Astro.props;
 const className = Astro.props.class;
+const titleIcons: Record<string, string> = {
+	announcement: "rain:announce",
+	"quote-of-the-day": "rain:quote",
+	"site-stats": "rain:chart",
+	"site-info": "rain:info",
+	"schedule-progress": "rain:clock",
+	"calendar-widget": "rain:calendar",
+	"sidebar-toc": "rain:book",
+	categories: "rain:folder",
+	tags: "rain:tag",
+};
+const titleIcon = id.startsWith("music-widget-")
+	? "rain:music"
+	: id.startsWith("advertisement-")
+		? "rain:announce"
+		: titleIcons[id];
 ---
 <widget-layout
     data-id={id}
@@ -36,10 +52,11 @@ const className = Astro.props.class;
     style={style}
 >
     {name && showTitle && (
-        <div class="widget-title font-bold transition text-lg text-neutral-900 dark:text-neutral-100 relative ml-8 mt-4 mb-2
-            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:left-[-16px] before:top-[5.5px] flex items-center justify-between">
-            <span class="widget-name">{name}</span>
+        <div class="widget-title relative mx-4 mt-4 flex items-center justify-between">
+            <span class="widget-name flex items-center gap-2">
+                {titleIcon && <Icon name={titleIcon} class="shrink-0" aria-hidden="true" />}
+                {name}
+            </span>
             <slot name="title-icon" />
         </div>
     )}
@@ -54,7 +71,7 @@ const className = Astro.props.class;
                 title={i18n(I18nKey.more)}
             >
                 <div class="text-(--primary) flex items-center justify-center gap-2 -translate-x-2">
-                    <Icon is:inline name="material-symbols:more-horiz" class="text-[1.75rem]" aria-hidden="true"></Icon>
+                    <Icon name="material-symbols:more-horiz" class="text-[1.75rem]" aria-hidden="true" />
                     <span>{i18n(I18nKey.more)}</span>
                 </div>
             </a>
@@ -68,14 +85,76 @@ const className = Astro.props.class;
                 data-expanded="false"
             >
                 <div class="text-(--primary) flex items-center justify-center gap-2 -translate-x-2">
-                    <Icon is:inline name="material-symbols:more-horiz" class="toggle-icon-more text-[1.75rem]" aria-hidden="true"></Icon>
-                    <Icon is:inline name="material-symbols:keyboard-arrow-up-rounded" class="toggle-icon-less hidden text-[1.75rem]" aria-hidden="true"></Icon>
+                    <Icon name="material-symbols:more-horiz" class="toggle-icon-more text-[1.75rem]" aria-hidden="true" />
+                    <Icon name="material-symbols:keyboard-arrow-up-rounded" class="toggle-icon-less hidden text-[1.75rem]" aria-hidden="true" />
                     <span class="toggle-text">{i18n(I18nKey.more)}</span>
                 </div>
             </button>
         )}
     </div>}
 </widget-layout>
+
+<style>
+    widget-layout {
+        --widget-ink: color-mix(in oklab, var(--text-color) 81%, var(--primary));
+        --widget-copy: color-mix(in oklab, var(--widget-ink) 78%, var(--card-bg));
+        --widget-muted: color-mix(in oklab, var(--widget-ink) 67%, var(--card-bg));
+        --widget-violet: color-mix(in oklab, #a397e4 78%, var(--primary));
+    }
+
+    .widget-title {
+        margin-bottom: .7rem;
+        color: var(--widget-ink);
+        font-size: 1.075rem;
+        font-weight: 700;
+        letter-spacing: .045em;
+        line-height: 1.5;
+    }
+
+    .widget-name {
+        --icon-accent: var(--primary);
+    }
+
+    :is([data-id="quote-of-the-day"], [data-id="site-info"], [data-id^="music-widget-"]) .widget-name {
+        --icon-accent: var(--widget-violet);
+    }
+
+    .widget-name :global(svg) {
+        width: 1.45rem;
+        height: 1.45rem;
+        color: color-mix(in oklab, var(--widget-ink) 57%, var(--icon-accent));
+    }
+
+    widget-layout :global(.widget-row) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .5rem;
+        min-height: 2.45rem;
+        padding-inline-end: .2rem;
+        color: var(--widget-ink);
+        font-variant-numeric: tabular-nums;
+    }
+
+    widget-layout :global(.widget-row-label) {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        color: var(--widget-copy);
+        font-size: .9rem;
+        font-weight: 500;
+        letter-spacing: .025em;
+    }
+
+    widget-layout :global(.widget-row-icon) {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 1.45rem;
+        font-size: 1.2rem;
+        color: color-mix(in oklab, var(--icon-accent, var(--primary)) 53%, var(--widget-ink));
+    }
+</style>
 
 <style define:vars={{ collapsedHeight }}>
     .collapsed {

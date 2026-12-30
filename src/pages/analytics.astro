@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import AnalyticsSnapshot from "@/components/widget/AnalyticsSnapshot.astro";
 import { analyticsConfig, commentConfig } from "@/config";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
@@ -2373,8 +2373,8 @@ const walineServerUrl =
 			grid.style.width = `${gridWidth}px`;
 			months.style.width = `${gridWidth}px`;
 			grid.setAttribute("aria-label", mode === "daily" ? `${heatmapRangeLabel} GitHub 推送活动，每格代表一天，颜色越深表示当天推送越多` : mode === "weekly" ? `${heatmapRangeLabel} GitHub 每周推送活动，每列从下向上表示当周推送量` : `${heatmapRangeLabel} GitHub 累计推送活动，每列从下向上表示累计推送量`);
-			grid.replaceChildren();
-			months.replaceChildren();
+			const newCells = document.createDocumentFragment();
+			const newMonths = document.createDocumentFragment();
 			const maxWeeklyCount = Math.max(0, ...weekCounts.values());
 			const totalCount = [...weekCounts.values()].reduce((sum, count) => sum + count, 0);
 			let cumulativeCount = 0;
@@ -2385,7 +2385,7 @@ const walineServerUrl =
 				cell.className = "analytics-deployment__cell";
 				const finalLevel = isFuture ? "future" : String(level ?? Math.min(count, 4));
 				cell.dataset.level = finalLevel;
-				cell.dataset.pushAnimationIndex = String(grid.childElementCount);
+				cell.dataset.pushAnimationIndex = String(newCells.childElementCount);
 				cell.dataset.pushRhythmOrder = String(rhythmOrder);
 				cell.dataset.pushCount = String(Math.max(0, Number(count) || 0));
 				cell.dataset.pushActive = finalLevel !== "0" && finalLevel !== "future" ? "true" : "false";
@@ -2395,7 +2395,7 @@ const walineServerUrl =
 				if (isCurrentPeriod) cell.classList.add("is-today");
 				cell.addEventListener("pointerenter", () => setDetail(date, count));
 				cell.addEventListener("focus", () => setDetail(date, count));
-				grid.append(cell);
+				newCells.append(cell);
 			};
 
 			for (let week = 0; week < heatmapWeeks; week += 1) {
@@ -2411,7 +2411,7 @@ const walineServerUrl =
 						monthLabel.style.transform = "translateX(-100%)";
 						monthLabel.style.textAlign = "right";
 					}
-					months.append(monthLabel);
+					newMonths.append(monthLabel);
 				}
 
 				if (mode === "daily") {
@@ -2436,6 +2436,8 @@ const walineServerUrl =
 				}
 			}
 
+			grid.replaceChildren(newCells);
+			months.replaceChildren(newMonths);
 			const currentWeekKey = dateKey(currentWeekStart);
 			const currentWeekCount = weekCounts.get(currentWeekKey) || 0;
 			const currentCumulativeCount = [...weekCounts.entries()]
@@ -2551,13 +2553,17 @@ const walineServerUrl =
 					return;
 				}
 
+				// The reveal is monotone. Only the advancing edge and cells crossed
+				// since the previous frame need CSS variable updates.
+				let revealed = 0;
 				const tick = (timestamp) => {
 					const progress = Math.min(1, Math.max(0, (timestamp - startedAt) / animationClock.duration));
 					const generationProgress = easeCountProgress(Math.min(1, progress / generationEnd));
-					cells.forEach((cell, index) => {
-						const reveal = Math.max(0, Math.min(1, generationProgress * (cells.length + 1) - index));
-						setCellReveal(cell, reveal);
-					});
+					const edge = generationProgress * (cells.length + 1);
+					while (revealed < cells.length && revealed + 1 <= edge) {
+						setCellReveal(cells[revealed++], 1);
+					}
+					if (revealed < cells.length) setCellReveal(cells[revealed], edge - revealed);
 
 					const rhythmProgress = easeCountProgress(Math.max(0, Math.min(1, (progress - generationEnd) / (rhythmEnd - generationEnd))));
 					const rhythmIndex = activeCells.length && progress >= generationEnd
@@ -2565,7 +2571,8 @@ const walineServerUrl =
 						: -1;
 					activeCells.forEach((cell, index) => {
 						const isCurrent = index === rhythmIndex && progress < rhythmEnd;
-						cell.dataset.pushRhythmState = index <= rhythmIndex ? "lit" : "pending";
+						const state = index <= rhythmIndex ? "lit" : "pending";
+						if (cell.dataset.pushRhythmState !== state) cell.dataset.pushRhythmState = state;
 						cell.classList.toggle("is-push-rhythm-active", isCurrent);
 						if (isCurrent) {
 							const cellStart = rhythmIndex / activeCells.length;
@@ -2596,7 +2603,15 @@ const walineServerUrl =
 				};
 				pushAnimationFrame = requestAnimationFrame(tick);
 			};
+			// If the response is slow, keep the original placeholder animation
+			// visible to anyone scrolling down to the panel before it arrives.
+			const initialHeatmapObserver = heatmapScroll && typeof IntersectionObserver === "function"
+				? new IntersectionObserver((entries) => {
+					if (!renderedHeatmapWeeks && entries.some((entry) => entry.isIntersecting)) renderCurrentHeatmap();
+				}, { rootMargin: "240px 0px" })
+				: null;
 			const renderCurrentHeatmap = () => {
+				initialHeatmapObserver?.disconnect();
 				renderedHeatmapWeeks = getHeatmapWeeks();
 				renderedHeatmapWidth = Math.round(heatmapScroll?.getBoundingClientRect().width || panel.getBoundingClientRect().width || window.innerWidth);
 				renderPushHeatmap(panel, pushTimestamps, "推送", selectedMode, renderedHeatmapWeeks);
@@ -2616,10 +2631,14 @@ const walineServerUrl =
 			heatmapGrid?.addEventListener("focusout", handleHeatmapFocusout);
 			const heatmapResizeObserver = typeof ResizeObserver === "function" && heatmapScroll
 				? new ResizeObserver(() => {
+					// ResizeObserver fires once on mount. The data request already
+					// renders the full grid, including the empty and error states.
+					if (initialHeatmapObserver && !renderedHeatmapWeeks) return;
 					const width = Math.round(heatmapScroll.getBoundingClientRect().width);
 					if (getHeatmapWeeks() !== renderedHeatmapWeeks || width !== renderedHeatmapWidth) renderCurrentHeatmap();
 				})
 				: null;
+			initialHeatmapObserver?.observe(heatmapScroll);
 			heatmapResizeObserver?.observe(heatmapScroll);
 			const selectMode = (mode) => {
 				selectedMode = mode;
@@ -2720,6 +2739,7 @@ const walineServerUrl =
 			return () => {
 				controller.abort();
 				if (pushAnimationFrame) cancelAnimationFrame(pushAnimationFrame);
+				initialHeatmapObserver?.disconnect();
 				heatmapResizeObserver?.disconnect();
 				snake.destroy();
 				window.removeEventListener("rainzt-analytics-animation-replay", handleAnimationReplay);
@@ -2834,18 +2854,20 @@ const walineServerUrl =
 			const resetDetail = () => {
 				if (note) note.textContent = "按北京时间聚合近 30 天访问记录 · 鼠标移入查看具体时段";
 			};
-			cells.forEach((cell) => {
-				const showDetail = () => {
-					const value = Number(cell.dataset.activityValue) || 0;
-					const weekday = Number(cell.dataset.weekday);
-					const hour = Number(cell.dataset.hour);
-					if (note) note.textContent = `${weekdayLabels[weekday]} ${String(hour).padStart(2, "0")}:00 · ${formatNumber(value)} 次访问`;
-				};
-				cell.addEventListener("pointerenter", showDetail);
-				cell.addEventListener("focus", showDetail);
-				cell.addEventListener("pointerleave", resetDetail);
-				cell.addEventListener("blur", resetDetail);
-			});
+			// Capture non-bubbling events on the grid. Disposing a dashboard
+			// no longer requires cloning 168 buttons while the next page enters.
+			const onActivityEvent = (event) => {
+				const cell = event.target;
+				if (!cell.matches?.("[data-activity-cell]")) return;
+				if (event.type === "pointerleave" || event.type === "blur") return resetDetail();
+				const value = Number(cell.dataset.activityValue) || 0;
+				const weekday = Number(cell.dataset.weekday);
+				const hour = Number(cell.dataset.hour);
+				if (note) note.textContent = `${weekdayLabels[weekday]} ${String(hour).padStart(2, "0")}:00 · ${formatNumber(value)} 次访问`;
+			};
+			for (const type of ["pointerenter", "focus", "pointerleave", "blur"]) {
+				grid.addEventListener(type, onActivityEvent, { capture: true, signal: controller.signal });
+			}
 
 			const load = async () => {
 				if (!apiBase || !shareId) {
@@ -2884,9 +2906,6 @@ const walineServerUrl =
 				controller.abort();
 				if (activityAnimationFrame) cancelAnimationFrame(activityAnimationFrame);
 				window.removeEventListener("rainzt-analytics-animation-replay", handleAnimationReplay);
-				cells.forEach((cell) => {
-					cell.replaceWith(cell.cloneNode(true));
-				});
 			};
 		};
 

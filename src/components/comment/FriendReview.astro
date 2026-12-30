@@ -1,0 +1,193 @@
+---
+interface Props {
+	expanded?: boolean;
+}
+
+const { expanded = false } = Astro.props;
+
+// A static fictional example. It never requests or modifies real applications.
+const site = {
+	name: "示例博客",
+	url: "https://example.org/",
+	avatar: "https://example.org/icon-512.png",
+	description: "记录技术实践和日常生活。",
+};
+const fields = [
+	["站点名称", site.name],
+	["站点网址", site.url],
+	["站点描述", site.description],
+	["头像地址", site.avatar],
+];
+---
+
+<section class="waline-friend-review" aria-label="友链审核示例">
+	<div class="review-content">
+		<div class="review-top">
+			<div class="review-title">
+				<strong>{site.name}</strong>
+				<span class="review-badge">待处理</span>
+			</div>
+			{expanded ? (
+				<form method="dialog">
+					<button type="submit" aria-label="关闭审核示例">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+					</button>
+				</form>
+			) : (
+				<button type="button" data-review-expand aria-haspopup="dialog">
+					审核示例
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6" /></svg>
+				</button>
+			)}
+		</div>
+		<div class="review-meta">虚构申请 · 仅供演示</div>
+		<div class="review-statuses">
+			<span>AI 审核 <span class="review-badge success">已通过</span></span>
+			<span>本站主理人 <span class="review-badge">待确认</span></span>
+		</div>
+		<div class="review-evidence">
+			<a href={site.url} target="_blank" rel="noopener noreferrer">{site.url}</a>
+			<a href={site.url + "links/"} class="success" target="_blank" rel="noopener noreferrer">已找到本站回链</a>
+		</div>
+		<section class="review-analysis" aria-label="AI 初审分析">
+			<strong>AI 初审分析</strong>
+			<p>站点使用 HTTPS，头像可正常加载，友链页已添加本站。主要分享开发工具、前端技术和生活随笔，符合个人博客收录要求。</p>
+		</section>
+		<details class="review-details" open={expanded}>
+			<summary>查看原始留言</summary>
+			<p>名称：{site.name}　地址：{site.url}　图标：{site.avatar}　描述：{site.description}</p>
+		</details>
+		<details class="review-details">
+			<summary>查看标准资料</summary>
+			<dl>
+				{fields.map(([key, value]) => <><dt>{key}</dt><dd>{value}</dd></>)}
+			</dl>
+		</details>
+	</div>
+	{expanded && (
+		<footer class="review-footer">
+			<div class="review-actions">
+				<button type="button" disabled>暂存并同意</button>
+				<button type="button" disabled>重新识别与检查</button>
+				<button type="button" disabled>拒绝申请</button>
+			</div>
+			<p>这是只读示例，未连接审核服务。</p>
+		</footer>
+	)}
+</section>
+
+<style>
+	.waline-friend-review {
+		--review-muted: var(--letter-muted);
+		--review-success: #167553;
+		--review-tint: color-mix(in srgb, var(--letter-muted) 8%, transparent);
+		--review-line: color-mix(in srgb, var(--letter-muted) 20%, transparent);
+		container: review / inline-size;
+		min-width: 0;
+		border: 1px solid var(--review-line);
+		border-radius: .9rem;
+		color: var(--letter-ink);
+		background: var(--letter-sheet);
+		font: 400 max(.81rem, 12px)/1.65 var(--font-active-sans);
+		overflow-wrap: anywhere;
+		text-align: left;
+	}
+	:global(html.dark) .waline-friend-review { --review-success: #73dab2; }
+	.review-content { padding: .9rem 1.1rem; }
+	.review-top, .review-title, .review-statuses, .review-statuses > span,
+	.review-evidence, .review-actions, .review-top button {
+		display: flex;
+		align-items: center;
+		gap: .5rem;
+	}
+	.review-top { justify-content: space-between; }
+	.review-title { flex-wrap: wrap; }
+	.review-title strong { font-size: 1.32em; line-height: 1.35; }
+	.review-badge {
+		display: inline-block;
+		padding: .1em .56em;
+		border-radius: .35em;
+		color: var(--review-muted);
+		background: var(--review-tint);
+		white-space: nowrap;
+		font-size: .9em;
+	}
+	.review-top button {
+		border: 0;
+		background: transparent;
+		color: var(--letter-blue);
+		cursor: pointer;
+		font: inherit;
+		white-space: nowrap;
+		padding: .4em;
+		min-height: 32px;
+		border-radius: .45rem;
+	}
+	.review-top button:hover { background: var(--review-tint); }
+	.review-top svg {
+		width: 1.2em;
+		height: 1.2em;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		fill: none;
+	}
+	.review-meta, .review-footer p { font-size: .93em; color: var(--review-muted); }
+	.review-statuses, .review-evidence { flex-wrap: wrap; gap: .35rem 1rem; }
+	.review-statuses { margin: .75em 0 .5em; }
+	.review-evidence a {
+		color: inherit;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		overflow-wrap: anywhere;
+	}
+	.review-evidence .success, .review-statuses .success { color: var(--review-success); }
+	.review-statuses .success { background: color-mix(in srgb, var(--review-success) 10%, transparent); }
+	.review-analysis { margin: .75em 0; }
+	.review-analysis p { margin: .24em 0 0; }
+	.review-details { border-top: 1px solid var(--review-line); }
+	.review-details summary {
+		padding: .55em 0;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.review-details summary::marker { color: var(--review-muted); }
+	.review-details summary:hover { color: var(--letter-blue); }
+	.review-details :is(p, dl) {
+		margin: 0 0 .7em;
+		padding: .75em 1em;
+		border-radius: .55rem;
+		background: var(--review-tint);
+	}
+	.review-details dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4em .9em; }
+	.review-details dt { color: var(--review-muted); }
+	.review-details dd { margin: 0; }
+	:global(.friend-review-dialog) .waline-friend-review { border: 0; font-size: .9rem; }
+	:global(.friend-review-dialog) .review-content { padding: clamp(1rem, 4cqw, 1.8rem); }
+	:global(.friend-review-dialog) .review-title strong { font-size: 1.6em; }
+	:global(.friend-review-dialog) .review-top button { color: inherit; width: 40px; height: 40px; justify-content: center; }
+	:global(.friend-review-dialog) .review-analysis { margin: 1.3em 0; line-height: 1.8; }
+	.review-footer { border-top: 1px solid var(--review-line); padding: 1.2em clamp(1rem, 4cqw, 1.8rem); }
+	.review-actions { flex-wrap: wrap; }
+	.review-actions button {
+		padding: .6em .85em;
+		background: transparent;
+		border: 1px solid var(--review-line);
+		border-radius: .45rem;
+		color: inherit;
+		font: inherit;
+		cursor: default;
+	}
+	.review-actions button:first-child { background: var(--letter-ink); color: var(--letter-sheet); }
+	.review-actions button:last-child { color: #d44a54; border-color: currentColor; }
+	.review-footer p { margin: .8em 0 0; }
+	@container review (max-width: 400px) {
+		.review-content { padding: .75rem .9rem; }
+		.review-top button, .review-details summary { min-height: 44px; }
+		.review-details summary { padding-block: .85em; }
+		.review-statuses { gap: .3rem .7rem; }
+		.review-actions { gap: .4rem; }
+		.review-actions button { padding: .6em .55em; }
+	}
+</style>

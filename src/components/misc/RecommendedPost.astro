@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import type { PostForList } from "@/utils/content-utils";
@@ -18,7 +18,7 @@ const noRelatedPostsText = i18n(I18nKey.noRelatedPosts);
 const noRandomPostsText = i18n(I18nKey.noRandomPosts);
 ---
 
-<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+<div class="article-recommendations grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
   {/* 左栏：相关文章（静态） */}
   <div class="card-base p-5 md:p-6 flex flex-col">
     <div class="flex items-center gap-2 pb-3 mb-1 border-b border-(--line-divider)">
@@ -216,5 +216,8 @@ function renderRandomPosts() {
 }
 
 renderRandomPosts();
-document.addEventListener('swup:contentReplaced', renderRandomPosts);
+if (!window.__fireflyRandomPostsBound) {
+  window.__fireflyRandomPostsBound = true;
+  document.addEventListener('swup:contentReplaced', renderRandomPosts);
+}
 </script>

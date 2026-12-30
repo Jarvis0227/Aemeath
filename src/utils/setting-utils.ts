@@ -18,8 +18,11 @@ import {
 } from "../config";
 import {
 	alternateHomepageWallpaper,
+	defaultMobileWallpaper,
 	homepageWallpaper,
+	legacyDesktopWallpaperImages,
 	mobileHomepageWallpaper,
+	wallpaperReplacements,
 } from "../config/backgroundWallpaper";
 import { nationalDayTheme } from "../config/nationalDayTheme";
 import {
@@ -183,7 +186,7 @@ function migrateSelectedWallpaperIndex(): void {
 		const storedIndex = localStorage.getItem(SELECTED_WALLPAPER_INDEX_KEY);
 		const parsedIndex = storedIndex === null ? null : Number.parseInt(storedIndex, 10);
 		if (parsedIndex !== null && Number.isInteger(parsedIndex) && parsedIndex >= 0) {
-			const desktopImages = getBackgroundImages().desktop;
+			const desktopImages = legacyDesktopWallpaperImages;
 			const firstNormalIndex = desktopImages.findIndex(
 				(source) => !isNationalDayWallpaperSource(source),
 			);
@@ -700,23 +703,6 @@ function showBannerMode(animate = false) {
 
 	// 移除透明效果（横幅模式不使用半透明）
 	adjustMainContentTransparency(false);
-
-	// 调整导航栏透明度
-	const navbar = document.getElementById("navbar");
-	if (navbar) {
-		// 获取导航栏透明模式配置（banner模式）
-		const transparentMode =
-			backgroundWallpaper.common?.navbar?.transparentMode || "semi";
-		navbar.setAttribute("data-transparent-mode", transparentMode);
-
-		// 重新初始化半透明模式滚动检测（如果需要）
-		if (
-			transparentMode === "semifull" &&
-			typeof window.initSemifullScrollDetection === "function"
-		) {
-			window.initSemifullScrollDetection();
-		}
-	}
 }
 
 function showFullscreenMode(animate = false) {
@@ -762,21 +748,6 @@ function showFullscreenMode(animate = false) {
 
 	// 移除透明效果（全屏壁纸模式不使用半透明）
 	adjustMainContentTransparency(false);
-
-	// 调整导航栏透明度
-	const navbar = document.getElementById("navbar");
-	if (navbar) {
-		const transparentMode =
-			backgroundWallpaper.common?.navbar?.transparentMode || "semi";
-		navbar.setAttribute("data-transparent-mode", transparentMode);
-
-		if (
-			transparentMode === "semifull" &&
-			typeof window.initSemifullScrollDetection === "function"
-		) {
-			window.initSemifullScrollDetection();
-		}
-	}
 }
 
 function showOverlayMode() {
@@ -883,23 +854,6 @@ function updateNavbarTransparency(mode: WALLPAPER_MODE) {
 		"navbar-transparent-full",
 		"navbar-transparent-semifull",
 	);
-
-	// 移除scrolled类
-	navbar.classList.remove("scrolled");
-
-	// 滚动检测功能
-	if (
-		transparentMode === "semifull" &&
-		(mode === WALLPAPER_BANNER || mode === WALLPAPER_FULLSCREEN) &&
-		typeof window.initSemifullScrollDetection === "function"
-	) {
-		// 在Banner和全屏壁纸模式的semifull下启用滚动检测
-		window.initSemifullScrollDetection();
-	} else if (window.semifullScrollHandler) {
-		// 移除滚动监听器
-		window.removeEventListener("scroll", window.semifullScrollHandler);
-		delete window.semifullScrollHandler;
-	}
 }
 
 // 跟踪全屏模式动画的 setTimeout，快速切换时需要取消
@@ -1140,10 +1094,18 @@ export function getStoredSelectedWallpaperIndex(): number | null {
 	const sourceKey = getSelectedWallpaperSourceKey(getNationalDayThemeEnabled());
 	const storedSource = localStorage.getItem(sourceKey);
 	if (storedSource === null) return null;
-	const index = getBackgroundImages().desktop.indexOf(storedSource);
+	const source = wallpaperReplacements[storedSource] ?? storedSource;
+	const index = getBackgroundImages().desktop.indexOf(source);
 	if (index < 0 || !isWallpaperIndexAllowedForCurrentTheme(index)) {
 		localStorage.removeItem(sourceKey);
 		return null;
+	}
+	if (source !== storedSource) {
+		try {
+			localStorage.setItem(sourceKey, source);
+		} catch {
+			// The current visit can still use the replacement in read-only storage.
+		}
 	}
 	return index;
 }
@@ -1384,7 +1346,14 @@ export function clearSelectedWallpaperFromDocument(
 		desktopSlides[desktopOrdinal] ??
 		desktopSlides[0] ??
 		null;
+	const preferredMobile = !isNationalDay && (!preserveCurrentWallpaper || !getStoredBannerCarouselEnabled() || initialSource)
+		? mobileSlides.find((slide) => {
+				const image = slide.querySelector("img");
+				return (image?.dataset.src || image?.getAttribute("src")) === defaultMobileWallpaper;
+			})
+		: mobileSlides.find((slide) => slide.classList.contains("active"));
 	const mobileSlide =
+		preferredMobile ??
 		mobileSlides[Math.min(Math.max(desktopOrdinal, 0), mobileSlides.length - 1)] ??
 		mobileSlides[0] ??
 		null;

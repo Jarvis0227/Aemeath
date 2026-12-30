@@ -129,7 +129,6 @@ const initialStyle = initialHome
 		clip-path: inset(0 0 0 0);
 		contain: layout paint style;
 		transform: translate3d(0, 0, 0);
-		will-change: transform;
 		transition:
 			opacity 0.14s ease-out,
 			visibility 0s linear 0.14s;
@@ -160,7 +159,7 @@ const initialStyle = initialHome
 		opacity: 1;
 		visibility: visible;
 		pointer-events: none;
-		animation: home-portfolio-intro-lift 1.1s cubic-bezier(0.7, 0, 0.17, 1) both;
+		animation: home-portfolio-intro-lift 1.4s cubic-bezier(.36, 0, .25, 1) both;
 		transition: none;
 	}
 
@@ -240,7 +239,7 @@ const initialStyle = initialHome
 	.home-portfolio-intro__word {
 		display: inline-block;
 		color: #fff;
-		font-family: "ZCOOL KuaiLe", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+		font-family: var(--font-active-sans);
 		font-size: clamp(4rem, 13vw, 11.5rem);
 		font-weight: 900;
 		line-height: 0.82;
@@ -338,7 +337,12 @@ const initialStyle = initialHome
 
 	@keyframes home-portfolio-intro-lift {
 		from { transform: translate3d(0, 0, 0); }
-		to { transform: translate3d(0, -106svh, 0); }
+		to { transform: translate3d(0, -100%, 0); }
+	}
+
+	@keyframes home-intro-navbar-enter {
+		from { opacity: 0; transform: translateY(-12px); }
+		to { opacity: 1; transform: translateY(0); }
 	}
 
 	html.home-portfolio-intro-active,
@@ -357,21 +361,22 @@ const initialStyle = initialHome
 	}
 
 	#top-row.home-intro-navbar-boot,
-	html.home-portfolio-intro-active #top-row {
+	html.home-portfolio-intro-active #top-row:not(.home-intro-navbar-revealing) {
 		opacity: 0 !important;
 		pointer-events: none !important;
 		transform: translate3d(0, -130%, 0) !important;
 		transition: none !important;
 	}
 
-	#top-row.home-intro-navbar-boot,
 	#top-row.home-intro-navbar-reset {
 		transition: none !important;
 	}
 
-	#top-row.home-intro-navbar-revealing {
-		/* The actual reveal runs through Web Animations so it cannot be collapsed into one paint. */
-		transition: none !important;
+	@media (prefers-reduced-motion: no-preference) {
+		#top-row.home-intro-navbar-revealing {
+			animation: home-intro-navbar-enter .56s .82s cubic-bezier(.32, 0, .2, 1) both;
+			transition: none !important;
+		}
 	}
 
 	/* A returning visit in the same tab should never flash the boot overlay or hide the navbar. */

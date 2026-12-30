@@ -1,5 +1,6 @@
 ---
 import "@waline/client/style";
+import "@/styles/waline-letters.css";
 import {
 	analyticsConfig,
 	commentConfig,
@@ -7,6 +8,7 @@ import {
 	siteConfig,
 } from "@/config";
 import { serviceConfig } from "@/config/serviceConfig";
+import FriendReview from "./FriendReview.astro";
 
 const friendHosts = [...new Set(getEnabledFriends().flatMap((friend) => {
 	try {
@@ -24,7 +26,18 @@ const config = {
 	...commentConfig.waline,
 	path: Astro.props.path,
 	dark: "html.dark",
-	wordLimit: ["2", "300"],
+	locale: {
+		admin: "本站主理人",
+		placeholder: "写下此刻的想法…",
+		submit: "寄出",
+		comment: "全部评论",
+		latest: "最新",
+		oldest: "最早",
+		hottest: "热门",
+	},
+	// The comment script enforces a 1,000-word text limit while excluding inline
+	// Base64 image payloads from the visible count.
+	wordLimit: [2, 1_000_000],
 	// Umami 配置完成后，页面访问量统一由 Umami 记录，避免重复计数与额外请求。
 	...(commentConfig.waline?.visitorCount &&
 	!(
@@ -63,6 +76,14 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
     data-waline-owner-user-ids={JSON.stringify(ownerWalineUserIds)}
     data-waline-ai-user-ids={JSON.stringify(aiWalineUserIds)}
   ></div>
+  {serviceConfig.friendReviewExampleCommentId && Astro.props.path.replace(/\/+$/, "") === "/friends" && (
+    <>
+      <template data-friend-review-template><FriendReview /></template>
+      <dialog class="friend-review-dialog" aria-label="友链审核示例">
+        <FriendReview expanded />
+      </dialog>
+    </>
+  )}
 </div>
 
 <style is:global>
@@ -135,7 +156,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		border: 2px solid color-mix(in oklab, var(--primary) 35%, transparent);
 		border-top-color: var(--primary);
 		border-radius: 50%;
-		color: #c64b5d;
 		font-size: 1.3rem;
 		font-weight: 800;
 		place-items: center;
@@ -143,12 +163,20 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 
 	#waline .waline-review-overlay[data-state="reviewing"] .waline-review-overlay__mark,
 	#waline .waline-review-overlay[data-state="publishing"] .waline-review-overlay__mark {
+		color: transparent;
+		font-size: 0;
 		animation: waline-review-spin 0.9s linear infinite;
+	}
+
+	#waline .waline-review-overlay:is([data-state="reviewing"], [data-state="publishing"]) .waline-review-overlay__mark::before,
+	#waline .waline-review-overlay:is([data-state="reviewing"], [data-state="publishing"]) .waline-review-overlay__mark::after {
+		content: none;
 	}
 
 	#waline .waline-review-overlay[data-state="rejected"] .waline-review-overlay__mark {
 		border-color: color-mix(in oklab, #d84d61 30%, transparent);
 		background: color-mix(in oklab, #d84d61 9%, var(--card-bg));
+		color: #c64b5d;
 	}
 
 	#waline .waline-review-overlay__eyebrow {
@@ -422,126 +450,26 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		color: color-mix(in oklab, var(--btn-content) 84%, white);
 	}
 
-	/* Keep long reply threads quiet by default: the first ordinary reply stays visible,
-	 * while the first AI reply and remaining replies are available through one explicit,
-	 * keyboard-friendly control. */
+	/* Replies beyond the thread preview are revealed by its toggle. */
 	#waline .wl-card-item.waline-reply-hidden {
 		display: none;
 	}
 
-	#waline .wl-quote[data-waline-reply-collapse] {
-		padding-block-end: 0;
+	#waline .wl-like[hidden] {
+		display: none !important;
 	}
 
-	#waline .waline-reply-toggle {
-		position: relative;
-		display: flex;
-		width: fit-content;
-		max-width: min(100%, 30rem);
-		align-items: center;
-		justify-content: center;
-		gap: 0.42rem;
-		margin: 0.42rem auto 0.54rem;
-		min-height: 1.72rem;
-		padding: 0 0.58rem;
-		border: 1px dashed rgba(255, 246, 219, 0.42);
-		border-radius: 10px 7px 12px 8px;
-		background-color: transparent;
-		box-shadow:
-			0 0.42rem 0.85rem rgba(17, 17, 25, 0.16),
-			0 0.13rem 0.34rem rgba(17, 17, 25, 0.1),
-			inset 0 1px 0 rgba(255, 255, 255, 0.22);
-		color: color-mix(in oklab, var(--content-meta) 88%, var(--text-color));
-		font: 800 0.7rem/1 var(--font-body, inherit);
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.045em;
-		cursor: pointer;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		transition:
-			border-color 0.2s ease,
-			color 0.2s ease,
-			background-color 0.2s ease,
-			box-shadow 0.2s ease,
-			transform 0.2s ease;
+	/* On narrow threads, the reply body and actions extend under the avatar.
+	   Highlight the entire grid row so the focus ring encloses both columns. */
+	#waline .wl-card-item[data-waline-anchor-target] {
+		border-radius: 0.75rem;
+		outline: 2px solid color-mix(in oklab, var(--primary) 65%, transparent);
+		outline-offset: 4px;
+		background-color: color-mix(in oklab, var(--primary) 8%, transparent);
 	}
 
-	#waline .waline-reply-toggle::after {
-		width: 0.38rem;
-		height: 0.38rem;
-		border-inline-end: 1.5px solid currentColor;
-		border-block-end: 1.5px solid currentColor;
-		flex: 0 0 auto;
-		content: "";
-		transform: translateY(-0.1rem) rotate(45deg);
-		transition: transform 0.2s ease;
-	}
-
-	#waline .waline-reply-toggle::before {
-		width: 0.4rem;
-		height: 0.4rem;
-		flex: 0 0 auto;
-		border-radius: 999px;
-		background: currentColor;
-		box-shadow: 0 0 0.35rem color-mix(in oklab, currentColor 42%, transparent);
-		content: "";
-		opacity: 0.82;
-	}
-
-	#waline .waline-reply-toggle[data-waline-reply-kind="ai"]::before {
-		display: inline-flex;
-		width: auto;
-		min-width: 1.22rem;
-		height: 1.02rem;
-		align-items: center;
-		justify-content: center;
-		padding: 0 0.26rem;
-		border: 1px dashed color-mix(in oklab, var(--primary) 32%, currentColor);
-		border-radius: 5px 4px 6px 4px;
-		background: color-mix(in oklab, var(--primary) 8%, transparent);
-		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
-		color: var(--primary);
-		content: "AI";
-		font-size: 0.55rem;
-		font-weight: 900;
-		letter-spacing: 0.08em;
-		line-height: 1;
-		opacity: 1;
-	}
-
-	#waline .waline-reply-toggle[data-waline-reply-expanded="true"]::after {
-		transform: translateY(0.1rem) rotate(225deg);
-	}
-
-	#waline .waline-reply-toggle:hover {
-		border-color: rgba(255, 246, 219, 0.62);
-		color: var(--primary);
-		box-shadow:
-			0 0.5rem 1rem rgba(17, 17, 25, 0.2),
-			0 0.14rem 0.38rem rgba(17, 17, 25, 0.12),
-			inset 0 1px 0 rgba(255, 255, 255, 0.3);
-		transform: translateY(-0.04rem);
-	}
-
-	html.dark #waline .waline-reply-toggle {
-		border-color: rgba(255, 246, 219, 0.26);
-		background-color: transparent;
-		color: color-mix(in oklab, var(--content-meta) 92%, white);
-	}
-
-	#waline .waline-reply-toggle:focus-visible {
-		outline: 2px solid color-mix(in oklab, var(--primary) 42%, transparent);
-		outline-offset: 2px;
-	}
-
-	#waline .waline-reply-toggle:active {
-		transform: translateY(0);
-	}
-
-	#waline .wl-quote[data-waline-reply-collapse]:not([data-waline-reply-expanded="true"])
-		> .wl-card-item:first-of-type > .wl-card {
-		border-bottom-color: transparent;
+	#waline .wl-card-item[data-waline-anchor-target] > .wl-card > .wl-head > .wl-nick {
+		scroll-margin-block-start: 6rem;
 	}
 
 	#waline .wl-btn.primary {
@@ -739,94 +667,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		}
 	}
 
-	/*
-	 * Render published comments as the same left/right WeChat conversation used by the
-	 * August monthly. Visitors and thread starters stay left; Xiaoai and owner replies
-	 * move right. An owner-created top-level thread is the deliberate left-side exception.
-	 */
-	#waline .wl-cards {
-		--waline-bubble-bg: color-mix(in oklab, #edf5ff 88%, var(--card-bg));
-		--waline-bubble-ink: color-mix(in oklab, var(--btn-content) 94%, #203750);
-		--waline-bubble-shadow: color-mix(in oklab, var(--primary) 18%, transparent);
-	}
-
-	#waline .wl-card-item {
-		display: grid;
-		grid-template-columns: 2.3rem minmax(0, 1fr);
-		align-items: start;
-		column-gap: 0.62rem;
-		padding: 0.72rem 0.5rem;
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] {
-		grid-template-columns: minmax(0, 1fr) 2.3rem;
-		--waline-bubble-bg: color-mix(in oklab, #95ec69 88%, var(--card-bg));
-		--waline-bubble-ink: color-mix(in oklab, var(--btn-content) 92%, #234619);
-		--waline-bubble-shadow: color-mix(in oklab, #4f9635 34%, transparent);
-	}
-
-	#waline .wl-card-item > .wl-user {
-		grid-column: 1;
-		grid-row: 1;
-		align-self: start;
-		width: 2.3rem;
-		margin: 0.1rem 0 0;
-		--avatar-size: 2.3rem;
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] > .wl-user {
-		grid-column: 2;
-	}
-
-	#waline .wl-card-item > .wl-user > .wl-user-avatar {
-		display: block;
-		box-sizing: border-box;
-		width: 2.3rem;
-		height: 2.3rem;
-		border-radius: 50% !important;
-		object-fit: cover;
-		object-position: center;
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] > .wl-user > .verified-icon,
-	#waline .wl-card-item[data-waline-side="right"] > .wl-user > .administrator-icon {
-		inset-inline-start: -0.2rem;
-	}
-
-	#waline .wl-card-item > .wl-card {
-		grid-column: 2;
-		grid-row: 1;
-		min-width: 0;
-		width: auto;
-		margin: 0;
-		padding: 0;
-		border: 0;
-		text-align: left;
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] > .wl-card {
-		grid-column: 1;
-		text-align: right;
-	}
-
-	#waline .wl-card-item > .wl-card > .wl-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.28rem 0.38rem;
-		width: 100%;
-		max-width: none;
-		margin: 0 0 0.34rem;
-		overflow: visible;
-		color: var(--content-meta);
-		line-height: 1.35;
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] > .wl-card > .wl-head {
-		justify-content: flex-end;
-		margin-inline-start: auto;
-	}
-
 	#waline .wl-sentiment-labels {
 		display: inline-flex;
 		max-width: 100%;
@@ -875,24 +715,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		background: #473321;
 	}
 
-	#waline .wl-card-item > .wl-card > .wl-head > .wl-nick,
-	#waline .wl-card-item > .wl-card > .wl-head > .wl-time,
-	#waline .wl-card-item > .wl-card > .wl-head > .wl-badge {
-		margin: 0;
-	}
-
-	#waline .wl-card-item > .wl-card > .wl-head > .wl-time {
-		order: 1;
-	}
-
-	#waline .wl-card-item > .wl-card > .wl-head > .wl-comment-actions {
-		display: inline-flex;
-		float: none;
-		align-items: center;
-		gap: 0.22rem;
-		order: 4;
-	}
-
 	#waline .wl-card-item > .wl-card > .wl-meta,
 	#waline .wl-card-item > .wl-card > .wl-head > .wl-meta {
 		display: none !important;
@@ -921,7 +743,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		margin: 0;
 		padding: 0;
 		background: transparent;
-		color: color-mix(in oklab, var(--content-meta) 88%, var(--waline-bubble-ink));
+		color: color-mix(in oklab, var(--content-meta) 88%, var(--letter-ink));
 		font-size: 0.68rem;
 		line-height: 1.35;
 	}
@@ -1006,34 +828,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		--waline-meta-icon-color: #dbe7f1;
 	}
 
-	#waline .wl-card-item[data-waline-side="right"] > .wl-card > .wl-head > .wl-meta {
-		text-align: right;
-	}
-
-	#waline .wl-card-item > .wl-card > .wl-content {
-		position: relative;
-		display: flow-root;
-		box-sizing: border-box;
-		width: fit-content;
-		max-width: min(90%, 76ch);
-		margin: 0 0 0.2rem;
-		padding: 0.68rem 0.86rem 0.76rem;
-		border-radius: 0.38rem 0.38rem 0.38rem 0.12rem;
-		background: var(--waline-bubble-bg);
-		color: var(--waline-bubble-ink);
-		font-size: 0.875rem;
-		line-height: 1.84;
-		text-align: left;
-		box-shadow: 0 0.42rem 1.05rem -0.9rem var(--waline-bubble-shadow);
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] > .wl-card > .wl-content {
-		margin-inline-start: auto;
-		border-radius: 0.38rem 0.38rem 0.12rem 0.38rem;
-	}
-
-	/* Waline floats the reply mention, so a fit-content bubble measures only the
-	 * message body and wraps short replies before the available space runs out. */
 	#waline .wl-card-item > .wl-card > .wl-content > .wl-reply-to {
 		display: inline;
 		float: none;
@@ -1048,78 +842,17 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		display: inline;
 	}
 
-	#waline .wl-card-item[data-waline-friend-review] {
-		container-type: inline-size;
-	}
-
-	#waline .wl-card-item[data-waline-friend-review] > .wl-card {
-		display: grid;
-		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-		align-items: start;
-		column-gap: 1.25rem;
-	}
-
-	#waline .wl-card-item[data-waline-friend-review] > .wl-card > * {
-		grid-column: 1 / -1;
-		min-width: 0;
-	}
-
-	#waline .wl-card-item[data-waline-friend-review] > .wl-card > .wl-content {
-		grid-column: 1;
-		grid-row: 2;
-		width: 100%;
-		max-width: none;
-	}
-
-	#waline .wl-card-item[data-waline-friend-review] > .wl-card > .waline-friend-review {
-		grid-column: 2;
-		grid-row: 2;
-		margin: 0;
-		color: var(--waline-bubble-ink);
-	}
-
-	#waline .waline-friend-review > img {
-		border: 1px solid var(--line-divider);
-		border-radius: 0.75rem;
-		overflow: hidden;
-		cursor: zoom-in;
-	}
-
-	#waline .waline-friend-review img {
-		display: block;
-		width: 100%;
+	#waline .wl-card .wl-content img:not(.wl-emoji) {
+		display: inline-block;
+		width: auto;
 		height: auto;
-		margin: 0;
-	}
-
-	#waline .waline-friend-review img:focus-visible {
-		outline: 2px solid var(--primary);
-		outline-offset: 3px;
-	}
-
-	#waline .waline-friend-review figcaption {
-		display: grid;
-		gap: 0.25rem;
-		margin-top: 0.75rem;
-		font-size: 0.875rem;
-		line-height: 1.65;
-		text-align: center;
-	}
-
-	#waline .waline-friend-review figcaption strong {
-		font-size: 1rem;
-	}
-
-	@container (max-width: 44rem) {
-		#waline .wl-card-item[data-waline-friend-review] > .wl-card {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		#waline .wl-card-item[data-waline-friend-review] > .wl-card > .waline-friend-review {
-			grid-column: 1;
-			grid-row: 3;
-			margin-top: 1rem;
-		}
+		max-width: min(100%, 480px);
+		max-height: 320px;
+		margin: 0.5rem 0;
+		border-radius: 0.5rem;
+		object-fit: contain;
+		vertical-align: middle;
+		cursor: zoom-in;
 	}
 
 	#waline .wl-content img.wl-emoji {
@@ -1181,8 +914,8 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		padding: 0.18rem 0.34rem;
 		border: 1px dashed color-mix(in oklab, var(--primary) 25%, var(--line-divider));
 		background: color-mix(in oklab, var(--primary) 7%, transparent);
-		color: var(--waline-bubble-ink);
-		font: 600 0.68rem/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
+		color: var(--letter-ink);
+		font: 600 0.68rem/1.35 var(--font-active-sans);
 		vertical-align: 0.04rem;
 	}
 
@@ -1190,75 +923,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		to {
 			transform: rotate(1turn);
 		}
-	}
-
-	/* Keep the thread stamp in the metadata line so it reads as a status, not another message. */
-    #waline .wl-thread-status {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.1rem;
-        align-self: center;
-        order: 5;
-        max-width: min(100%, 6.5rem);
-        min-height: 0;
-        margin: 0;
-        padding: 0.02rem 0.12rem;
-        border: 0;
-        border-bottom: 1px dotted color-mix(in oklab, var(--waline-thread-status-accent) 58%, transparent);
-        border-radius: 0;
-        background: transparent;
-        color: color-mix(in oklab, var(--waline-thread-status-accent) 84%, var(--content-meta));
-        font-family: inherit;
-        font-size: 0.68rem;
-        font-weight: 400;
-        line-height: 1.35;
-        letter-spacing: 0;
-        text-align: left;
-        white-space: nowrap;
-        opacity: 0.72;
-    }
-
-    #waline .wl-thread-status::before {
-        display: none;
-    }
-
-	#waline .wl-thread-status[data-waline-thread-status="ai"] {
-		--waline-thread-status-accent: #8d7cff;
-	}
-
-	#waline .wl-thread-status[data-waline-thread-status="owner"] {
-		--waline-thread-status-accent: #1dbde8;
-	}
-
-	#waline .wl-thread-status[data-waline-thread-status="both"] {
-		--waline-thread-status-accent: #9f86e8;
-	}
-
-	html.dark #waline .wl-thread-status {
-		background: color-mix(in oklab, var(--waline-thread-status-accent) 12%, transparent);
-		color: color-mix(in oklab, var(--waline-thread-status-accent) 82%, white);
-	}
-
-	#waline .wl-card-item > .wl-card > .wl-content > .wl-bubble-tail {
-		position: absolute;
-		top: 0.74rem;
-		left: -0.23rem;
-		width: 0.56rem;
-		height: 0.56rem;
-		background: inherit;
-		content: "";
-		pointer-events: none;
-		transform: rotate(45deg);
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] > .wl-card > .wl-content > .wl-bubble-tail {
-		right: -0.23rem;
-		left: auto;
-	}
-
-	#waline .wl-card-item > .wl-card > .wl-content > :not(.wl-bubble-tail) {
-		position: relative;
-		z-index: 1;
 	}
 
 	#waline .wl-card-item > .wl-card > .wl-content p {
@@ -1273,56 +937,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		margin-bottom: 0;
 	}
 
-	#waline .wl-card-item > .wl-card > .wl-quote {
-		width: 100%;
-		margin-top: 0.52rem;
-		border-inline-start: 0;
-	}
-
-	/* Keep the old quiet thread rhythm: one faint separator after each conversation,
-	 * while replies inside that conversation remain visually connected. */
-	#waline .wl-card-item[data-waline-thread-starter="true"] {
-		position: relative;
-		padding-block-end: 1.02rem;
-		margin-block-end: 0.18rem;
-	}
-
-	#waline .wl-card-item[data-waline-thread-starter="true"]::after {
-		position: absolute;
-		right: 0.8rem;
-		bottom: 0;
-		left: 0.8rem;
-		border-bottom: 1px dashed color-mix(in oklab, var(--line-divider) 58%, transparent);
-		content: "";
-		pointer-events: none;
-	}
-
-	#waline .wl-card-item > .wl-card > .wl-reply-wrapper,
-	#waline .wl-card-item > .wl-card > .wl-edit-wrapper,
-	#waline .wl-card-item > .wl-card > .wl-admin-actions,
-	#waline .wl-card-item > .wl-card > .wl-warning,
-	#waline .wl-card-item > .wl-card > .wl-comment-status {
-		text-align: left;
-	}
-
-	#waline .wl-card-item[data-waline-side="right"] > .wl-card > .wl-admin-actions,
-	#waline .wl-card-item[data-waline-side="right"] > .wl-card > .wl-comment-status {
-		text-align: right;
-	}
-
-	html.dark #waline .wl-cards {
-		--waline-bubble-bg: color-mix(in oklab, #324454 74%, var(--card-bg));
-		--waline-bubble-ink: color-mix(in oklab, var(--btn-content) 94%, #dcecff);
-		--waline-bubble-shadow: color-mix(in oklab, #86bfff 22%, transparent);
-	}
-
-	html.dark #waline .wl-card-item[data-waline-side="right"] {
-		--waline-bubble-bg: color-mix(in oklab, #4a7d36 76%, var(--card-bg));
-		--waline-bubble-ink: color-mix(in oklab, var(--btn-content) 94%, #ddffd0);
-		--waline-bubble-shadow: color-mix(in oklab, #94e56d 28%, transparent);
-	}
-
-	/* Keep each special identity's established color inside the chat grammar. */
 	#waline .wl-card-item[data-waline-role],
 	#waline .wl-comment {
 		--waline-role-accent: var(--primary);
@@ -1331,64 +945,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		--waline-role-wash: 20%;
 		--waline-role-outline: 14%;
 		--waline-role-symbol: none;
-		--waline-role-sweep-duration: 3.8s;
-		--waline-role-sweep-soft: color-mix(in oklab, var(--waline-role-accent) 12%, transparent);
-		--waline-bubble-bg: color-mix(in oklab, var(--waline-role-soft) 64%, var(--card-bg));
-		--waline-bubble-ink: color-mix(in oklab, var(--btn-content) 76%, var(--waline-role-ink));
-		--waline-bubble-shadow: color-mix(in oklab, var(--waline-role-accent) 34%, transparent);
-	}
-
-	#waline .wl-card-item[data-waline-role] > .wl-card {
-		min-width: 0;
-	}
-
-	#waline .wl-card-item[data-waline-role] > .wl-card > .wl-content {
-		background: var(--waline-bubble-bg);
-		color: var(--waline-bubble-ink);
-		box-shadow: 0 0.42rem 1.05rem -0.88rem var(--waline-bubble-shadow);
-	}
-
-	#waline .wl-card-item[data-waline-role] > .wl-user > .wl-user-avatar {
-		box-sizing: border-box;
-		object-fit: cover;
-		object-position: center;
-		border: 2px solid color-mix(in oklab, var(--waline-role-accent) 72%, white);
-		border-radius: 50% !important;
-		background: color-mix(in oklab, var(--waline-role-soft) 46%, var(--card-bg));
-		box-shadow:
-			0 0 0 2px color-mix(in oklab, var(--waline-role-accent) 15%, transparent),
-			0 0.22rem 0.55rem color-mix(in oklab, var(--waline-role-accent) 18%, transparent);
-	}
-
-	#waline .wl-card-item[data-waline-role="owner"] > .wl-user > .administrator-icon path {
-		fill: var(--waline-role-accent);
-	}
-
-	#waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-nick {
-		position: relative;
-		display: inline-block;
-		max-width: min(100%, 18rem);
-		padding: 0.12rem 0.42rem;
-		border: 1px solid color-mix(in oklab, var(--waline-role-accent) 48%, transparent);
-		border-radius: 0.56rem;
-		background-color: color-mix(in oklab, var(--waline-role-soft) 78%, white);
-		background-image: linear-gradient(
-			112deg,
-			color-mix(in oklab, white 62%, transparent) 0%,
-			var(--waline-role-sweep-soft) 37%,
-			color-mix(in oklab, white 90%, transparent) 50%,
-			var(--waline-role-sweep-soft) 63%,
-			color-mix(in oklab, white 62%, transparent) 100%
-		);
-		background-size: 220% 100%;
-		background-position: 130% 0;
-		color: var(--waline-role-ink);
-		text-shadow: 0 0 0.42rem color-mix(in oklab, var(--waline-role-accent) 38%, transparent);
-		box-shadow:
-			inset 0 0 0 1px color-mix(in oklab, white 38%, transparent),
-			0 0 0.6rem color-mix(in oklab, var(--waline-role-accent) 20%, transparent);
-		animation: waline-role-chip-sweep var(--waline-role-sweep-duration) cubic-bezier(0.42, 0, 0.22, 1) infinite;
-		will-change: background-position;
 	}
 
 	#waline [data-waline-native-owner-label] {
@@ -1402,7 +958,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		--waline-role-ink: #08749e;
 		--waline-role-wash: 28%;
 		--waline-role-outline: 23%;
-		--waline-role-sweep-duration: 3.2s;
 		--waline-role-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 58 62 23c4-3 8-3 12 0l38 35' stroke-width='5'/%3E%3Cpath d='M31 54v43c0 6 4 10 10 10h51c6 0 10-4 10-10V54M78 31V19h17v27' stroke-width='4.5'/%3E%3Cpath d='M57 107V78c0-5 4-9 9-9h3c5 0 9 4 9 9v29M42 65h11v12H42zM86 65h8v12h-8z' stroke-width='4'/%3E%3Cpath d='M58 51c0-5 7-7 10-2 3-5 10-3 10 2 0 6-10 12-10 12S58 57 58 51Z' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
 	}
 
@@ -1413,7 +968,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		--waline-role-ink: #5c49c7;
 		--waline-role-wash: 27%;
 		--waline-role-outline: 24%;
-		--waline-role-sweep-duration: 4.6s;
 		--waline-role-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 17c4 20 12 28 32 32-20 4-28 12-32 32-4-20-12-28-32-32 20-4 28-12 32-32Z' stroke-width='4.5'/%3E%3Ccircle cx='60' cy='49' r='10' stroke-width='3.5'/%3E%3Cpath d='M25 78c2 10 6 14 16 16-10 2-14 6-16 16-2-10-6-14-16-16 10-2 14-6 16-16Zm73-61c1.5 7 4.5 10 12 12-7.5 1.5-10.5 4.5-12 12-1.5-7.5-4.5-10.5-12-12 7.5-2 10.5-5 12-12Z' stroke-width='3'/%3E%3Cpath d='M48 95h24M52 105h16' stroke-width='4'/%3E%3C/g%3E%3C/svg%3E");
 	}
 
@@ -1424,7 +978,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		--waline-role-ink: #a75b09;
 		--waline-role-wash: 26%;
 		--waline-role-outline: 22%;
-		--waline-role-sweep-duration: 3.5s;
 		--waline-role-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 12c13 10 27 14 42 15v28c0 26-15 44-42 54-27-10-42-28-42-54V27c15-1 29-5 42-15Z' stroke-width='5'/%3E%3Cpath d='m39 61 13 13 29-32' stroke-width='6'/%3E%3Cpath d='M31 38c10-2 20-5 29-11 9 6 19 9 29 11' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
 	}
 
@@ -1435,44 +988,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		--waline-role-ink: #956100;
 		--waline-role-wash: 48%;
 		--waline-role-outline: 30%;
-		--waline-role-sweep-duration: 4.1s;
 		--waline-role-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 14c4 0 7 3 9 7l10 21 24 4c4 1 7 3 8 7 1 3 0 7-3 10L90 80l4 24c1 4-1 8-4 10-3 2-7 2-11 0L60 102l-19 12c-4 2-8 2-11 0-3-2-5-6-4-10l4-24-18-17c-3-3-4-7-3-10 1-4 4-6 8-7l24-4 10-21c2-4 5-7 9-7Z' stroke-width='4'/%3E%3Cpath d='m23 26 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Zm79 65 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5 1.5-4Z' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
-	}
-
-	#waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-role-badge,
-	#waline .wl-card-item[data-waline-role="ai"] > .wl-card > .wl-head > .wl-ai-badge {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.24rem;
-		min-height: 1.05rem;
-		margin: 0 0.42rem 0 0;
-		padding: 0.07rem 0.42rem;
-		border: 1px solid color-mix(in oklab, var(--waline-role-accent) 52%, transparent);
-		border-radius: 999px;
-		background-color: color-mix(in oklab, var(--waline-role-soft) 78%, white);
-		background-image: linear-gradient(
-			112deg,
-			color-mix(in oklab, white 62%, transparent) 0%,
-			var(--waline-role-sweep-soft) 37%,
-			color-mix(in oklab, white 94%, transparent) 50%,
-			var(--waline-role-sweep-soft) 63%,
-			color-mix(in oklab, white 62%, transparent) 100%
-		);
-		background-size: 220% 100%;
-		background-position: 130% 0;
-		color: var(--waline-role-ink);
-		font-size: 0.625rem;
-		font-weight: 800;
-		line-height: 1.25;
-		letter-spacing: 0.025em;
-		vertical-align: 0;
-		white-space: nowrap;
-		box-shadow:
-			inset 0 0 0 1px color-mix(in oklab, white 42%, transparent),
-			0 0 0.52rem color-mix(in oklab, var(--waline-role-accent) 24%, transparent);
-		animation: waline-role-chip-sweep var(--waline-role-sweep-duration) cubic-bezier(0.42, 0, 0.22, 1) infinite;
-		will-change: background-position;
 	}
 
 	#waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-role-badge::before,
@@ -1518,11 +1034,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		--waline-role-ink: #f3d17c;
 		--waline-role-wash: 22%;
 		--waline-role-outline: 25%;
-	}
-
-	html.dark #waline .wl-card-item[data-waline-role] {
-		--waline-bubble-bg: color-mix(in oklab, var(--waline-role-accent) 18%, var(--card-bg));
-		--waline-bubble-ink: color-mix(in oklab, var(--btn-content) 84%, var(--waline-role-ink));
 	}
 
 	/* The composer echoes a special identity at a quieter intensity than published comments. */
@@ -1667,7 +1178,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		width: max-content;
 		max-width: calc(100% - 1.5rem);
 		min-height: 1.62rem;
-		margin: 0.62rem 0.75rem 0;
+		margin: 0.62rem 0.75rem;
 		padding: 0.22rem 0.58rem 0.22rem 0.46rem;
 		border-radius: 999px;
 		background: color-mix(in oklab, var(--waline-role-soft) 38%, var(--card-bg));
@@ -1703,18 +1214,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-
-	@keyframes waline-role-chip-sweep {
-		0%,
-		100% {
-			background-position: 130% 0;
-		}
-
-		48%,
-		68% {
-			background-position: -34% 0;
-		}
 	}
 
 	html.dark #waline .wl-comment[data-waline-composer-role] {
@@ -1760,7 +1259,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		margin-block: 0.58rem 0;
 		padding-top: 0.48rem;
 		border-top: 1px solid color-mix(in oklab, var(--waline-role-accent) 18%, transparent);
-		color: color-mix(in oklab, var(--waline-bubble-ink) 68%, var(--waline-role-ink)) !important;
+		color: color-mix(in oklab, var(--letter-ink) 68%, var(--waline-role-ink)) !important;
 		font-size: 0.72rem;
 		font-weight: 400;
 		line-height: 1.65;
@@ -1847,7 +1346,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		outline: none;
 		background: transparent;
 		color: var(--btn-content);
-		font: 500 0.76rem/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+		font: 500 0.76rem/1.2 var(--font-active-sans);
 		cursor: pointer;
 		text-align: center;
 		white-space: normal;
@@ -1952,7 +1451,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		flex: 0 0 auto;
 		min-width: 3rem;
 		color: var(--content-meta);
-		font: 700 0.68rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+		font: 700 0.68rem/1 var(--font-active-sans);
 		text-align: right;
 	}
 
@@ -1967,6 +1466,26 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		overscroll-behavior: contain;
 		scrollbar-width: thin;
 		scrollbar-color: color-mix(in oklab, var(--primary) 32%, transparent) transparent;
+	}
+
+	body .waline-lottie-picker__heading {
+		display: flex;
+		grid-column: 1 / -1;
+		align-items: center;
+		gap: 0.55rem;
+		min-width: 0;
+		padding-inline: 0.2rem;
+		color: var(--deep-text);
+		font-size: 0.76rem;
+		font-weight: 700;
+		letter-spacing: 0.015em;
+	}
+
+	body .waline-lottie-picker__heading::after {
+		height: 1px;
+		flex: 1;
+		background: color-mix(in oklab, var(--primary) 18%, var(--line-divider));
+		content: "";
 	}
 
 	body .waline-lottie-picker__item {
@@ -2004,7 +1523,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		width: 2.8rem;
 		height: 2.8rem;
 		color: var(--content-meta);
-		font: 800 0.62rem/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+		font: 800 0.62rem/1 var(--font-active-sans);
 		place-items: center;
 		filter: drop-shadow(0 0.18rem 0.2rem color-mix(in oklab, var(--primary) 10%, transparent));
 		contain: layout paint style;
@@ -2240,19 +1759,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 			display: none;
 		}
 
-		#waline .waline-reply-toggle {
-			gap: 0.34rem;
-			margin-inline: auto;
-			margin-block: 0.02rem 0.28rem;
-			padding-block: 0.16rem;
-			font-size: 11px;
-		}
-
-		#waline .waline-reply-toggle::after {
-			width: 0.34rem;
-			height: 0.34rem;
-		}
-
 		#waline .waline-link-tip {
 			gap: 0.56rem;
 			margin: 0.62rem 0 0.78rem;
@@ -2275,72 +1781,12 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 			line-height: 1.65;
 		}
 
-		#waline .wl-card-item {
-			grid-template-columns: 2rem minmax(0, 1fr);
-			column-gap: 0.48rem;
-			padding: 0.58rem 0.12rem;
-		}
-
-		#waline .wl-card-item[data-waline-side="right"] {
-			grid-template-columns: minmax(0, 1fr) 2rem;
-		}
-
-		#waline .wl-card-item > .wl-user {
-			width: 2rem;
-			--avatar-size: 2rem;
-		}
-
-		#waline .wl-card-item > .wl-user > .wl-user-avatar {
-			width: 2rem;
-			height: 2rem;
-			border-radius: 50%;
-		}
-
-		#waline .wl-card-item > .wl-card > .wl-head,
-		#waline .wl-card-item > .wl-card > .wl-content {
-			max-width: min(94%, 74ch);
-		}
-
-		#waline .wl-card-item > .wl-card > .wl-content {
-			padding: 0.56rem 0.68rem 0.62rem;
-			border-radius: 0.35rem 0.35rem 0.35rem 0.1rem;
-			font-size: 14px;
-			line-height: 1.8;
-		}
-
-		#waline .wl-card-item > .wl-card > .wl-head > .wl-nick {
-			font-size: 15px;
-		}
-
-		#waline .wl-card-item > .wl-card > .wl-head > .wl-time,
-		#waline .wl-card-item > .wl-card > .wl-head > .wl-meta > span {
-			font-size: 11px;
-		}
-
 		#waline .firefly-comment-filter-toggle {
 			font-size: 12px;
 		}
 
 		#waline .firefly-comment-filter-status {
 			font-size: 11px;
-		}
-
-		#waline .wl-card-item[data-waline-side="right"] > .wl-card > .wl-content {
-			border-radius: 0.35rem 0.35rem 0.1rem 0.35rem;
-		}
-
-		#waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-role-badge,
-		#waline .wl-card-item[data-waline-role="ai"] > .wl-card > .wl-head > .wl-ai-badge {
-			gap: 0.18rem;
-			margin-inline-end: 0.28rem;
-			padding-inline: 0.34rem;
-			font-size: 10px;
-		}
-
-		#waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-role-badge::before,
-		#waline .wl-card-item[data-waline-role="ai"] > .wl-card > .wl-head > .wl-ai-badge::before {
-			width: 0.64rem;
-			height: 0.64rem;
 		}
 
 		#waline .wl-card-item[data-waline-role="ai"] > .wl-card > .wl-content .wl-ai-disclaimer {
@@ -2352,7 +1798,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 			gap: 0.28rem;
 			max-width: calc(100% - 1.24rem);
 			min-height: 1.5rem;
-			margin: 0.52rem 0.62rem 0;
+			margin: 0.52rem 0.62rem;
 			padding: 0.2rem 0.48rem 0.2rem 0.4rem;
 			font-size: 0.64rem;
 		}
@@ -2380,13 +1826,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		#waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-nick,
-		#waline .wl-card-item[data-waline-role] > .wl-card > .wl-head > .wl-role-badge,
-		#waline .wl-card-item[data-waline-role="ai"] > .wl-card > .wl-head > .wl-ai-badge {
-			animation: none;
-			background-position: 50% 0;
-		}
-
 		#waline .wl-comment[data-waline-composer-role] > .wl-panel,
 		#waline .wl-comment[data-waline-composer-role] > .wl-panel::before,
 		#waline .wl-composer-identity {
@@ -2408,60 +1847,6 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 
 		#post-comments .comment-section-content {
 			padding-inline: 0 !important;
-		}
-
-		/* Reorder the live count above the composer on compact screens. */
-		#waline [data-waline] {
-			display: flex;
-			min-width: 0;
-			flex-direction: column;
-		}
-
-		#waline [data-waline] > .wl-meta-head {
-			order: -1;
-			display: flex;
-			min-height: 2.75rem;
-			align-items: center;
-			flex-wrap: wrap;
-			gap: 0.35rem 0.55rem;
-			margin: 0 0 0.45rem;
-			padding: 0;
-		}
-
-		#waline .wl-count {
-			flex: 0 0 auto;
-			width: auto;
-			max-width: 100%;
-			margin: 0;
-			padding: 0.35rem 0.68rem;
-			border-radius: 999px;
-			background: color-mix(in oklab, var(--primary) 7%, var(--card-bg));
-			color: var(--btn-content);
-			font-size: 12px;
-			line-height: 1.35;
-		}
-
-		#waline .wl-count .wl-num {
-			color: var(--deep-text);
-		}
-
-		#waline .wl-sort {
-			display: flex;
-			min-width: 0;
-			align-items: center;
-			gap: 0.12rem;
-			margin-inline-start: auto;
-		}
-
-		#waline .wl-sort li,
-		#waline .wl-sort li + li {
-			display: inline-flex;
-			min-height: 2.75rem;
-			align-items: center;
-			margin: 0;
-			padding-inline: 0.35rem;
-			font-size: 12px;
-			white-space: nowrap;
 		}
 
 		/* Inline reply/edit composers need the same single-column layout as
@@ -2498,7 +1883,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 		#waline .wl-edit-wrapper .wl-composer-identity {
 			min-height: 0;
 			max-width: 100%;
-			margin: 0.1rem 0 0;
+			margin: 0.1rem 0;
 			padding: 0;
 			background: transparent;
 			box-shadow: none;
@@ -2670,7 +2055,7 @@ const aiWalineUserIds = serviceConfig.aiWalineUserIds;
 			grid-area: identity;
 			width: max-content;
 			max-width: calc(100% - 1.3rem);
-			margin: 0.35rem 0.65rem 0;
+			margin: 0.35rem 0.65rem;
 		}
 
 		#waline .wl-panel > .wl-editor {

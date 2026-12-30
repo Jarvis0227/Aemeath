@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
 import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
@@ -68,28 +68,28 @@ type SiteStat = {
 
 const stats: SiteStat[] = [
 	{
-		icon: "material-symbols:article-outline",
+		icon: "rain:book",
 		label: i18n(I18nKey.siteStatsPostCount),
 		value: posts.length,
 	},
 	{
-		icon: "material-symbols:folder-outline",
+		icon: "rain:folder",
 		label: i18n(I18nKey.siteStatsCategoryCount),
 		value: categories.length,
 	},
 	{
-		icon: "material-symbols:label-outline",
+		icon: "rain:tag",
 		label: i18n(I18nKey.siteStatsTagCount),
 		value: tags.length,
 	},
 	{
-		icon: "material-symbols:text-ad-outline-rounded",
+		icon: "rain:pen",
 		label: i18n(I18nKey.siteStatsTotalWords),
 		value: totalWords,
 		formatted: true,
 	},
 	{
-		icon: "material-symbols:calendar-clock-outline",
+		icon: "rain:calendar",
 		label: i18n(I18nKey.siteStatsRunningDays),
 		value: 0, // 将由客户端更新
 		suffix: i18n(I18nKey.siteStatsDays).replace("{days}", ""),
@@ -97,7 +97,7 @@ const stats: SiteStat[] = [
 		id: "running-days",
 	},
 	{
-		icon: "mingcute:heartbeat-line",
+		icon: "rain:heart",
 		label: i18n(I18nKey.siteStatsLastUpdate),
 		value: 0, // 将由客户端更新
 		suffix: i18n(I18nKey.siteStatsDaysAgo).replace("{days}", ""),
@@ -108,36 +108,37 @@ const stats: SiteStat[] = [
 ---
 
 <WidgetLayout name={i18n(I18nKey.siteStats)} showTitle={showTitle} id="site-stats" class={className} style={style}>
-  <div class="flex flex-col gap-2">
+  <dl>
     {stats.map((stat) => (
-      <div class="flex items-center justify-between px-3 py-1.5">
-        <div class="flex items-center gap-2.5">
-          <div class="text-(--primary) text-xl">
-            <Icon is:inline name={stat.icon} />
-          </div>
-          <span class="text-neutral-700 dark:text-neutral-300 font-medium text-sm">
-            {stat.label}
+      <div class="widget-row">
+        <dt class="widget-row-label">
+          <span class="widget-row-icon">
+            <Icon name={stat.icon} aria-hidden="true" />
           </span>
-        </div>
-        <div class="flex items-center">
-          <span 
-            class="text-base font-bold text-neutral-900 dark:text-neutral-100"
-            data-stat-id={stat.id}
-          >
+          {stat.label}
+        </dt>
+        <dd class="flex items-baseline">
+          <span class="text-base font-bold tracking-wide" data-stat-id={stat.id}>
 			{stat.formatted ? formatNumber(Number(stat.value)) : stat.value}
           </span>
           {stat.suffix && (
-            <span class="text-sm text-neutral-500 dark:text-neutral-400 ml-1">
+            <span class="text-sm text-(--widget-muted) ml-1">
               {stat.suffix}
             </span>
           )}
-        </div>
+        </dd>
       </div>
     ))}
-  </div>
+  </dl>
 </WidgetLayout>
 
-<script is:inline define:vars={{ siteStartDate, lastPostDate, todayText }}>
+<style>
+  .widget-row:nth-last-child(-n + 2) {
+    --icon-accent: var(--widget-violet);
+  }
+</style>
+
+<script is:inline data-swup-ignore-script define:vars={{ siteStartDate, lastPostDate, todayText }}>
   function updateDynamicStats() {
     const today = new Date();
 
@@ -177,8 +178,9 @@ const stats: SiteStat[] = [
   // 页面加载时更新
   updateDynamicStats();
 
-  // 页面切换时重新更新
-  document.addEventListener("swup:contentReplaced", () => {
-    setTimeout(updateDynamicStats, 100);
-  });
+  // The desktop and mobile widgets share one refresh for both sets of values.
+  if (!window.__fireflySiteStatsBound) {
+    window.__fireflySiteStatsBound = true;
+    document.addEventListener("astro:after-swap", updateDynamicStats);
+  }
 </script>

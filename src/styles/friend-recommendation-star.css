@@ -1,0 +1,13 @@
+.friend-recommended-icon {
+	width: var(--friend-recommendation-star-size, 0.82rem);
+	height: var(--friend-recommendation-star-size, 0.82rem);
+	flex: none;
+	color: #e09d13;
+	fill: currentColor;
+	filter: drop-shadow(0 0 0.12rem rgba(224, 157, 19, 0.25));
+}
+
+.dark .friend-recommended-icon {
+	color: #ffd56a;
+	filter: drop-shadow(0 0 0.14rem rgba(255, 213, 106, 0.28));
+}

@@ -1,0 +1,271 @@
+/* Use the header palette on all three settings tabs. */
+#display-setting {
+	--paper: var(--card-bg);
+	--ink: var(--nav-fg-0);
+	--faded: var(--nav-fg-2);
+	--thread: var(--nav-rule);
+	--sheet: var(--card-bg);
+	--stamp: var(--nav-accent-primary);
+	--wash: color-mix(in oklab, var(--primary) 11%, var(--sheet));
+	--check: color-mix(in oklab, var(--primary) 78%, #163353);
+	--edge: color-mix(in oklab, var(--primary) 65%, var(--thread));
+	width: min(24rem, 100vw - 2rem);
+	top: calc(100% + 8px);
+	right: 14px;
+	max-height: calc(100dvh - 96px);
+	padding: 0 1.05rem 1rem;
+	scroll-padding-block: 7.5rem 1rem;
+	border: 1px solid var(--thread);
+	border-radius: 20px;
+	background: var(--sheet);
+	box-shadow: var(--nav-lift), 0 14px 40px rgb(21 46 76 / 13%);
+	color: var(--ink);
+	font-family: var(--font-active-sans);
+	transition: opacity .18s, translate .22s;
+}
+
+#display-setting .settings-top {
+	position: sticky;
+	top: 0;
+	z-index: 6;
+	padding: .7rem 0 .75rem;
+	background: var(--sheet);
+	border-bottom: 1px solid var(--thread);
+}
+#display-setting .settings-title {
+	display: flex;
+	align-items: center;
+	gap: .65rem;
+	margin-bottom: .65rem;
+	font-size: 1.13rem;
+	letter-spacing: .025em;
+}
+#display-setting .settings-title img {
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3px var(--thread);
+	margin-left: 3px;
+}
+#display-setting .settings-close {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	margin-left: auto;
+	border-radius: 10px;
+	color: var(--faded);
+}
+#display-setting .settings-close:hover { background: var(--wash); color: var(--stamp); }
+#display-setting .mobile-settings-nav {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	padding: 4px;
+	background: var(--nav-field);
+	border-radius: 13px;
+}
+#display-setting .mobile-settings-tab {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: .4rem;
+	min-height: 36px;
+	color: var(--nav-fg-1);
+	border-radius: 10px;
+	font-size: .92rem;
+	font-weight: 600;
+	transition: background-color .18s, color .18s, box-shadow .18s;
+}
+#display-setting .mobile-settings-tab:hover { color: var(--stamp); }
+#display-setting .mobile-settings-tab[aria-pressed="true"] {
+	background: var(--sheet);
+	color: var(--stamp);
+	box-shadow: 0 1px 5px rgb(25 55 90 / 12%), 0 0 0 1px var(--thread);
+}
+#display-setting .mobile-settings-tab:nth-child(2) { --icon-accent: #35b2a8; }
+#display-setting .mobile-settings-tab:nth-child(3) { --icon-accent: #9574ea; }
+#display-setting .journal-heading {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	font-size: .98rem;
+	font-weight: 700;
+	margin: 1rem 0 .52rem;
+}
+#display-setting .journal-heading::before {
+	content: "";
+	width: 4px;
+	height: .92em;
+	background: var(--primary);
+	border-radius: 4px;
+}
+#display-setting .journal-heading button { margin-left: auto; }
+#display-setting .journal-heading button.opacity-0 { display: none; }
+
+#display-setting #hueValue {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .4rem;
+	min-width: 4.5rem;
+	padding: .15rem .6rem;
+	border-radius: 1rem;
+	background: var(--wash);
+	color: var(--stamp);
+	font-weight: 700;
+	font-size: .9rem;
+	font-variant-numeric: tabular-nums;
+}
+#display-setting #hueValue::before {
+	content: "";
+	width: .8rem;
+	height: .8rem;
+	border-radius: 50%;
+	background: var(--primary);
+	box-shadow: 0 0 0 1.5px white;
+}
+
+/* The ends of the spectrum line up with the thumb's centre at 0° and 360°. */
+#display-setting .journal-hue-track {
+	--thumb: 1.35rem;
+	position: relative;
+}
+#display-setting .journal-hue-track::before {
+	content: "";
+	position: absolute;
+	inset: 50% calc(var(--thumb) / 2) auto;
+	transform: translateY(-50%);
+	height: .85rem;
+	border-radius: 1rem;
+	background-image: var(--color-selection-bar);
+	@supports (background-image: linear-gradient(90deg in oklch longer hue, oklch(from red l c 0), red)) {
+		background-image: linear-gradient(90deg in oklch longer hue,
+			oklch(from var(--primary) l c 0), oklch(from var(--primary) l c 360));
+	}
+}
+#display-setting #colorSlider {
+	display: block;
+	position: relative;
+	height: 2rem;
+	margin: 0;
+	appearance: none;
+	background: transparent;
+	cursor: pointer;
+}
+#display-setting #colorSlider:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 1px;
+}
+#display-setting #colorSlider::-webkit-slider-thumb {
+	appearance: none;
+	box-sizing: border-box;
+	width: var(--thumb);
+	height: var(--thumb);
+	border: 3px solid white;
+	border-radius: 50%;
+	background: var(--primary);
+	box-shadow: 0 0 0 1px var(--stamp), 0 2px 4px #16223545;
+}
+#display-setting #colorSlider::-moz-range-thumb {
+	box-sizing: border-box;
+	width: var(--thumb);
+	height: var(--thumb);
+	border: 3px solid white;
+	border-radius: 50%;
+	background: var(--primary);
+	box-shadow: 0 0 0 1px var(--stamp), 0 2px 4px #16223545;
+}
+
+#display-setting :is(.theme-options button, .home-card-options button, .font-switch-option, .card-decoration-option,
+	.national-day-theme-toggle, button.btn-regular:not(.w-7)) {
+	position: relative;
+	opacity: 1;
+	border: 1px solid var(--thread);
+	border-radius: .7rem;
+	background: var(--sheet);
+	color: var(--ink);
+	min-height: 2.6rem;
+	box-shadow: none;
+}
+
+#display-setting :is(.theme-options button, .home-card-options button, .font-switch-option, .card-decoration-option,
+	.national-day-theme-toggle, button.btn-regular:not(.w-7)):is(:hover, [aria-pressed="true"], [aria-checked="true"]) {
+	border-color: var(--edge);
+	background: var(--wash);
+	color: var(--stamp);
+}
+
+#display-setting :is(.theme-options button, .home-card-options button, .font-switch-option, .card-decoration-option, .wallpaper-picker-item,
+	.intro-banner-picker-item, .intro-character-picker-item, button.btn-regular.flex-1)[aria-pressed="true"]::after {
+	content: "";
+	position: absolute;
+	top: .25rem;
+	right: .25rem;
+	width: 1rem;
+	height: 1rem;
+	border-radius: 50%;
+	border: 0;
+	background: var(--check) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8 3 3 5-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	box-shadow: 0 0 0 1.5px white;
+	pointer-events: none;
+}
+
+#display-setting .card-decoration-option .card-decoration-preview {
+	background: color-mix(in oklab, var(--primary) 11%, var(--paper));
+	border: 0;
+}
+
+#display-setting .theme-options .aemeath-preview {
+	background:
+		radial-gradient(ellipse at 80% 140%, #90ac98 0 47%, transparent 48%),
+		radial-gradient(ellipse at 8% 120%, #a9c6ba 0 53%, transparent 54%),
+		linear-gradient(#91b8dc, #ffebc8);
+}
+#display-setting .aemeath-preview i {
+	background: #ffffffdb;
+	border-color: #385d7629;
+}
+#display-setting .theme-options .pure-preview {
+	background: var(--paper);
+	border: 1px solid var(--thread);
+}
+#display-setting .pure-preview i {
+	background: var(--faded);
+	border: 0;
+}
+#display-setting .pure-preview i:first-child { width: 40%; background: var(--ink); }
+#display-setting .pure-preview i:last-child { right: 36%; }
+#display-setting .pure-preview i:not(:first-child) { opacity: .55; }
+
+#display-setting :is(.theme-options strong, .card-decoration-label) { font-size: .87rem; }
+#display-setting :is(.theme-options small, .card-decoration-description, .national-day-theme-toggle__description) {
+	color: var(--faded);
+	font-size: .71rem;
+}
+#display-setting .btn-regular[aria-pressed="false"] > .rounded-full { background: var(--thread); }
+#display-setting .national-day-theme-toggle:not([aria-checked="true"]) .national-day-theme-toggle__track {
+	background: var(--thread);
+}
+#display-setting :is(.wallpaper-picker-item, .intro-banner-picker-item, .intro-character-picker-item) {
+	border: 3px solid var(--sheet);
+	box-shadow: 0 0 0 1px var(--thread);
+}
+#display-setting :is(.wallpaper-picker-item, .intro-banner-picker-item, .intro-character-picker-item)[aria-pressed="true"] {
+	border-color: var(--stamp);
+}
+#display-setting button:focus-visible {
+	outline: 2px solid var(--stamp);
+	outline-offset: 2px;
+}
+
+@media (max-width: 779px) {
+	#display-setting .settings-top { top: -.65rem; }
+	#display-setting .mobile-settings-tab { min-height: 2.75rem; }
+}
+
+@media (max-width: 360px) {
+	#display-setting .mobile-settings-tab { gap: .25rem; font-size: .86rem; }
+	#display-setting .font-switch-option { font-size: .77rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#display-setting button, #display-setting { transition: none; }
+}

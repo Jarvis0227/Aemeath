@@ -73,38 +73,26 @@ function loadButtonScript() {
 		bgPlayerBtn.onclick = () => {
 			window.dispatchEvent(new CustomEvent("bg-player-toggle"));
 		};
-		window.addEventListener("bg-player-state-change", (e) => {
-			var ce = e as CustomEvent;
-			var playing = ce.detail && ce.detail.playing;
-			var i18nPlay = bgPlayerBtn!.getAttribute("data-i18n-play") ?? "";
-			var i18nPause = bgPlayerBtn!.getAttribute("data-i18n-pause") ?? "";
-			var label = playing ? i18nPause : i18nPlay;
-			bgPlayerBtn!.innerHTML = playing
-				? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M16 19q-.825 0-1.412-.587T14 17V7q0-.825.588-1.412T16 5t1.413.588T18 7v10q0 .825-.587 1.413T16 19m-8 0q-.825 0-1.412-.587T6 17V7q0-.825.588-1.412T8 5t1.413.588T10 7v10q0 .825-.587 1.413T8 19"/></svg>'
-				: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M8 17.175V6.825q0-.425.3-.713t.7-.287q.125 0 .263.037t.262.113l8.15 5.175q.225.15.338.375t.112.475t-.112.475t-.338.375l-8.15 5.175q-.125.075-.262.113T9 18.175q-.4 0-.7-.288t-.3-.712"/></svg>';
-			bgPlayerBtn!.setAttribute("title", label);
-			bgPlayerBtn!.setAttribute("aria-label", label);
-		});
+		const syncBgPlayerBtn = () => {
+			const playing = document.documentElement.hasAttribute(
+				"data-bg-video-playing",
+			);
+			const label = playing
+				? bgPlayerBtn.dataset.i18nPause
+				: bgPlayerBtn.dataset.i18nPlay;
+			if (label) {
+				bgPlayerBtn.title = label;
+				bgPlayerBtn.setAttribute("aria-label", label);
+			}
+		};
+		syncBgPlayerBtn();
+		window.addEventListener("bg-player-state-change", syncBgPlayerBtn);
 		// 切换壁纸模式时隐藏/显示播放按钮
 		window.addEventListener("wallpaperModeChange", (e) => {
 			var ce = e as CustomEvent;
 			var mode = ce.detail && ce.detail.mode;
 			bgPlayerBtn!.style.display = mode === "none" ? "none" : "";
 		});
-		// Swup 导航时同步播放按钮状态（BackgroundPlayer 可能被重建，也可能持久存在）
-		function syncBgPlayerBtn() {
-			var playing = document.documentElement.hasAttribute(
-				"data-bg-video-playing",
-			);
-			var i18nPlay = bgPlayerBtn!.getAttribute("data-i18n-play") ?? "";
-			var i18nPause = bgPlayerBtn!.getAttribute("data-i18n-pause") ?? "";
-			var label = playing ? i18nPause : i18nPlay;
-			bgPlayerBtn!.innerHTML = playing
-				? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M16 19q-.825 0-1.412-.587T14 17V7q0-.825.588-1.412T16 5t1.413.588T18 7v10q0 .825-.587 1.413T16 19m-8 0q-.825 0-1.412-.587T6 17V7q0-.825.588-1.412T8 5t1.413.588T10 7v10q0 .825-.587 1.413T8 19"/></svg>'
-				: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M8 17.175V6.825q0-.425.3-.713t.7-.287q.125 0 .263.037t.262.113l8.15 5.175q.225.15.338.375t.112.475t-.112.475t-.338.375l-8.15 5.175q-.125.075-.262.113T9 18.175q-.4 0-.7-.288t-.3-.712"/></svg>';
-			bgPlayerBtn!.setAttribute("title", label);
-			bgPlayerBtn!.setAttribute("aria-label", label);
-		}
 		if (window.swup && window.swup.hooks) {
 			window.swup.hooks.on("content:replace", syncBgPlayerBtn);
 		} else {
@@ -160,209 +148,6 @@ function loadButtonScript() {
 
 loadButtonScript();
 
-const compactNavbarTransitionDuration = 320;
-const compactNavbarFoldPoint = 0.54;
-let compactNavbarModuleAnimations: Animation[] = [];
-let compactNavbarAnimatedMenu: HTMLElement | null = null;
-
-function cancelCompactNavbarModuleMotion() {
-	compactNavbarModuleAnimations.forEach((animation) => animation.cancel());
-	compactNavbarModuleAnimations = [];
-	compactNavbarAnimatedMenu?.classList.remove("is-module-folding");
-	compactNavbarAnimatedMenu = null;
-}
-
-function transitionCompactNavbarModules(
-	navLinks: HTMLElement,
-	expand: boolean,
-	changeState: () => void,
-) {
-	const items = Array.from(
-		navLinks.querySelectorAll<HTMLElement>(":scope > .dropdown-container"),
-	);
-	const active = navLinks.querySelector<HTMLElement>(
-		":scope > .nav-compact-active",
-	);
-	const activeIndex = active ? items.indexOf(active) : -1;
-	if (
-		!navLinks.classList.contains("is-layout-ready") ||
-		!active ||
-		activeIndex < 0 ||
-		window.innerWidth <= 1440 ||
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches
-	) {
-		cancelCompactNavbarModuleMotion();
-		changeState();
-		return;
-	}
-
-	const menuRect = navLinks.getBoundingClientRect();
-	const menuCenter = menuRect.left + menuRect.width / 2;
-	const currentOffsets = items.map((item) => {
-		const rect = item.getBoundingClientRect();
-		return rect.left + rect.width / 2 - menuCenter;
-	});
-	const currentOpacities = items.map((item) =>
-		Number.parseFloat(getComputedStyle(item).opacity),
-	);
-	const expandedOffsets = items.map(
-		(item) =>
-			Number.parseFloat(
-				item.style.getPropertyValue("--nav-item-expanded-offset"),
-			) || 0,
-	);
-	const activeOffset = currentOffsets[activeIndex];
-	const activeExpandedOffset = expandedOffsets[activeIndex];
-
-	cancelCompactNavbarModuleMotion();
-	changeState();
-	const targetOffset = expand ? activeExpandedOffset : 0;
-	if (
-		Math.abs(activeOffset - targetOffset) < 2 &&
-		items.every(
-			(_, index) =>
-				Math.abs(
-					currentOffsets[index] - (expand ? expandedOffsets[index] : 0),
-				) < 2,
-		)
-	)
-		return;
-
-	navLinks.classList.add("is-module-folding");
-	compactNavbarAnimatedMenu = navLinks;
-	const at = (offset: number) => `calc(50% + ${offset}px)`;
-	const activeTransform = (offset: number) =>
-		`translate(-50%, -50%) translateX(${offset}px)`;
-	const slideEase = "cubic-bezier(0.4, 0, 0.2, 1)";
-	const motion: KeyframeAnimationOptions = {
-		duration: compactNavbarTransitionDuration,
-		easing: "linear",
-		fill: "forwards",
-	};
-	const activeFrames = expand
-		? [
-				{
-					left: at(activeExpandedOffset),
-					transform: activeTransform(activeOffset - activeExpandedOffset),
-					offset: 0,
-					easing: slideEase,
-				},
-				{
-					left: at(activeExpandedOffset),
-					transform: activeTransform(0),
-					offset: 1 - compactNavbarFoldPoint,
-					easing: slideEase,
-				},
-				{
-					left: at(activeExpandedOffset),
-					transform: activeTransform(0),
-					offset: 1,
-				},
-			]
-		: [
-				{
-					left: at(0),
-					transform: activeTransform(activeOffset),
-					offset: 0,
-					easing: slideEase,
-				},
-				{
-					left: at(0),
-					transform: activeTransform(activeOffset),
-					offset: compactNavbarFoldPoint,
-					easing: slideEase,
-				},
-				{ left: at(0), transform: activeTransform(0), offset: 1 },
-			];
-	const activeAnimation = active.animate(activeFrames, motion);
-	compactNavbarModuleAnimations = [
-		activeAnimation,
-		...items.flatMap((item, index) => {
-			if (index === activeIndex) return [];
-			const distance = Math.abs(index - activeIndex);
-			const joinPoint = Math.min(0.51, 0.29 + distance * 0.03);
-			const frames = expand
-				? [
-						{
-							left: at(currentOffsets[index]),
-							opacity: currentOpacities[index],
-							offset: 0,
-							easing: slideEase,
-						},
-						{
-							left: at(activeExpandedOffset),
-							opacity: 0,
-							offset: 1 - compactNavbarFoldPoint,
-						},
-						{
-							left: at(activeExpandedOffset),
-							opacity: 0.12,
-							offset: 1 - joinPoint,
-							easing: slideEase,
-						},
-						{ left: at(expandedOffsets[index]), opacity: 1, offset: 1 },
-					]
-				: [
-						{
-							left: at(currentOffsets[index]),
-							opacity: currentOpacities[index],
-							offset: 0,
-							easing: slideEase,
-						},
-						{ left: at(activeOffset), opacity: 0.12, offset: joinPoint },
-						{
-							left: at(activeOffset),
-							opacity: 0,
-							offset: compactNavbarFoldPoint,
-							easing: slideEase,
-						},
-						{ left: at(0), opacity: 0, offset: 1 },
-					];
-			return [item.animate(frames, motion)];
-		}),
-	];
-	activeAnimation.onfinish = () => {
-		if (compactNavbarModuleAnimations[0] === activeAnimation)
-			cancelCompactNavbarModuleMotion();
-	};
-}
-
-function prepareCompactNavbarReveal(navLinks: HTMLElement) {
-	const inactiveItem = navLinks.querySelector<HTMLElement>(
-		":scope > .dropdown-container:not(.nav-compact-active)",
-	);
-	if (!inactiveItem) return;
-
-	// If a collapse is interrupted, keep the visible items moving without
-	// freezing their opacity while the menu reverses direction.
-	if (Number.parseFloat(getComputedStyle(inactiveItem).opacity) > 0.08) {
-		navLinks.style.setProperty("--nav-item-reveal-delay", "0ms");
-		return;
-	}
-
-	const style = getComputedStyle(navLinks);
-	const compactWidth = Number.parseFloat(
-		style.getPropertyValue("--nav-links-compact-width"),
-	);
-	const expandedWidth = Number.parseFloat(
-		style.getPropertyValue("--nav-links-expanded-width"),
-	);
-	const widthRange = expandedWidth - compactWidth;
-	const progress =
-		widthRange > 0
-			? Math.min(
-					1,
-					Math.max(
-						0,
-						(navLinks.getBoundingClientRect().width - compactWidth) /
-							widthRange,
-					),
-				)
-			: 0;
-	const revealDelay = Math.round(200 * (1 - Math.min(1, progress / 0.85)));
-	navLinks.style.setProperty("--nav-item-reveal-delay", `${revealDelay}ms`);
-}
-
 function normalizeNavPath(path: string) {
 	var pathname = (path || "/").split(/[?#]/)[0] || "/";
 	try {
@@ -396,51 +181,28 @@ function setCompactNavbarExpanded(
 	if (!navLinks || !navLinks.querySelector(".nav-compact-active .nav-link"))
 		return;
 
-	if (expand) {
-		if (!navLinks.classList.contains("is-hover-expanded")) {
-			compactNavbarMotionUntil =
-				performance.now() + compactNavbarTransitionDuration;
-			prepareCompactNavbarReveal(navLinks);
-			transitionCompactNavbarModules(navLinks, true, () =>
-				navLinks.classList.add("is-hover-expanded"),
-			);
-		}
-		if (revealSubmenu) {
-			const submenuDelay = Math.max(
-				0,
-				compactNavbarMotionUntil - performance.now(),
-			);
-			navLinks.style.setProperty(
-				"--nav-submenu-reveal-delay",
-				`${submenuDelay}ms`,
-			);
-			navLinks.classList.remove("is-scroll-revealed");
-			navLinks.classList.add("is-active-submenu-open");
-		} else {
-			navLinks.classList.add("is-scroll-revealed");
-			navLinks.classList.remove("is-active-submenu-open");
-		}
-	} else {
-		compactNavbarMotionUntil = 0;
-		navLinks.style.removeProperty("--nav-submenu-reveal-delay");
+	navLinks.classList.toggle("is-hover-expanded", expand);
+	navLinks.classList.toggle("is-active-submenu-open", expand && revealSubmenu);
+	if (!expand) {
 		setCompactNavbarSubmenu(navLinks, null);
-		transitionCompactNavbarModules(navLinks, false, () => {
-			navLinks.classList.remove(
-				"is-hover-expanded",
-				"is-active-submenu-open",
-				"is-scroll-revealed",
-			);
-		});
+		moveNavHighlight(navLinks, null);
 	}
 }
 
-function updateNavbarMenuSizing() {
-	const navbar = document.getElementById("navbar");
-	const navLinks = navbar?.querySelector<HTMLElement>(".nav-links");
-	if (!navbar || !navLinks) return;
+// The menu survives Swup navigation. Only its active weight changes on a visit.
+type MenuMetrics = {
+	width: number;
+	compactPadding: number;
+	items: {
+		node: HTMLElement;
+		width: number;
+		activeWidth: number;
+		linkWidth: number;
+		offset: number;
+	}[];
+};
 
-	cancelCompactNavbarModuleMotion();
-
+function measureNavbar(navbar: HTMLElement, navLinks: HTMLElement): MenuMetrics {
 	const wasScrolled = navbar.classList.contains("scrolled");
 	const hadStickyShadow = navbar.classList.contains("navbar-sticky-shadow");
 	const previousStyle = navLinks.getAttribute("style");
@@ -475,27 +237,25 @@ function updateNavbarMenuSizing() {
 		item.style.setProperty("transition", "none", "important");
 	});
 
-	const expandedRect = navLinks.getBoundingClientRect();
-	const expandedWidth = Math.ceil(expandedRect.width);
-	const itemOffsets = navItems.map((item) => {
-		const itemRect = item.getBoundingClientRect();
-		return (
-			itemRect.left +
-			itemRect.width / 2 -
-			(expandedRect.left + expandedRect.width / 2)
-		);
+	// Measure both weights in two batches. This also covers fonts whose bold
+	// glyphs have different advances without laying out the menu on each click.
+	const anchors = navItems.map((item) => item.querySelector<HTMLElement>(".nav-link"));
+	const originals = anchors.map((a) => a?.className);
+	for (const link of anchors) link?.classList.remove("nav-link-active", "active");
+	const rect = navLinks.getBoundingClientRect();
+	const normal = navItems.map((item) => item.getBoundingClientRect());
+	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+	for (const link of anchors) link?.classList.add("nav-link-active", "active");
+	const items = navItems.map((node, index) => ({
+		node,
+		width: normal[index].width,
+		activeWidth: node.getBoundingClientRect().width,
+		linkWidth: anchors[index]?.getBoundingClientRect().width || rem * 4,
+		offset: normal[index].left + normal[index].width / 2 - rect.left - rect.width / 2,
+	}));
+	anchors.forEach((a, i) => {
+		if (a) a.className = originals[i] ?? "";
 	});
-	const activeLink =
-		navLinks.querySelector<HTMLElement>(".nav-link-active, .active") ||
-		navLinks.querySelector<HTMLElement>(".nav-link");
-	const rootFontSize =
-		Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
-		16;
-	const compactWidth = Math.ceil(
-		(activeLink?.getBoundingClientRect().width || rootFontSize * 4) +
-			rootFontSize * 0.48 +
-			2,
-	);
 
 	if (previousStyle === null) navLinks.removeAttribute("style");
 	else navLinks.setAttribute("style", previousStyle);
@@ -508,30 +268,61 @@ function updateNavbarMenuSizing() {
 	if (wasScrolled) navbar.classList.add("scrolled");
 	if (hadStickyShadow) navbar.classList.add("navbar-sticky-shadow");
 
-	navLinks.style.setProperty(
-		"--nav-links-expanded-width",
-		`${expandedWidth}px`,
-	);
-	navLinks.style.setProperty("--nav-links-compact-width", `${compactWidth}px`);
+	return { width: rect.width, compactPadding: rem * 0.48 + 2, items };
+}
 
-	navLinks
-		.querySelectorAll(".nav-compact-active")
-		.forEach((item) => item.classList.remove("nav-compact-active"));
-	const compactLink =
-		navLinks.querySelector<HTMLElement>(".nav-link-active, .active") ||
-		navLinks.querySelector<HTMLElement>(".nav-link");
-	compactLink
-		?.closest(".dropdown-container")
-		?.classList.add("nav-compact-active");
-	navLinks
-		.querySelectorAll<HTMLElement>(".dropdown-container")
-		.forEach((item, index) => {
-			item.style.setProperty(
-				"--nav-item-expanded-offset",
-				`${itemOffsets[index] || 0}px`,
-			);
-		});
+const menuMetrics = new WeakMap<HTMLElement, MenuMetrics>();
+function updateNavbarMenuSizing(remeasure = false) {
+	const navbar = document.getElementById("navbar");
+	const navLinks = navbar?.querySelector<HTMLElement>(".nav-links");
+	if (!navbar || !navLinks) return;
+
+	let metrics = menuMetrics.get(navLinks);
+	if (remeasure || !metrics) {
+		metrics = measureNavbar(navbar, navLinks);
+		menuMetrics.set(navLinks, metrics);
+	}
+	const { width, compactPadding, items } = metrics;
+	const activeItem = navLinks.querySelector(".nav-link-active, .active")?.closest(".dropdown-container");
+	const active = items.findIndex((item) => item.node === activeItem);
+	const current = items[active] ?? items[0];
+	if (!current) return;
+	const delta = active < 0 ? 0 : current.activeWidth - current.width;
+	navLinks.style.setProperty("--nav-links-expanded-width", `${Math.ceil(width + delta)}px`);
+	navLinks.style.setProperty("--nav-links-compact-width", `${Math.ceil(current.linkWidth + compactPadding)}px`);
+	items.forEach((item, i) => {
+		const selected = item === current;
+		item.node.classList.toggle("nav-compact-active", selected);
+		item.node.style.setProperty("--nav-item-width", `${selected ? item.width + delta : item.width}px`);
+		// Re-centering a wider active item shifts either side by half the difference.
+		const shift = Math.sign(i - active) * delta / 2;
+		item.node.style.setProperty("--nav-item-expanded-offset", `${item.offset + shift}px`);
+	});
 	navLinks.classList.add("is-layout-ready");
+	moveNavHighlight(
+		navLinks,
+		navLinks.querySelector(".dropdown-container:hover"),
+	);
+}
+
+// Reuse the fold layout's measured offsets. Moving between links needs no layout reads.
+function moveNavHighlight(links: HTMLElement, target: EventTarget | null) {
+	const item =
+		(target instanceof Element &&
+			target.closest<HTMLElement>(".dropdown-container")) ||
+		links.querySelector<HTMLElement>(
+			".dropdown-container:has(:focus-visible)",
+		) ||
+		links.querySelector<HTMLElement>(".nav-compact-active");
+	if (!item) return;
+	links.style.setProperty(
+		"--highlight-x",
+		item.style.getPropertyValue("--nav-item-expanded-offset"),
+	);
+	links.style.setProperty(
+		"--highlight-width",
+		item.style.getPropertyValue("--nav-item-width"),
+	);
 }
 
 function syncNavbarActiveState(pathname = window.location.pathname) {
@@ -604,31 +395,19 @@ function syncNavbarActiveState(pathname = window.location.pathname) {
 
 syncNavbarActiveState();
 const syncNavbarActiveStateFromLocation = () => syncNavbarActiveState();
+// @swup/astro already dispatches astro:page-load after replacing the DOM.
+// Listen here once to avoid measuring again at content:replace and page:view.
 document.addEventListener("astro:page-load", syncNavbarActiveStateFromLocation);
 document.addEventListener(
 	"swup:contentReplaced",
 	syncNavbarActiveStateFromLocation,
 );
 
-let navbarSwupHooksBound = false;
-function bindNavbarSwupHooks() {
-	if (navbarSwupHooksBound || !window.swup?.hooks) return;
-	navbarSwupHooksBound = true;
-	window.swup.hooks.on("visit:start", (visit: { to: { url: string } }) => {
-		syncNavbarActiveState(new URL(visit.to.url, window.location.href).pathname);
-	});
-	window.swup.hooks.on("content:replace", syncNavbarActiveStateFromLocation);
-	window.swup.hooks.on("page:view", syncNavbarActiveStateFromLocation);
-}
-bindNavbarSwupHooks();
-document.addEventListener("swup:enable", bindNavbarSwupHooks);
-
 const navbarForHover = document.getElementById("navbar");
 const navLinksForHover =
 	navbarForHover?.querySelector<HTMLElement>(".nav-links");
 let compactNavbarHoldTimer: number | undefined;
 let compactNavbarPointerActive = false;
-let compactNavbarMotionUntil = 0;
 function setCompactNavbarSubmenu(
 	navLinks: HTMLElement,
 	item: HTMLElement | null,
@@ -645,11 +424,7 @@ function setCompactNavbarSubmenu(
 	if (openDropdown === dropdown) return;
 
 	openDropdown?.classList.remove("nav-submenu-open");
-	if (!dropdown) return;
-
-	const delay = Math.max(0, compactNavbarMotionUntil - performance.now());
-	navLinks.style.setProperty("--nav-submenu-reveal-delay", `${delay}ms`);
-	dropdown.classList.add("nav-submenu-open");
+	dropdown?.classList.add("nav-submenu-open");
 }
 function clearCompactNavbarHold() {
 	if (compactNavbarHoldTimer !== undefined) {
@@ -667,12 +442,6 @@ function keepCompactNavbarExpanded(navbar: HTMLElement, revealSubmenu = false) {
 		revealSubmenu || compactNavbarPointerActive,
 	);
 	clearCompactNavbarHold();
-	compactNavbarHoldTimer = window.setTimeout(() => {
-		compactNavbarHoldTimer = undefined;
-		const navLinks = navbar.querySelector<HTMLElement>(".nav-links");
-		if (navLinks?.matches(":hover, :focus-within")) return;
-		setCompactNavbarExpanded(navbar, false);
-	}, 5000);
 }
 
 function collapseCompactNavbarWhenPointerLeaves(navbar: HTMLElement) {
@@ -682,26 +451,46 @@ function collapseCompactNavbarWhenPointerLeaves(navbar: HTMLElement) {
 		!navLinks?.classList.contains("is-hover-expanded")
 	)
 		return;
-	if (navLinks.matches(":hover, :focus-within")) return;
+	if (navLinks.matches(":hover, :has(:focus-visible)")) return;
 
-	compactNavbarPointerActive = false;
 	setCompactNavbarSubmenu(navLinks, null);
-	navLinks.classList.add("is-scroll-revealed");
 	navLinks.classList.remove("is-active-submenu-open");
 	clearCompactNavbarHold();
 	compactNavbarHoldTimer = window.setTimeout(() => {
 		compactNavbarHoldTimer = undefined;
-		if (!navLinks.matches(":hover, :focus-within")) {
+		if (!navLinks.matches(":hover, :has(:focus-visible)")) {
 			setCompactNavbarExpanded(navbar, false);
 		}
-	}, 5000);
+	}, 260);
 }
 
 if (navbarForHover && navLinksForHover) {
+	// Moving links must not pick up a stationary pointer on the way past.
+	// Listen to the actual transition so rapid reversals need no timers.
+	const trackFold = (event: TransitionEvent) => {
+		if (event.target !== navLinksForHover || event.propertyName !== "--nav-fold")
+			return;
+		navLinksForHover.classList.toggle(
+			"is-module-folding",
+			event.type === "transitionrun",
+		);
+	};
+	navLinksForHover.addEventListener("transitionrun", trackFold);
+	navLinksForHover.addEventListener("transitionend", trackFold);
+	navLinksForHover.addEventListener("transitioncancel", trackFold);
+	navLinksForHover.addEventListener("pointerover", (event) => {
+		if (!(event.target instanceof Element)) return;
+		const item = event.target.closest<HTMLElement>(".dropdown-container");
+		if (item) moveNavHighlight(navLinksForHover, item);
+		if (navLinksForHover.classList.contains("is-hover-expanded"))
+			setCompactNavbarSubmenu(navLinksForHover, item);
+	});
 	navLinksForHover.addEventListener("pointerenter", () => {
 		keepCompactNavbarExpanded(navbarForHover, false);
 	});
 	navLinksForHover.addEventListener("pointerleave", () => {
+		compactNavbarPointerActive = false;
+		moveNavHighlight(navLinksForHover, null);
 		setCompactNavbarSubmenu(navLinksForHover, null);
 		collapseCompactNavbarWhenPointerLeaves(navbarForHover);
 	});
@@ -720,6 +509,7 @@ if (navbarForHover && navLinksForHover) {
 		);
 	});
 	navLinksForHover.addEventListener("focusin", (event) => {
+		moveNavHighlight(navLinksForHover, event.target);
 		keepCompactNavbarExpanded(navbarForHover, true);
 		const target = event.target;
 		if (target instanceof Element) {
@@ -729,7 +519,12 @@ if (navbarForHover && navLinksForHover) {
 			);
 		}
 	});
-	navLinksForHover.addEventListener("focusout", () => {
+	navLinksForHover.addEventListener("focusout", (event) => {
+		if (!navLinksForHover.contains(event.relatedTarget as Node | null))
+			moveNavHighlight(
+				navLinksForHover,
+				navLinksForHover.querySelector(".dropdown-container:hover"),
+			);
 		requestAnimationFrame(() => {
 			if (!compactNavbarPointerActive) {
 				const focused = document.activeElement;
@@ -752,151 +547,102 @@ document.addEventListener("click", (event) => {
 	if (!link) return;
 	var href = link.getAttribute("href") || "";
 	if (!href || href.startsWith("#") || /^https?:\/\//.test(href)) return;
+	// The URL changes before Swup swaps the page. Keep the active item
+	// in sync with the visible content via astro:page-load above.
+	if (window.swup?.hooks) return;
 	window.setTimeout(syncNavbarActiveState, 80);
 	window.setTimeout(syncNavbarActiveState, 240);
 });
-window.addEventListener("popstate", syncNavbarActiveStateFromLocation);
+window.addEventListener("popstate", () => {
+	if (!window.swup?.hooks) syncNavbarActiveState();
+});
 window.addEventListener("hashchange", syncNavbarActiveStateFromLocation);
 
 let navbarMenuResizeFrame = 0;
-window.addEventListener(
-	"resize",
-	() => {
-		if (navbarMenuResizeFrame) cancelAnimationFrame(navbarMenuResizeFrame);
-		navbarMenuResizeFrame = requestAnimationFrame(() => {
-			navbarMenuResizeFrame = 0;
-			updateNavbarMenuSizing();
-		});
-	},
-	{ passive: true },
-);
+function queueMenuMeasurement() {
+	if (navbarMenuResizeFrame) return;
+	navbarMenuResizeFrame = requestAnimationFrame(() => {
+		navbarMenuResizeFrame = 0;
+		updateNavbarMenuSizing(true);
+	});
+}
+window.addEventListener("resize", queueMenuMeasurement, { passive: true });
+const fontObserver = new MutationObserver((changes) => {
+	// Swup can write the current language again when swapping the head.
+	const changed = changes.some(
+		({ attributeName, oldValue, target }) =>
+			attributeName && (target as Element).getAttribute(attributeName) !== oldValue,
+	);
+	if (!changed) return;
+	queueMenuMeasurement();
+	void document.fonts.ready.then(queueMenuMeasurement);
+});
+fontObserver.observe(document.documentElement, {
+	attributes: true,
+	attributeOldValue: true,
+	attributeFilter: ["data-font-mode", "lang"],
+});
+void document.fonts.ready.then(queueMenuMeasurement);
 
-// 为semifull模式添加滚动检测逻辑
-function initSemifullScrollDetection() {
+// 收缩取决于导航偏好，和壁纸透明度无关。页面切换时保留同一个导航节点。
+let navbarScrollFrame = 0;
+function initSemifullScrollDetection(event?: Event) {
 	const navbar = document.getElementById("navbar");
 	if (!navbar) return;
 
-	const transparentMode = navbar.getAttribute("data-transparent-mode");
-	const isStatic =
-		document.documentElement.getAttribute("data-navbar-behavior") === "static";
-	if (transparentMode !== "semifull" && !isStatic) return;
-
-	cancelCompactNavbarModuleMotion();
-
-	// 无论首页/非首页，semifull 都由滚动位置决定是否进入 scrolled 状态
-	// 先移除之前的滚动监听器，避免重复绑定
 	if (window.semifullScrollHandler) {
-		window.removeEventListener(
-			"scroll",
-			window.semifullScrollHandler as () => void,
-		);
+		window.removeEventListener("scroll", window.semifullScrollHandler);
 		window.semifullScrollHandler = undefined;
 	}
+	cancelAnimationFrame(navbarScrollFrame);
+	navbarScrollFrame = 0;
 
-	clearCompactNavbarHold();
 	const navLinks = navbar.querySelector<HTMLElement>(".nav-links");
-	if (navLinks) setCompactNavbarSubmenu(navLinks, null);
-	navLinks?.classList.remove(
-		"is-hover-expanded",
-		"is-active-submenu-open",
-		"is-scroll-revealed",
-	);
-	navLinks?.style.removeProperty("--nav-submenu-reveal-delay");
-	compactNavbarPointerActive = false;
-	compactNavbarMotionUntil = 0;
+	const resetHover = () => {
+		clearCompactNavbarHold();
+		compactNavbarPointerActive = false;
+		if (!navLinks) return;
+		setCompactNavbarSubmenu(navLinks, null);
+		navLinks.classList.remove("is-hover-expanded", "is-active-submenu-open");
+		moveNavHighlight(navLinks, null);
+	};
 
-	// 顶部与滚动态共用相同定位，切换时只改变横向偏移和可见性。
-	navbar.classList.remove("scrolled");
-	if (isStatic) return;
-
-	let ticking = false;
-	let lastScrollTop = window.pageYOffset || document.documentElement.scrollTop;
-
-	function updateNavbarState() {
-		if (
-			document.documentElement.getAttribute("data-navbar-behavior") === "static"
-		) {
-			navbar!.classList.remove("scrolled");
-			lastScrollTop = window.pageYOffset || document.documentElement.scrollTop;
-			ticking = false;
+	resetHover();
+	const auto = document.documentElement.dataset.navbarBehavior === "auto";
+	let lastScrollTop = Math.max(0, window.scrollY);
+	// A manual selection should show the compact state even at the top.
+	const preview = event?.type === "navbarBehaviorChange";
+	navbar.classList.toggle("scrolled", auto && (preview || lastScrollTop > 50));
+	if (!auto) return;
+	const updateNavbarState = () => {
+		navbarScrollFrame = 0;
+		const scrollTop = Math.max(0, window.scrollY);
+		const delta = scrollTop - lastScrollTop;
+		const transitioning = document.documentElement.classList.contains("is-page-transitioning");
+		const collapsed = navbar.classList.contains("scrolled");
+		// Accumulate small trackpad movements without reacting to subpixel jitter.
+		if (!transitioning && (delta === 0 || (scrollTop > 0 && Math.abs(delta) < 4)))
 			return;
-		}
-		if (document.documentElement.classList.contains("is-page-transitioning")) {
-			cancelCompactNavbarModuleMotion();
-			navbar!.classList.remove("scrolled");
-			const navLinks = navbar!.querySelector<HTMLElement>(".nav-links");
-			if (navLinks) setCompactNavbarSubmenu(navLinks, null);
-			navLinks?.classList.remove(
-				"is-hover-expanded",
-				"is-active-submenu-open",
-				"is-scroll-revealed",
-			);
-			navLinks?.style.removeProperty("--nav-submenu-reveal-delay");
-			clearCompactNavbarHold();
-			compactNavbarPointerActive = false;
-			compactNavbarMotionUntil = 0;
-			lastScrollTop = window.pageYOffset || document.documentElement.scrollTop;
-			ticking = false;
-			return;
-		}
-
-		const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-		const scrollDelta = scrollTop - lastScrollTop;
-		const threshold = 50;
-		const shouldCollapse = scrollTop > threshold;
-		const isCollapsed = navbar!.classList.contains("scrolled");
-
-		if (shouldCollapse !== isCollapsed) {
-			if (!shouldCollapse && navLinks) prepareCompactNavbarReveal(navLinks);
-			clearCompactNavbarHold();
-			compactNavbarPointerActive = false;
-			compactNavbarMotionUntil = 0;
-			if (navLinks) setCompactNavbarSubmenu(navLinks, null);
-			const changeState = () => {
-				navLinks?.classList.remove(
-					"is-hover-expanded",
-					"is-active-submenu-open",
-				);
-				navLinks?.classList.toggle("is-scroll-revealed", shouldCollapse);
-				navLinks?.style.removeProperty("--nav-submenu-reveal-delay");
-				navbar!.classList.toggle("scrolled", shouldCollapse);
-			};
-			if (navLinks)
-				transitionCompactNavbarModules(navLinks, !shouldCollapse, changeState);
-			else changeState();
-		}
-
-		if (navbar!.classList.contains("scrolled") && scrollDelta < -2) {
-			keepCompactNavbarExpanded(navbar!, false);
-		}
 		lastScrollTop = scrollTop;
 
-		ticking = false;
-	}
-
-	function requestTick() {
-		if (!ticking) {
-			requestAnimationFrame(updateNavbarState);
-			ticking = true;
+		const collapse = !transitioning && delta > 0 && (scrollTop > 50 || collapsed);
+		if (collapse === collapsed) {
+			if (collapse && navLinks?.classList.contains("is-hover-expanded") &&
+				!navLinks.matches(":hover, :has(:focus-visible)")) {
+				clearCompactNavbarHold();
+				setCompactNavbarExpanded(navbar, false);
+			}
+			return;
 		}
-	}
-
-	// 移除之前的滚动事件监听器（如果存在）
-	if (window.semifullScrollHandler) {
-		window.removeEventListener(
-			"scroll",
-			window.semifullScrollHandler as () => void,
-		);
-	}
-
-	// 保存新的事件处理器引用
-	window.semifullScrollHandler = requestTick as unknown as () => void;
-
-	// 监听滚动事件
+		if (collapse && navLinks?.matches(":hover, :has(:focus-visible)")) return;
+		resetHover();
+		navbar.classList.toggle("scrolled", collapse);
+	};
+	const requestTick = () => {
+		if (!navbarScrollFrame) navbarScrollFrame = requestAnimationFrame(updateNavbarState);
+	};
+	window.semifullScrollHandler = requestTick;
 	window.addEventListener("scroll", requestTick, { passive: true });
-
-	// 初始化状态
-	updateNavbarState();
 }
 
 // 将函数暴露到全局对象，供页面切换时调用

@@ -9,6 +9,10 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { getIconData, iconToSVG, iconToHTML, replaceIDs } from "@iconify/utils";
+import { tsImport } from "tsx/esm/api";
+
+// Svelte controls use the same local artwork as the Astro pages.
+const { getSiteIconBody } = await tsImport("../src/constants/site-icons.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, "..");
@@ -140,6 +144,10 @@ async function loadIconSet(prefix) {
  * 获取单个图标的 SVG
  */
 async function getIconSvg(iconName) {
+	const siteIcon = getSiteIconBody(iconName);
+	if (siteIcon) {
+		return `<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">${siteIcon}</svg>`;
+	}
 	const [prefix, name] = iconName.split(":");
 	if (!prefix || !name) {
 		console.warn(`⚠️  无效的图标名称: ${iconName}`);

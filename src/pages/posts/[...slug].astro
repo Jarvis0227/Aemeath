@@ -5,7 +5,7 @@ import Comment from "@components/comment/index.astro";
 import Markdown from "@components/common/Markdown.astro";
 import EncryptedPost from "@components/features/EncryptedPost.astro";
 import KatexManager from "@components/features/KatexManager.astro";
-import License from "@components/misc/License.astro";
+import ArticleFooter from "@/components/layout/ArticleFooter.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
@@ -15,23 +15,21 @@ import {
 	getPostUrlBySlug,
 	removeFileExtension,
 } from "@utils/url-utils";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import GrandmaTimeFilm from "@/components/article/GrandmaTimeFilm.svelte";
+import DecemberOpening from "@/components/article/DecemberOpening.astro";
 import MonthlyExperiment from "@/components/article/MonthlyExperiment.svelte";
 import MonthlyScrollReveal from "@/components/article/MonthlyScrollReveal.svelte";
 import CoverImage from "@/components/common/CoverImage.astro";
 import PurePostHeader from "@/components/themes/pure/PurePostHeader.astro";
-import PostMetadata from "@/components/layout/PostMeta.astro";
+import ArticleHeader from "@/components/layout/ArticleHeader.astro";
 import RecommendedPost from "@/components/misc/RecommendedPost.astro";
-import SharePoster from "@/components/misc/SharePoster.svelte";
 import { getEnabledFriends } from "@/config";
 import { coverImageConfig } from "@/config/coverImageConfig";
-import { licenseConfig } from "@/config/licenseConfig";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
-import { sponsorConfig } from "@/config/sponsorConfig";
 import friendsFeedSnapshot from "@/data/friends-feed-snapshot.json";
 
 const snapshotSources: {
@@ -43,6 +41,7 @@ import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import { url } from "@/utils/url-utils";
 import CentennialRelatedReading from "@/components/article/CentennialRelatedReading.astro";
 import "@/styles/jiangyue-centennial.css";
+import "@/styles/article.css";
 
 export async function getStaticPaths() {
 	const blogEntries = await getSortedPosts();
@@ -77,15 +76,17 @@ const preservePostCoverRatio = [
 	"in-grandmas-white-hair-i-saw-time",
 	"monthly-2026-09",
 ].includes(entry.id);
+const showFullArticleCover = preservePostCoverRatio || entry.id === "tingyu-tea-room-guide";
 const forcePostTitleBreak =
 	entry.id === "others/youth-most-expensive/youth-most-expensive";
 const isSeptemberMonthly = entry.id === "monthly-2026-09";
+const isDecemberMonthly = entry.id === "monthly-2026-12";
 const isCentennialPost = entry.id === "jiangyue-renjian-yicheng";
 // The centennial cover belongs to article cards; its opening keeps the moonlit background.
 const articleCoverImage = isCentennialPost ? "" : processedImage;
 const postMarkdownClass = [
 	preservePostCoverRatio ? "story-post-layout" : "",
-	entry.id.startsWith("monthly-") ? "monthly-post-layout" : "",
+	entry.id.startsWith("monthly-") && !isDecemberMonthly ? "monthly-post-layout" : "",
 	isSeptemberMonthly ? "monthly-issue-2026-09" : "",
 	isCentennialPost ? "jiangyue-centennial-post" : "",
 ]
@@ -94,6 +95,8 @@ const postMarkdownClass = [
 const markdownClass = [
 	"mb-6",
 	"markdown-content",
+	!postMarkdownClass && entry.id !== "tingyu-tea-room-guide" ? "reading-text" : "",
+	isDecemberMonthly ? "december-essay" : "",
 	isSeptemberMonthly ? "" : "onload-animation",
 	postMarkdownClass,
 ]
@@ -246,7 +249,6 @@ if (entry.id.startsWith("monthly-")) {
   postCategory={entry.data.category || undefined}
   headings={headings}
   bannerPostMeta={bannerPostMeta}
-  bannerPostAiSummary={entry.data.aiSummary}
 >
   <!-- KaTeX 按需加载 - 仅在文章页面 -->
   <KatexManager slot="head" />
@@ -257,121 +259,46 @@ if (entry.id.startsWith("monthly-")) {
     type="application/ld+json"
     set:html={JSON.stringify(jsonLd)}
   />
+  {isDecemberMonthly && <DecemberOpening />}
   <div
     class="flex w-full rounded-(--radius-large) overflow-hidden relative mb-4"
   >
     <div
       id="post-container"
-      class:list={[
-        "card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
-        {},
-      ]}
+      class="card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full"
     >
-      <!-- word count and reading time -->
       <PurePostHeader entry={entry} cover={articleCoverImage} minutes={remarkPluginFrontmatter.minutes} />
-      <div data-theme-only="aemeath">
-      <div
-        class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation"
-      >
-        <div class="flex flex-row items-center">
-          <div
-            class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
-          >
-            <Icon is:inline name="material-symbols:notes-rounded" />
-          </div>
-          <div class="text-sm">
-            {remarkPluginFrontmatter.words}
-            {" " + i18n(I18nKey.wordsCount)}
-          </div>
-        </div>
-        <div class="flex flex-row items-center">
-          <div
-            class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
-          >
-            <Icon is:inline name="material-symbols:schedule-outline-rounded" />
-          </div>
-          <div class="text-sm">
-            {remarkPluginFrontmatter.minutes}
-            {
-              " " +
-                i18n(
-                  remarkPluginFrontmatter.minutes === 1
-                    ? I18nKey.minuteCount
-                    : I18nKey.minutesCount
-                )
-            }
-          </div>
-        </div>
-        {entry.data.password && (
-          <div class="flex flex-row items-center">
-            <div
-              class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
-            >
-              <Icon is:inline name="material-symbols:lock-outline" />
-            </div>
-            <div class="text-sm">
-              {i18n(I18nKey.postEncrypted)}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <!-- title -->
-      <div class="relative onload-animation">
-        <div
-          data-pagefind-body
-          data-pagefind-weight="10"
-          data-pagefind-meta="title"
-          class:list={[
-            "transition w-full block font-bold mb-3 text-3xl md:text-[2.25rem]/[2.75rem] text-black/90 dark:text-white/90 md:before:w-1 before:h-5 before:rounded-md before:bg-(--primary) before:absolute before:top-3 before:-left-4.5",
-            forcePostTitleBreak && "post-title-force-break",
-          ]}
-        >
-          {entry.data.title}
-        </div>
-      </div>
-
-      <!-- metadata -->
-      <div class="onload-animation">
-        <PostMetadata
-          className="mb-5"
-          published={entry.data.published}
-          updated={entry.data.updated}
-          tags={entry.data.tags}
-          category={entry.data.category || undefined}
-          id={entry.id}
-          aiPolished={entry.data.aiPolished}
+      <div data-theme-only="aemeath" class="article-opening">
+        <ArticleHeader
+          entry={entry}
+          words={remarkPluginFrontmatter.words}
+          minutes={remarkPluginFrontmatter.minutes}
+          preserveTitleBreaks={forcePostTitleBreak}
         />
+        <!-- Article covers can differ from the images used on post cards. -->
+
         {
-          !articleCoverImage && (
-            <div class="border-(--line-divider) border-dashed border-b mt-3 mb-5" />
+          articleCoverImage &&
+          coverImageConfig.enableInPost &&
+          (
+            <div class="article-cover">
+              <CoverImage
+                id="post-cover"
+                alt={entry.data.title}
+                loading="eager"
+                src={articleCoverImage}
+                basePath={getFileDirFromPath(entry.filePath || '')}
+                class:list={[
+                  "rounded-xl banner-container",
+                  showFullArticleCover ? "post-cover-preserve-ratio" : "",
+                ]}
+                preview={false}
+                preserveAspectRatio={showFullArticleCover}
+                apiUrls={apiUrls}
+              />
+            </div>
           )
         }
-      </div>
-
-      <!-- Article covers can differ from the images used on post cards. -->
-
-      {
-        articleCoverImage &&
-        coverImageConfig.enableInPost &&
-        (
-          <div style="margin-top:1rem;">
-            <CoverImage
-              id="post-cover"
-              src={articleCoverImage}
-              basePath={getFileDirFromPath(entry.filePath || '')}
-              class:list={[
-                "mb-8 rounded-xl banner-container onload-animation",
-                preservePostCoverRatio ? "post-cover-preserve-ratio" : "",
-              ]}
-              preview={false}
-              preserveAspectRatio={preservePostCoverRatio}
-              apiUrls={apiUrls}
-            />
-          </div>
-        )
-      }
-
       </div>
       {
         entry.id === "monthly-2026-08" && (
@@ -389,87 +316,7 @@ if (entry.id.startsWith("monthly-")) {
             <Content />
           </Markdown>
 
-          {/* 打赏按钮 & 分享按钮 */}
-          {
-            (siteConfig.post.sharePoster || (sponsorConfig.showButtonInPost && siteConfig.pages.sponsor)) && (
-              <div class="mb-6 rounded-xl onload-animation">
-                <div class="p-6 bg-(--license-block-bg) rounded-xl">
-                  <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center gap-3 flex-1">
-                      <div class="h-12 w-12 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70 shrink-0">
-                        <Icon is:inline
-                          name={sponsorConfig.showButtonInPost &&
-                          siteConfig.pages.sponsor
-                            ? "material-symbols:favorite"
-                            : "material-symbols:share"}
-                          class="text-2xl"
-                        />
-                      </div>
-                      <div>
-                        <h3 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-1">
-                          {
-                            sponsorConfig.showButtonInPost && siteConfig.pages.sponsor
-                              ? i18n(I18nKey.sponsorButton)
-                              : i18n(I18nKey.shareOnSocial)
-                          }
-                        </h3>
-                        <p class="text-sm text-neutral-600 dark:text-neutral-400">
-                          {
-                            sponsorConfig.showButtonInPost && siteConfig.pages.sponsor
-                              ? i18n(I18nKey.sponsorButtonText)
-                              : i18n(I18nKey.shareOnSocialDescription)
-                          }
-                        </p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      {
-                        siteConfig.post.sharePoster && (
-                          <SharePoster
-                            client:load
-                            title={entry.data.title}
-                            author={profileConfig.name}
-                            description={entry.data.description || entry.data.title}
-                            pubDate={formatDateToYYYYMMDD(entry.data.published)}
-                            coverImage={posterCoverUrl}
-                            url={Astro.url.href}
-                            siteTitle={siteConfig.title}
-                            avatar={posterAvatarUrl}
-                          />
-                        )
-                      }
-                      {
-                        sponsorConfig.showButtonInPost && siteConfig.pages.sponsor && (
-                          <a
-                            href={url("/sponsor/")}
-                            class="inline-flex items-center gap-2 px-6 py-3 bg-(--primary) text-white dark:text-black/70 rounded-lg font-medium hover:bg-(--primary)/80 hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
-                          >
-                            <span>{i18n(I18nKey.sponsor)}</span>
-                            <Icon is:inline name="fa7-solid:arrow-right" class="text-sm" />
-                          </a>
-                        )
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )
-          }
-
-          {
-            licenseConfig.enable && (
-              <License
-                title={entry.data.title}
-                id={entry.id}
-                pubDate={entry.data.published}
-                author={entry.data.author}
-                sourceLink={entry.data.sourceLink}
-                licenseName={entry.data.licenseName}
-                licenseUrl={entry.data.licenseUrl}
-                class="mb-6 rounded-xl license-container onload-animation"
-              />
-            )
-          }
+          <ArticleFooter {entry} {posterCoverUrl} {posterAvatarUrl} />
         </EncryptedPost>
       ) : (
         <>
@@ -489,87 +336,7 @@ if (entry.id.startsWith("monthly-")) {
 
           {isSeptemberMonthly && <MonthlyScrollReveal client:load />}
 
-          {/* 打赏按钮 & 分享按钮 */}
-          {
-            (siteConfig.post.sharePoster || (sponsorConfig.showButtonInPost && siteConfig.pages.sponsor)) && (
-              <div class="mb-6 rounded-xl onload-animation">
-                <div class="p-6 bg-(--license-block-bg) rounded-xl">
-                  <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center gap-3 flex-1">
-                      <div class="h-12 w-12 rounded-lg bg-(--primary) flex items-center justify-center text-white dark:text-black/70 shrink-0">
-                        <Icon is:inline
-                          name={sponsorConfig.showButtonInPost &&
-                          siteConfig.pages.sponsor
-                            ? "material-symbols:favorite"
-                            : "material-symbols:share"}
-                          class="text-2xl"
-                        />
-                      </div>
-                      <div>
-                        <h3 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100 mb-1">
-                          {
-                            sponsorConfig.showButtonInPost && siteConfig.pages.sponsor
-                              ? i18n(I18nKey.sponsorButton)
-                              : i18n(I18nKey.shareOnSocial)
-                          }
-                        </h3>
-                        <p class="text-sm text-neutral-600 dark:text-neutral-400">
-                          {
-                            sponsorConfig.showButtonInPost && siteConfig.pages.sponsor
-                              ? i18n(I18nKey.sponsorButtonText)
-                              : i18n(I18nKey.shareOnSocialDescription)
-                          }
-                        </p>
-                      </div>
-                    </div>
-                    <div class="flex items-center gap-3">
-                      {
-                        siteConfig.post.sharePoster && (
-                          <SharePoster
-                            client:load
-                            title={entry.data.title}
-                            author={profileConfig.name}
-                            description={entry.data.description || entry.data.title}
-                            pubDate={formatDateToYYYYMMDD(entry.data.published)}
-                            coverImage={posterCoverUrl}
-                            url={Astro.url.href}
-                            siteTitle={siteConfig.title}
-                            avatar={posterAvatarUrl}
-                          />
-                        )
-                      }
-                      {
-                        sponsorConfig.showButtonInPost && siteConfig.pages.sponsor && (
-                          <a
-                            href={url("/sponsor/")}
-                            class="inline-flex items-center gap-2 px-6 py-3 bg-(--primary) text-white dark:text-black/70 rounded-lg font-medium hover:bg-(--primary)/80 hover:scale-105 active:scale-95 transition-all whitespace-nowrap"
-                          >
-                            <span>{i18n(I18nKey.sponsor)}</span>
-                            <Icon is:inline name="fa7-solid:arrow-right" class="text-sm" />
-                          </a>
-                        )
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )
-          }
-
-          {
-            licenseConfig.enable && (
-              <License
-                title={entry.data.title}
-                id={entry.id}
-                pubDate={entry.data.published}
-                author={entry.data.author}
-                sourceLink={entry.data.sourceLink}
-                licenseName={entry.data.licenseName}
-                licenseUrl={entry.data.licenseUrl}
-                class="mb-6 rounded-xl license-container onload-animation"
-              />
-            )
-          }
+          <ArticleFooter {entry} {posterCoverUrl} {posterAvatarUrl} />
         </>
       )}
     </div>
@@ -644,7 +411,7 @@ if (entry.id.startsWith("monthly-")) {
   </script>
 
   <div
-    class="flex flex-col md:flex-row justify-between mb-4 gap-4 overflow-hidden w-full"
+    class="article-pager flex flex-col md:flex-row justify-between mb-4 gap-4 w-full"
   >
     <a
       href={entry.data.nextSlug ? getPostUrlBySlug(entry.data.nextSlug) : url("/")}
@@ -1644,7 +1411,7 @@ if (entry.id.startsWith("monthly-")) {
   #swup-container .monthly-post-layout > section:has(> h2[id]) > h2 {
     position: relative;
     isolation: isolate;
-    font-family: var(--font-zen-maru-gothic), sans-serif;
+    font-family: var(--font-active-sans);
     letter-spacing: -0.025em;
     line-height: 1.28;
     text-wrap: balance;
@@ -2142,7 +1909,7 @@ if (entry.id.startsWith("monthly-")) {
   #swup-container .monthly-post-layout section:has(> h2:is([id="写在第一期月刊最后"], [id="写在第二期月刊最后"])) > p:last-of-type {
     margin-top: 2.8rem;
     color: color-mix(in oklab, var(--monthly-ink) 84%, var(--chapter-accent));
-    font-family: var(--font-zen-maru-gothic), sans-serif;
+    font-family: var(--font-active-sans);
     font-size: clamp(1.18rem, 3vw, 1.48rem);
     font-weight: 760;
     text-align: center;
@@ -2272,7 +2039,7 @@ if (entry.id.startsWith("monthly-")) {
     top: 1.35rem;
     left: 0.6rem;
     color: var(--monthly-observe-blue);
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-family: var(--font-active-sans);
     font-size: 0.62rem;
     font-weight: 750;
     letter-spacing: 0.13em;
@@ -2284,7 +2051,7 @@ if (entry.id.startsWith("monthly-")) {
     top: 0.3rem;
     right: 0.45rem;
     color: color-mix(in oklab, var(--monthly-ink) 88%, var(--monthly-observe-blue));
-    font-family: var(--font-zen-maru-gothic), sans-serif;
+    font-family: var(--font-active-sans);
     font-size: clamp(2.4rem, 7vw, 4.15rem);
     font-weight: 750;
     letter-spacing: -0.055em;
@@ -2344,7 +2111,7 @@ if (entry.id.startsWith("monthly-")) {
     margin: 0.68rem 0 0 auto;
     padding-right: 0.1rem;
     color: var(--monthly-muted);
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-family: var(--font-active-sans);
     font-size: 0.68rem;
     letter-spacing: 0.04em;
     text-align: right;
@@ -2425,7 +2192,7 @@ if (entry.id.startsWith("monthly-")) {
     border-radius: 999px;
     background: color-mix(in oklab, var(--card-bg) 78%, transparent);
     color: var(--monthly-violet);
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-family: var(--font-active-sans);
     font-size: 0.55rem;
     font-weight: 750;
     letter-spacing: 0.13em;
@@ -2451,7 +2218,7 @@ if (entry.id.startsWith("monthly-")) {
     top: 0.85rem;
     left: 1.35rem;
     color: color-mix(in oklab, var(--monthly-ink) 72%, var(--monthly-revert-red));
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-family: var(--font-active-sans);
     font-size: 0.59rem;
     font-weight: 750;
     letter-spacing: 0.13em;
@@ -2466,7 +2233,7 @@ if (entry.id.startsWith("monthly-")) {
     padding: 0.32rem 0.72rem 0.26rem;
     border: 2px solid color-mix(in oklab, var(--monthly-revert-red) 78%, transparent);
     color: var(--monthly-revert-red);
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-family: var(--font-active-sans);
     font-size: 0.86rem;
     font-weight: 850;
     letter-spacing: 0.15em;
@@ -2515,7 +2282,7 @@ if (entry.id.startsWith("monthly-")) {
   #swup-container .monthly-post-layout > section center:has(figure > img[src*="ai-bug-review"]) figcaption {
     margin-top: 0.65rem;
     color: color-mix(in oklab, var(--monthly-muted) 86%, var(--monthly-revert-red));
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-family: var(--font-active-sans);
     font-size: 0.68rem;
     letter-spacing: 0.04em;
     text-align: left;
@@ -2542,7 +2309,7 @@ if (entry.id.startsWith("monthly-")) {
     top: 0;
     left: 0;
     color: color-mix(in oklab, var(--monthly-ink) 94%, #261225);
-    font-family: var(--font-zen-maru-gothic), sans-serif;
+    font-family: var(--font-active-sans);
     font-size: clamp(3.3rem, 11vw, 7.2rem);
     font-weight: 700;
     letter-spacing: -0.035em;
@@ -2616,7 +2383,7 @@ if (entry.id.startsWith("monthly-")) {
     bottom: 0.9rem;
     left: 1.2rem;
     color: color-mix(in oklab, var(--monthly-muted) 88%, #8a5b55);
-    font-family: "Segoe Print", "Microsoft YaHei", sans-serif;
+    font-family: var(--font-active-sans);
     font-size: 0.72rem;
     font-weight: 650;
     letter-spacing: 0.05em;
@@ -5836,7 +5603,7 @@ if (entry.id.startsWith("monthly-")) {
     background-clip: border-box !important;
     -webkit-background-clip: border-box !important;
     color: var(--monthly-ink) !important;
-    font-family: var(--font-zen-maru-gothic), sans-serif;
+    font-family: var(--font-active-sans);
     font-size: clamp(2rem, 4.5vw, 3rem);
     font-weight: 760;
     line-height: 1.24;
@@ -6603,14 +6370,14 @@ if (entry.id.startsWith("monthly-")) {
     border-radius: 0.24rem;
     background: color-mix(in oklab, var(--monthly-wash) 72%, transparent);
     color: color-mix(in oklab, var(--monthly-ink) 76%, var(--monthly-muted));
-    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-family: var(--font-active-sans);
     font-size: 0.64rem;
     font-weight: 600;
   }
 
   #swup-container .monthly-post-layout .monthly-commit-entry__state {
     color: color-mix(in oklab, #438c65 82%, var(--monthly-ink));
-    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-family: var(--font-active-sans);
     font-size: 0.63rem;
     font-weight: 760;
     letter-spacing: 0.02em;
@@ -6659,7 +6426,7 @@ if (entry.id.startsWith("monthly-")) {
   #swup-container .monthly-post-layout .monthly-review-trace__result > span,
   #swup-container .monthly-post-layout .monthly-review-trace li > span {
     color: color-mix(in oklab, #6b62b3 78%, var(--monthly-ink));
-    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-family: var(--font-active-sans);
     font-size: 0.66rem;
     font-weight: 760;
     letter-spacing: 0.02em;
@@ -6772,7 +6539,7 @@ if (entry.id.startsWith("monthly-")) {
     justify-content: space-between;
     gap: 0.8rem;
     color: color-mix(in oklab, var(--tw-prose-body) 76%, var(--primary));
-    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-family: var(--font-active-sans);
     font-size: 0.61rem;
     font-weight: 680;
     letter-spacing: 0.04em;
@@ -6875,7 +6642,7 @@ if (entry.id.startsWith("monthly-")) {
     border-radius: 0.45rem 0.55rem 0.45rem 0.2rem;
     background: rgba(255, 248, 239, 0.9);
     color: #73525a;
-    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-family: var(--font-active-sans);
     font-size: 0.64rem;
     font-weight: 750;
     letter-spacing: 0.05em;
@@ -6934,7 +6701,7 @@ if (entry.id.startsWith("monthly-")) {
     justify-content: space-between;
     gap: 1rem;
     color: var(--home-muted);
-    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-family: var(--font-active-sans);
     font-size: 0.61rem;
     font-weight: 750;
     letter-spacing: 0.08em;

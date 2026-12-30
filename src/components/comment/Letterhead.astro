@@ -1,0 +1,30 @@
+---
+interface Props {
+	showApplication?: boolean;
+}
+
+const { showApplication = false } = Astro.props;
+---
+
+<header class:list={["letterhead", { "letterhead--friends": showApplication }]}>
+	<div class="letterhead-art" aria-hidden="true"></div>
+	<h3>听雨信笺<svg aria-hidden="true" viewBox="0 0 28 26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+		<path d="M6 23C4 16-1 4 5 3c4-1 6 4 7 8 6-9 14-6 12 0-2 5-14 8-18 12Z"/>
+	</svg></h3>
+	<p>雨落有声，留言有回音。</p>
+	{showApplication && (
+		<button type="button" class="letter-apply" data-friends-application aria-controls="waline">
+			<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+				<path d="M10 14 14 10M8 11l-2 2a4.25 4.25 0 0 0 6 6l3-3a4.25 4.25 0 0 0 0-6M16 13l2-2a4.25 4.25 0 0 0-6-6L9 8a4.25 4.25 0 0 0 0 6"/>
+			</svg>
+			申请友链
+		</button>
+	)}
+	<svg class="letter-flight" viewBox="0 0 320 75" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M3 58c49 32 102-22 148-8 64 19 85-39 60-30-28 10 6 51 61 4" stroke-dasharray="5 6" stroke-width="1.35"/>
+		<path d="m269 14 46-11-25 29-6-10-8 7v-9zm7 6 39-17-31 19m-8 7 8-7" stroke-width="1.35"/>
+	</svg>
+</header>
+<button type="button" class="letter-entry" aria-haspopup="dialog" hidden>
+	写下此刻的想法…<span>写信</span>
+</button>

@@ -3,26 +3,28 @@ import { getEntry, render } from "astro:content";
 import Comment from "@components/comment/index.astro";
 import Markdown from "@components/common/Markdown.astro";
 import FriendAvatarMarquee from "@components/friends/FriendAvatarMarquee.astro";
+import FriendRecommendationEffects from "@components/friends/FriendRecommendationEffects.astro";
 import FriendRecommendationGuide from "@components/friends/FriendRecommendationGuide.astro";
+import FriendClickCount from "@components/friends/FriendClickCount.astro";
+import FriendLatency from "@components/friends/FriendLatency.astro";
+import FriendRssUpdated from "@components/friends/FriendRssUpdated.astro";
 import FriendsMagicLink from "@components/friends/FriendsMagicLink.astro";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import {
-	commentConfig,
+	analyticsConfig,
 	friendsPageConfig,
 	friendsProjects,
 	getEnabledFriends,
 	siteConfig,
 } from "@/config";
 import friendAvatarColors from "@/constants/friend-avatar-colors.json";
-import friendsLatencySnapshot from "@/data/friends-latency-snapshot.json";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
-import type { FriendLatencySnapshot } from "@/types/friendLatency";
-import { getFriendLatencyDisplay } from "@/utils/friend-latency";
-import { loadFriendsFeed } from "@/utils/friends-feed";
+import { loadFriendRssUpdates, normalizeFriendUrl } from "@/utils/friend-rss-updates";
 import { formatRemediationCountdown, remediationSeconds } from "@/utils/friend-remediation";
 import "@/styles/friends-magic-link.css";
+import "@/styles/friend-card-appearance.css";
 
 // 检查页面是否启用
 if (!siteConfig.pages.friends) {
@@ -38,10 +40,7 @@ if (!friendsPost) {
 const { Content } = await render(friendsPost);
 
 // 检查评论系统是否启用
-const isCommentEnabled =
-	commentConfig?.type &&
-	commentConfig.type !== "none" &&
-	friendsPageConfig.showComment !== false;
+const isCommentEnabled = friendsPageConfig.showComment !== false;
 
 // 使用配置文件中的友链数据，按权重排序
 const items = getEnabledFriends();
@@ -56,29 +55,11 @@ const recommendedSweepEnabled = true;
 const recommendedStarsEnabled = true;
 const recommendedTitleGlowEnabled = false;
 const allTags = [...new Set(items.flatMap((item) => item.tags || []))].sort();
-const normalizeFriendUrl = (url: string) =>
-	url
-		.trim()
-		.replace(/^https?:\/\//i, "")
-		.replace(/^www\./i, "")
-		.replace(/\/+$/, "")
-		.toLowerCase();
 const ownSiteUrl = normalizeFriendUrl(siteConfig.site_url);
 const recommendedFriends = items.filter(
 	(item) => item.recommended === true && normalizeFriendUrl(item.siteurl) !== ownSiteUrl,
 );
-const feed = await loadFriendsFeed(items, { cachedOnly: import.meta.env.DEV });
-const rssUpdates = new Map<string, { date: Date; title: string; stale: boolean }>();
-const staleFeeds = new Set(feed.sources.filter(source => source.stale).map(source => normalizeFriendUrl(source.friendUrl)));
-for (const entry of feed.items) {
-	if (!entry.publishedAt) continue;
-	const key = normalizeFriendUrl(entry.friendUrl);
-	const previous = rssUpdates.get(key);
-	if (!previous || entry.publishedAt > previous.date) {
-		rssUpdates.set(key, { date: entry.publishedAt, title: entry.title, stale: staleFeeds.has(key) });
-	}
-}
-const rssDateLabel = (date: Date) => date.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+const rssUpdates = await loadFriendRssUpdates(items);
 // 页面标题和描述
 const title = friendsPageConfig.title || i18n(I18nKey.friends);
 const description =
@@ -89,6 +70,1133 @@ const description =
 	 title={title}
 	description={description}
 >
+  <!-- 样式放在 Swup 替换的内容内，直达和站内跳转都在渲染列表前生效。 -->
+  <style is:inline>
+    .friends-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .friends-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+      min-height: 1.5rem;
+      padding: 0.1rem 0.42rem;
+      border: 1px dashed color-mix(in srgb, var(--primary) 24%, var(--line-divider));
+      border-radius: 0.42rem;
+      background: transparent;
+      color: color-mix(in srgb, var(--text-color) 66%, var(--primary));
+      font-size: 0.7rem;
+      font-weight: 650;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .friends-count strong {
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+
+    .dark .friends-count {
+      border-color: color-mix(in srgb, var(--primary) 32%, var(--line-divider));
+      background: transparent;
+      color: color-mix(in srgb, var(--text-color) 76%, var(--primary));
+    }
+
+    html[data-site-theme="pure"] #pure-shell [data-pure-page="friends"] .pure-page-title {
+      display: none;
+    }
+
+    html[data-site-theme="pure"] #pure-shell .friends-heading-copy > div:first-child {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    html[data-site-theme="pure"] #pure-shell .friends-heading-copy > div:first-child > div:first-child {
+      display: none;
+    }
+
+    html[data-site-theme="pure"] #pure-shell .friends-title {
+      margin: 0;
+      color: var(--pure-ink);
+      font-size: 1.875rem;
+      line-height: 1.3;
+      font-weight: 500;
+    }
+
+    html[data-site-theme="pure"] #pure-shell .friends-count {
+      padding: 0.25rem 0.5rem;
+      border: 0;
+      border-radius: 0.375rem;
+      color: var(--pure-secondary);
+      background: transparent;
+      font-size: 0.75rem;
+    }
+
+    html[data-site-theme="pure"] #pure-shell .friends-count strong {
+      color: var(--pure-accent);
+      font-size: inherit;
+      font-weight: 500;
+    }
+
+    html[data-site-theme="pure"] #pure-shell .friend-avatar-marquee {
+      display: flex !important;
+      margin: 0 0 1.25rem;
+    }
+
+    .friends-projects {
+      margin: 1.25rem 0 1.5rem;
+      padding: 1rem 0 1.25rem;
+      border-top: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line-divider));
+      border-bottom: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line-divider));
+    }
+
+    .friends-projects-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .friends-projects-heading-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      flex: 0 0 auto;
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line-divider));
+      border-radius: 0.75rem;
+      background: color-mix(in srgb, var(--primary) 10%, var(--card-bg));
+      color: var(--primary);
+    }
+
+    .friends-projects-heading h2 {
+      margin: 0;
+      color: var(--text-color);
+      font-size: 1.05rem;
+      font-weight: 750;
+      line-height: 1.25;
+    }
+
+    .friends-projects-heading p {
+      margin: 0.2rem 0 0;
+      color: color-mix(in srgb, var(--text-color) 60%, transparent);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .friends-projects-grid {
+      margin: 0;
+    }
+
+    .friend-filter-tags-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 0.35rem 0.5rem;
+    }
+
+    .friend-filter-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      width: 100%;
+      min-height: 0;
+    }
+
+    .friend-filter-tag {
+      border: 1px dashed color-mix(in srgb, var(--primary) 18%, var(--line-divider));
+      border-radius: 0.35rem;
+      padding: 0.27rem 0.52rem;
+      cursor: pointer;
+      background: transparent;
+      color: color-mix(in srgb, var(--text-color) 66%, var(--primary));
+      font-size: 0.72rem;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: border-color 180ms ease, color 180ms ease;
+    }
+
+    .dark .friend-filter-tag {
+      border-color: color-mix(in srgb, var(--primary) 22%, var(--line-divider));
+      background: transparent;
+      color: color-mix(in srgb, var(--text-color) 78%, var(--primary));
+    }
+
+    .friend-filter-tag:hover,
+    .friend-filter-tag.is-active {
+      border-color: color-mix(in srgb, var(--primary) 52%, var(--line-divider));
+      background: transparent;
+      color: var(--primary);
+    }
+
+    .friend-filter-tag.is-active {
+      font-weight: 700;
+    }
+
+    .friend-filter-tag:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--primary) 68%, transparent);
+      outline-offset: 2px;
+    }
+
+    .friend-filter-tags-viewport {
+      --friend-filter-collapsed-height: 1.55rem;
+      display: grid;
+      grid-template-rows: minmax(var(--friend-filter-collapsed-height), 0fr);
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+      transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .friend-filter-tags-viewport.is-expanded {
+      grid-template-rows: minmax(var(--friend-filter-collapsed-height), 1fr);
+    }
+
+    .friend-filter-tags-toggle {
+      display: inline-flex;
+      grid-column: 2;
+      align-items: center;
+      gap: 0.25rem;
+      min-height: 1.55rem;
+      padding: 0.22rem 0.42rem;
+      border: 1px dashed color-mix(in srgb, var(--primary) 22%, var(--line-divider));
+      border-radius: 0.35rem;
+      background: transparent;
+      color: var(--primary);
+      font-size: 0.68rem;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      transition: border-color 180ms ease, color 180ms ease;
+    }
+
+    .friend-filter-tags-toggle svg {
+      width: 0.82rem;
+      height: 0.82rem;
+    }
+
+    .friend-filter-tags-toggle:hover {
+      border-color: color-mix(in srgb, var(--primary) 42%, var(--line-divider));
+      background: transparent;
+      color: var(--primary);
+    }
+
+    .friend-filter-tags-toggle:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--primary) 68%, transparent);
+      outline-offset: 2px;
+    }
+
+    .friend-filter-tags-toggle[data-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .friend-filter-tags-toggle.hidden {
+      display: none;
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    .friend-site-preview {
+      position: absolute;
+      bottom: calc(100% + 0.75rem);
+      left: 50%;
+      z-index: 90;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      margin: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, rgba(255, 255, 255, 0.88));
+      border-radius: 0.875rem;
+      background: var(--card-bg);
+      box-shadow: 0 0.875rem 2rem rgba(35, 65, 92, 0.22);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-50%) translateY(0.375rem) scale(0.96);
+      transform-origin: center bottom;
+      transition:
+        opacity 220ms ease,
+        transform 220ms ease,
+        visibility 220ms ease;
+      will-change: transform, opacity;
+    }
+
+    .friend-card:hover > .friend-site-preview,
+    .friend-card:focus-visible > .friend-site-preview {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .friend-site-preview[data-below] {
+      top: calc(100% + 0.75rem);
+      bottom: auto;
+      transform-origin: center top;
+    }
+
+    .friend-site-preview > img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    @media (hover: none), (max-width: 767px) {
+      .friend-site-preview {
+        display: none !important;
+      }
+    }
+
+    .dark .friend-site-preview {
+      border-color: color-mix(in srgb, var(--primary) 18%, rgba(255, 255, 255, 0.14));
+      background: var(--card-bg);
+      box-shadow: 0 1.15rem 3rem rgba(0, 0, 0, 0.42);
+    }
+
+    .friend-card .friend-click-count {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.62rem;
+      z-index: 24;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      min-width: 2.45rem;
+      height: 1.72rem;
+      padding: 0 0.5rem;
+      border: 1px dashed rgba(255, 246, 219, 0.42);
+      border-radius: 8px 11px 7px 10px;
+      background-color: transparent;
+      box-shadow:
+        0 0.3rem 0.5rem rgba(17, 17, 25, 0.12),
+        0 0.08rem 0.24rem rgba(17, 17, 25, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      color: color-mix(in srgb, var(--content-meta) 88%, var(--text-color));
+      font-size: 0.68rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+      pointer-events: none;
+      transform: none;
+      transition:
+        border-color 220ms ease,
+        color 220ms ease,
+        box-shadow 220ms ease,
+        transform 220ms ease;
+    }
+
+    :is(.friend-click-count, .friend-latency) svg {
+      width: 0.8rem;
+      height: 0.8rem;
+      flex: none;
+      color: var(--primary);
+    }
+
+    .friend-click-count-unit {
+      color: color-mix(in srgb, currentColor 72%, transparent);
+      font-size: 0.6rem;
+      font-weight: 700;
+    }
+
+    .friend-card:hover .friend-click-count,
+    .friend-card:focus-visible .friend-click-count {
+      border-color: rgba(255, 246, 219, 0.62);
+      box-shadow:
+        0 0.34rem 0.5rem rgba(17, 17, 25, 0.16),
+        0 0.1rem 0.26rem rgba(17, 17, 25, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      color: var(--primary);
+      transform: translateY(-0.04rem);
+    }
+
+    .dark .friend-card .friend-click-count {
+      border-color: rgba(255, 246, 219, 0.26);
+      background-color: transparent;
+      color: color-mix(in srgb, var(--content-meta) 92%, white);
+    }
+
+    .friend-card--recommended .friend-click-count {
+      color: #9a6a0b;
+    }
+
+    .friend-card--recommended .friend-click-count svg {
+      color: #d69712;
+    }
+
+    .dark .friend-card--recommended .friend-click-count {
+      color: #f4cd6b;
+    }
+
+    .dark .friend-card--recommended .friend-click-count svg {
+      color: #f1be4c;
+    }
+
+    .friend-card-content {
+      padding-right: 4.65rem;
+    }
+
+
+    .friend-card-footer,
+    .friend-card-footer__identity,
+    .friend-card-footer__metrics {
+      display: contents;
+    }
+
+    .friend-card--temporarily-unavailable {
+      cursor: not-allowed;
+      isolation: isolate;
+      border-color: var(--friend-card-border-color);
+      background:
+        radial-gradient(125% 150% at 0% 0%, rgba(255, 255, 255, 0.38), transparent 52%),
+        linear-gradient(135deg, rgba(247, 253, 255, 0.24), rgba(206, 229, 239, 0.16)),
+        var(--card-bg);
+      box-shadow:
+        0 0.35rem 1rem rgba(68, 101, 122, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.82),
+        inset 0 -1px 0 rgba(101, 139, 157, 0.12);
+    }
+
+    .friend-card--temporarily-unavailable .friend-card-avatar,
+    .friend-card--temporarily-unavailable .friend-card-title,
+    .friend-card--temporarily-unavailable .friend-card-description,
+    .friend-card--temporarily-unavailable .friend-card-tag {
+      filter: blur(0.06rem) saturate(0.74);
+      opacity: 0.84;
+      transition: filter 320ms ease, opacity 320ms ease;
+    }
+
+    .friend-card--temporarily-unavailable .friend-card-avatar {
+      transform: scale(1.025);
+    }
+
+    .friend-card--policy-violation .friend-card-description { display: none; }
+    .friend-card--policy-violation .friend-card-avatar,
+    .friend-card--policy-violation .friend-card-title,
+    .friend-card--policy-violation .friend-card-tag { filter: blur(0.06rem) saturate(0.74); opacity: 0.84; }
+    .friend-card-status-overlay[hidden],
+    .friend-card-status-badge[hidden],
+    .friend-card-policy-label[hidden],
+    .friend-card-remediation-overlay[hidden] { display: none; }
+    .friend-card-remediation-overlay:not([hidden]) { position: relative; z-index: 1; display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.35rem; }
+    .friend-card-remediation-title { max-width: 100%; overflow: hidden; padding: 0.2rem 0.6rem; border: 1px solid rgba(255,255,255,.56); border-radius: 999px; background: rgba(255,255,255,.54); color: #364858; font-size: .76rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+    .friend-card-policy-label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.45rem; padding: .45rem 1rem; border: 1px solid rgba(255,255,255,.66); border-radius: 999px; background: rgba(255,239,199,.72); color: #8a5a12; font-size: .9rem; font-weight: 850; white-space: nowrap; }
+    .friend-card-policy-label svg { width: 1.12rem; height: 1.12rem; }
+    .friend-card-remediation-countdown { max-width: 100%; padding: .18rem .56rem; border-radius: 999px; background: rgba(255,255,255,.5); color: #4a6375; font-size: .69rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.35; text-align: center; white-space: normal; }
+
+    .friend-card--policy-violation .friend-card-remediation-countdown { color: #77521e; }
+    .dark .friend-card--policy-violation .friend-card-remediation-countdown { color: #ebd39e; }
+
+    .friend-card-status-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.65rem;
+      border-radius: inherit;
+      pointer-events: none;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background:
+        radial-gradient(110% 120% at 8% -20%, rgba(255, 255, 255, 0.42), transparent 50%),
+        linear-gradient(112deg, rgba(255, 255, 255, 0.1), rgba(223, 238, 245, 0.18) 48%, rgba(248, 252, 254, 0.08)),
+        rgba(225, 238, 244, 0.04);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.76),
+        inset 0 -1px 0 rgba(112, 145, 163, 0.14);
+      -webkit-backdrop-filter: blur(0.28rem) saturate(1.04) brightness(1.03);
+      backdrop-filter: blur(0.28rem) saturate(1.04) brightness(1.03);
+    }
+
+    .friend-card-status-overlay::before {
+      position: absolute;
+      inset: -45% -18%;
+      z-index: 0;
+      content: "";
+      pointer-events: none;
+      background: linear-gradient(
+        116deg,
+        transparent 31%,
+        rgba(255, 255, 255, 0.52) 46%,
+        transparent 63%
+      );
+      transform: translateX(-22%);
+      opacity: 0.18;
+      will-change: transform, opacity;
+      animation: friend-liquid-shimmer 6.5s ease-in-out infinite;
+    }
+
+    .friend-card-status-overlay::after {
+      position: absolute;
+      inset: 0.12rem;
+      z-index: 0;
+      content: "";
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 0.63rem;
+      box-shadow: inset 0 0.15rem 0.8rem rgba(255, 255, 255, 0.12);
+    }
+
+    .friend-card-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.58rem;
+      min-height: 2.45rem;
+      padding: 0.45rem 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 999px;
+      color: #567184;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(235, 247, 251, 0.3));
+      box-shadow:
+        0 0.4rem 1.1rem rgba(70, 105, 123, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.88),
+        inset 0 -1px 0 rgba(98, 137, 154, 0.12);
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      position: relative;
+      z-index: 1;
+      -webkit-backdrop-filter: blur(0.42rem) saturate(1.12);
+      backdrop-filter: blur(0.42rem) saturate(1.12);
+    }
+
+    @keyframes friend-liquid-shimmer {
+      0%,
+      100% {
+        transform: translateX(-32%) skewX(-9deg);
+        opacity: 0.08;
+      }
+
+      50% {
+        transform: translateX(32%) skewX(-9deg);
+        opacity: 0.24;
+      }
+    }
+
+    .friend-card-status-badge svg {
+      width: 1.35rem;
+      height: 1.35rem;
+      opacity: 0.82;
+    }
+
+    .dark .friend-card--temporarily-unavailable {
+      border-color: var(--friend-card-border-color);
+      background:
+        radial-gradient(125% 150% at 0% 0%, rgba(181, 222, 234, 0.16), transparent 52%),
+        linear-gradient(135deg, rgba(40, 62, 74, 0.34), rgba(24, 43, 54, 0.26)),
+        var(--card-bg);
+      box-shadow:
+        0 0.35rem 1rem rgba(0, 0, 0, 0.24),
+        inset 0 1px 0 rgba(202, 229, 239, 0.14);
+    }
+
+    .dark .friend-card-status-overlay {
+      background:
+        radial-gradient(110% 120% at 8% -20%, rgba(177, 221, 233, 0.18), transparent 50%),
+        linear-gradient(112deg, rgba(42, 67, 79, 0.14), rgba(32, 57, 69, 0.26) 48%, rgba(33, 54, 65, 0.12)),
+        rgba(22, 42, 52, 0.06);
+      border-color: rgba(201, 229, 238, 0.26);
+      box-shadow:
+        inset 0 1px 0 rgba(201, 229, 238, 0.18),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    .dark .friend-card-remediation-title { border-color: rgba(205,225,234,.36); background: rgba(31,49,59,.72); color: #e1edf2; }
+    .dark .friend-card-policy-label { border-color: rgba(242,208,137,.34); background: rgba(74,53,24,.72); color: #f1d28e; }
+    .dark .friend-card-remediation-countdown { background: rgba(25,39,47,.62); color: #c1dbe5; }
+
+    .dark .friend-card-status-badge {
+      border-color: rgba(214, 239, 246, 0.38);
+      color: #c1dbe5;
+      background: linear-gradient(135deg, rgba(74, 107, 120, 0.56), rgba(38, 64, 77, 0.42));
+      box-shadow:
+        0 0.4rem 1.1rem rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(214, 239, 246, 0.18);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .friend-card--recommended:not(.friend-card--recommended-degraded) .friend-card-avatar {
+        animation: none;
+      }
+
+      .friend-card--temporarily-unavailable .friend-card-avatar,
+      .friend-card--temporarily-unavailable .friend-card-title,
+      .friend-card--temporarily-unavailable .friend-card-description,
+      .friend-card--temporarily-unavailable .friend-card-tag {
+        transition: none;
+      }
+      .friend-card--policy-violation .friend-card-avatar,
+      .friend-card--policy-violation .friend-card-title,
+      .friend-card--policy-violation .friend-card-tag { transition: none; }
+
+      .friend-card-status-overlay::before {
+        animation: none;
+      }
+
+    }
+
+    .friend-list-watermark {
+      container-type: inline-size;
+    }
+
+    .friend-list-watermark::after {
+      position: absolute;
+      top: 50%;
+      right: 5px;
+      width: min(28%, 99px, 100% - var(--tag-space, 230px));
+      height: calc(100% - 12px);
+      content: "";
+      pointer-events: none;
+      background: right center / contain no-repeat;
+      /* 水印在延迟和访问量旁淡出。 */
+      mask-image: linear-gradient(transparent, #0005 15%, black 31% 68%, #0006 84%, transparent);
+      opacity: 0.25;
+      transform: translateY(-50%);
+      transition: opacity 300ms ease, transform 400ms ease;
+    }
+
+    .friend-card--own .friend-list-watermark::after {
+      background-image: url("/friends/owner-rain-cloud.svg");
+      opacity: 0.3;
+    }
+
+    .friend-card--recommended .friend-list-watermark::after {
+      --tag-space: 244px;
+      background-image: url("/friends/recommendation-star.svg");
+      background-position: center;
+      background-size: min(100%, 78px) auto;
+    }
+
+    /* 让较长的简介在水印和扫光前仍然清晰。 */
+    #aemeath-shell .friend-list-card.friend-card--recommended .friend-card-description {
+      text-shadow: 0 0 2px var(--card-bg), 0 0 4px var(--card-bg), 0 0 5px var(--card-bg);
+    }
+
+    .friend-recommended-badge .friend-list-star {
+      width: 0.82rem;
+      height: 1.3em;
+      flex: none;
+      /* 对齐星形和楷体字的可见轮廓，保持徽标尺寸不变。 */
+      transform: translate(-0.5px, -0.5px);
+      filter: drop-shadow(0 0 2px #f5ab2240);
+    }
+
+    #aemeath-shell .friend-list-star + [data-recommendation-badge] {
+      transform: translateY(0.5px);
+    }
+
+    .friend-list-card:is(:hover, :focus-visible) .friend-list-watermark::after {
+      opacity: 0.42;
+      transform: translateY(calc(-50% - 2px));
+    }
+
+    /* 窄卡片只使用标签右侧的空位。 */
+    @container (width < 300px) {
+      .friend-list-watermark::after {
+        top: calc(50% + 7px);
+        width: min(34px, 100% - var(--tag-space, 230px));
+        height: 34px;
+      }
+    }
+
+    @container (width < 276px) {
+      .friend-card--recommended .friend-list-watermark::after {
+        content: none;
+      }
+    }
+
+    @container (width < 260px) {
+      .friend-list-watermark::after {
+        content: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .friend-list-watermark::after {
+        transition: none;
+      }
+
+      .friend-list-card:is(:hover, :focus-visible) .friend-list-watermark::after {
+        transform: translateY(-50%);
+      }
+    }
+
+    .friend-card--own .friend-card-tag {
+      color: #0c5f8b;
+      border: 1px dashed color-mix(in srgb, #2a9dcc 42%, #acd7ef);
+      background: transparent;
+    }
+
+    .friend-card--own .friend-card-title {
+      color: #178bc0;
+      text-shadow: 0 0 0.55rem rgba(42, 157, 204, 0.22);
+    }
+
+    .friend-card.friend-card--own:hover .friend-card-title,
+    .friend-card.friend-card--own:focus-visible .friend-card-title {
+      color: #0e6e9f;
+      text-shadow: 0 0 0.75rem rgba(42, 157, 204, 0.34);
+    }
+
+
+    .friend-recommended-badge {
+      position: absolute;
+      top: -0.62rem;
+      left: 0.62rem;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.24rem;
+      min-height: 1.58rem;
+      padding: 0.22rem 0.62rem 0.24rem 0.5rem;
+      border: 0;
+      border-radius: 10px 7px 12px 8px;
+      background: transparent;
+      box-shadow: none;
+      color: #9b650b;
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      white-space: nowrap;
+      pointer-events: none;
+      isolation: isolate;
+    }
+
+    .friend-recommended-badge::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      border: 1px dashed color-mix(in srgb, #e0a322 48%, rgba(255, 246, 219, 0.42));
+      border-radius: inherit;
+      background: color-mix(in srgb, #fff0b3 24%, transparent);
+      box-shadow:
+        0 0.3rem 0.5rem rgba(17, 17, 25, 0.12),
+        0 0.08rem 0.24rem rgba(17, 17, 25, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      -webkit-backdrop-filter: blur(2px) saturate(1.02);
+      backdrop-filter: blur(2px) saturate(1.02);
+      transform: rotate(-2deg);
+      transform-origin: 50% 100%;
+      transition: transform 220ms ease, box-shadow 220ms ease;
+    }
+
+    .friend-recommended-badge > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .friend-site-owner-badge {
+      color: #176e98;
+    }
+
+    .friend-site-owner-badge::before {
+      border-color: color-mix(in srgb, #42a9d8 48%, rgba(230, 248, 255, 0.42));
+      background: color-mix(in srgb, #b9eafa 24%, transparent);
+      box-shadow:
+        0 0.3rem 0.5rem rgba(17, 17, 25, 0.12),
+        0 0.08rem 0.24rem rgba(17, 17, 25, 0.08),
+        inset 0 1px rgba(255, 255, 255, 0.3);
+    }
+
+    .friend-owner-icon {
+      width: 0.82rem;
+      height: 0.82rem;
+      color: #2a9bca;
+      fill: currentColor;
+      filter: drop-shadow(0 0 0.12rem rgba(42, 155, 202, 0.24));
+    }
+
+    .friend-card:hover .friend-recommended-badge,
+    .friend-card:focus-visible .friend-recommended-badge {
+      transform: none;
+    }
+
+    .friend-card:hover .friend-recommended-badge::before,
+    .friend-card:focus-visible .friend-recommended-badge::before {
+      box-shadow:
+        0 0.34rem 0.5rem rgba(17, 17, 25, 0.16),
+        0 0.1rem 0.26rem rgba(17, 17, 25, 0.1),
+        inset 0 1px rgba(255, 255, 255, 0.36);
+      transform: translateY(-1px) rotate(-2deg);
+    }
+
+    .dark .friend-recommended-badge {
+      color: #ffe39a;
+    }
+
+    .dark .friend-recommended-badge::before {
+      border-color: color-mix(in srgb, #e9bd51 48%, rgba(255, 246, 219, 0.26));
+      background: color-mix(in srgb, #8b641b 24%, transparent);
+      box-shadow:
+        0 0.3rem 0.5rem rgba(0, 0, 0, 0.16),
+        0 0.08rem 0.24rem rgba(0, 0, 0, 0.1),
+        inset 0 1px 0 rgba(255, 236, 155, 0.2);
+    }
+
+    .dark .friend-site-owner-badge {
+      color: #d3f4ff;
+    }
+
+    .dark .friend-site-owner-badge::before {
+      border-color: color-mix(in srgb, #64c2e8 48%, rgba(213, 245, 255, 0.24));
+      background: color-mix(in srgb, #1d6f91 24%, transparent);
+      box-shadow:
+        0 0.3rem 0.5rem rgba(0, 0, 0, 0.16),
+        0 0.08rem 0.24rem rgba(0, 0, 0, 0.1),
+        inset 0 1px 0 rgba(213, 245, 255, 0.2);
+    }
+
+    .dark .friend-owner-icon {
+      color: #87d8f5;
+      filter: drop-shadow(0 0 0.14rem rgba(135, 216, 245, 0.28));
+    }
+
+    /* 背景光带与文字光带共用周期，并在周期末同时离开可视区域。 */
+    @keyframes friend-recommended-title-glow {
+      0%,
+      100% {
+        filter:
+          drop-shadow(0 0 0.08rem rgba(239, 175, 34, 0.24))
+          drop-shadow(0 0 0.18rem rgba(232, 153, 12, 0.12));
+      }
+
+      12% {
+        filter:
+          drop-shadow(0 0 0.14rem rgba(248, 190, 54, 0.46))
+          drop-shadow(0 0 0.3rem rgba(233, 158, 16, 0.22));
+      }
+
+      48% {
+        filter:
+          drop-shadow(0 0 0.22rem rgba(255, 217, 112, 0.92))
+          drop-shadow(0 0 0.52rem rgba(233, 151, 8, 0.58));
+      }
+
+      86% {
+        filter:
+          drop-shadow(0 0 0.13rem rgba(248, 190, 54, 0.4))
+          drop-shadow(0 0 0.28rem rgba(233, 158, 16, 0.18));
+      }
+    }
+
+    .friend-card:not(.friend-card--recommended):hover .friend-card-title,
+    .friend-card:not(.friend-card--recommended):focus-visible .friend-card-title {
+      color: var(--primary);
+    }
+
+    .friend-card--recommended .friend-card-title {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 1 auto;
+      width: fit-content;
+      min-width: 0;
+      max-width: calc(100% - 1.75rem);
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      color: #c9870d;
+      font-weight: 850;
+      letter-spacing: 0.008em;
+      animation: friend-recommended-title-glow var(--friend-recommended-cycle) cubic-bezier(0.42, 0, 0.22, 1) infinite;
+      text-shadow:
+        0 1px 0 rgba(255, 248, 205, 0.96),
+        0 0 0.28rem rgba(248, 192, 56, 0.62),
+        0 0 0.72rem rgba(232, 159, 20, 0.38);
+      will-change: filter;
+    }
+
+    .friend-card--recommended:hover .friend-card-title,
+    .friend-card--recommended:focus-visible .friend-card-title {
+      color: #b87406;
+      text-shadow:
+        0 1px 0 rgba(255, 250, 215, 1),
+        0 0 0.34rem rgba(250, 191, 44, 0.78),
+        0 0 0.88rem rgba(226, 144, 10, 0.52);
+    }
+
+
+
+
+    .dark .friend-card--recommended .friend-card-title {
+      color: #f6cf67;
+      text-shadow:
+        0 1px 0 rgba(92, 56, 5, 0.74),
+        0 0 0.32rem rgba(255, 211, 102, 0.64),
+        0 0 0.82rem rgba(230, 157, 20, 0.46);
+    }
+
+    .dark .friend-card--recommended:hover .friend-card-title,
+    .dark .friend-card--recommended:focus-visible .friend-card-title {
+      color: #ffe39a;
+      text-shadow:
+        0 1px 0 rgba(84, 49, 3, 0.72),
+        0 0 0.38rem rgba(255, 222, 126, 0.78),
+        0 0 1rem rgba(232, 159, 22, 0.58);
+    }
+
+
+
+
+    .dark .friend-card--own .friend-card-title {
+      color: #73c9ef;
+      text-shadow: 0 0 0.6rem rgba(82, 185, 230, 0.24);
+    }
+
+    .dark .friend-card.friend-card--own:hover .friend-card-title,
+    .dark .friend-card.friend-card--own:focus-visible .friend-card-title {
+      color: #a7e2fb;
+      text-shadow: 0 0 0.8rem rgba(82, 185, 230, 0.38);
+    }
+
+    .dark .friend-card--own .friend-card-tag {
+      color: #a7def6;
+      border-color: rgba(70, 175, 221, 0.42);
+      background: transparent;
+    }
+
+
+    .friend-card--recommended-no-title-glow .friend-card-title {
+      animation: none;
+      filter: none;
+      will-change: auto;
+    }
+
+    /* 降级推荐：保留黄色卡片与静态大星星，不启动扫光或标题发光。 */
+    .friend-card--recommended-degraded::before,
+    .friend-card--recommended-degraded::after {
+      animation: none;
+      opacity: 0;
+    }
+
+    .friend-card--recommended-degraded .friend-card-title {
+      animation: none;
+    }
+
+    /* 侧栏也会占用空间，标题和卡片按内容区的实际宽度换行。 */
+    #aemeath-shell .friends-heading-row {
+      display: flex;
+      flex-wrap: wrap;
+      row-gap: 0.8rem;
+    }
+
+    #aemeath-shell .friends-heading-copy {
+      flex: 1 0 min(17rem, 100%);
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friends-grid:not(.friends-projects-grid) {
+      grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: none;
+      margin-inline: auto;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card {
+      display: grid;
+      /* Leave room for badges while skipping offscreen cards. */
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 94px;
+      overflow-clip-margin: 48px;
+      grid-template-columns: 48px minmax(0, 1fr) auto;
+      grid-template-rows: 1fr auto;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      min-height: 88px;
+      padding: 12px 14px;
+    }
+
+    /* Paint containment would clip the screenshot to the badge margin. */
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card:is(:hover, :focus-visible) {
+      content-visibility: visible;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-avatar {
+      grid-column: 1;
+      grid-row: 1;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: transparent;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-content {
+      grid-column: 2 / -1;
+      grid-row: 1;
+      gap: 2px;
+      padding-right: 0;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-title {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-description {
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    /* 标签字色与 Pure 共用头像主色，保留各类卡片现有装饰。 */
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-card-tag {
+      color: hsl(var(--friend-avatar-hue, 0) var(--friend-avatar-saturation, 0%) 32%);
+    }
+
+    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-card-tag {
+      color: hsl(var(--friend-avatar-hue, 0) var(--friend-avatar-saturation, 0%) 83%);
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-tag {
+      padding: 2px 6px;
+      font-size: 10px;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-tags {
+      gap: 4px;
+      margin-top: 3px;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-footer {
+      position: relative;
+      z-index: 10;
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      min-width: 0;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card :is(.friend-card-footer__identity, .friend-card-footer__metrics) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-footer__metrics {
+      margin-left: auto;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-click-count {
+      position: static;
+      inset: auto;
+      min-width: 0;
+      height: auto;
+      min-height: 20px;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      font-size: 10px;
+      font-weight: 500;
+      transform: none;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge {
+      position: relative;
+      inset: auto;
+      min-height: 20px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, #fff0b3 62%, transparent);
+      font-size: 10px;
+      letter-spacing: 0;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge::before {
+      content: none;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge .friend-owner-icon {
+      display: none;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-site-owner-badge {
+      background: color-mix(in srgb, var(--primary) 18%, var(--card-bg));
+    }
+
+    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge {
+      background: #55451b;
+    }
+
+    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-site-owner-badge {
+      background: color-mix(in srgb, var(--primary) 18%, var(--card-bg));
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-rss-updated {
+      color: var(--content-meta);
+      font-size: 10px;
+      line-height: 20px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-click-count-unit {
+      font-size: 9.6px;
+      font-weight: 700;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card :is(.friend-click-count, .friend-latency) svg {
+      width: 12.8px;
+      height: 12.8px;
+    }
+
+    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-avatar-backdrop {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 192px;
+      max-width: 70%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.13;
+      -webkit-mask-image: linear-gradient(to right, black 20%, transparent 100%);
+      mask-image: linear-gradient(to right, black 20%, transparent 100%);
+      pointer-events: none;
+    }
+
+    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-avatar-backdrop {
+      opacity: 0.17;
+    }
+
+  </style>
+
   <div
     id="friends-page"
     class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
@@ -122,7 +1230,7 @@ const description =
 
         <div class="friends-heading-actions">
           <FriendRecommendationGuide friends={recommendedFriends} />
-          <a
+          {isCommentEnabled && (<a
             href="#post-comments"
             class="friends-apply-button"
             data-friends-application
@@ -130,7 +1238,7 @@ const description =
           >
             <Icon is:inline name="material-symbols:link-rounded" aria-hidden="true" />
             <span>申请友链</span>
-          </a>
+          </a>)}
           <FriendsMagicLink />
         </div>
       </div>
@@ -212,13 +1320,9 @@ const description =
         {
 		items.map((item) => {
 			const isOwnSite = normalizeFriendUrl(item.siteurl) === ownSiteUrl;
-			const latency = getFriendLatencyDisplay(friendsLatencySnapshot as FriendLatencySnapshot, item.siteurl);
 			const rssUpdate = rssUpdates.get(normalizeFriendUrl(item.siteurl));
-			const rssDate = rssUpdate ? rssDateLabel(rssUpdate.date) : null;
-			const rssLabel = rssUpdate
-				? `${rssUpdate.stale ? "RSS 缓存" : "RSS"} 最近文章时间：${rssDate}，${rssUpdate.title}`
-				: `${item.title}，RSS 暂无有效更新日期`;
 			const isRecommended = !isOwnSite && item.recommended === true;
+			const recommendationLabel = item.recommendationMonth ? `${item.recommendationMonth}月份推荐友链` : "推荐友链";
 			const isDegradedRecommended = isRecommended && item.recommendedTier === "degraded";
 			const visibilityStatus = item.visibilityStatus || (item.temporarilyUnavailable ? "temporarily_unavailable" : "normal");
 			const isTemporarilyUnavailable = visibilityStatus === "temporarily_unavailable";
@@ -237,6 +1341,7 @@ const description =
                 data-friend-unavailable-started-at={unavailableStartedAt || undefined}
                 data-friend-title={item.title}
                 data-friend-recommended={String(isRecommended)}
+                data-friend-recommendation-label={isRecommended ? recommendationLabel : undefined}
                 data-friend-own-site={String(isOwnSite)}
                 data-friend-original-tabindex=""
                 target="_blank"
@@ -249,7 +1354,7 @@ const description =
                     : isPolicyViolation
                     ? `${item.title}，违规友链，${formatRemediationCountdown(remediationStartedAt, visibilityStatus)}`
                     : isRecommended
-                    ? `${item.title}，推荐友链`
+                    ? `${item.title}，${recommendationLabel}`
                     : isOwnSite
                       ? `${item.title}，本站`
                       : item.title
@@ -271,7 +1376,7 @@ const description =
               {/* 背景容器继续负责屏幕外暂停观察；上层光带单独绘制。 */}
               <div class:list={[
                 "friend-card-surface absolute inset-0 rounded-xl overflow-hidden pointer-events-none",
-                isRecommended && !isDegradedRecommended && recommendedSweepEnabled && "friend-recommended-sweep",
+                (isRecommended || isOwnSite) && "friend-list-watermark",
               ]}>
                 <img
                   class="friend-card-avatar-backdrop"
@@ -282,13 +1387,9 @@ const description =
                   decoding="async"
                 />
                 <div class="absolute inset-0 bg-(--primary) opacity-0 group-hover:opacity-5 transition-opacity duration-300" />
-                {
-                  isRecommended && !isDegradedRecommended && recommendedStarsEnabled && (
-                    <recommended-star-flow class="friend-recommended-flow" aria-hidden="true">
-                      <canvas class="friend-recommended-canvas"></canvas>
-                    </recommended-star-flow>
-                  )
-                }
+                {isRecommended && !isDegradedRecommended && (
+                  <FriendRecommendationEffects sweep={recommendedSweepEnabled} stars={recommendedStarsEnabled} />
+                )}
               </div>
 
               {/* 头像 */}
@@ -315,12 +1416,7 @@ const description =
                   >
                     {item.title}
                   </div>
-                    <span class:list={["friend-latency", `friend-latency--${latency.state}`]} title={latency.label} aria-label={latency.label}>
-                      <span class="friend-latency-dot" aria-hidden="true"></span>
-                      {latency.value.endsWith("ms") ? (
-                        <><span>{latency.value.slice(0, -2)}</span><span class="friend-click-count-unit" aria-hidden="true">ms</span></>
-                      ) : <span>{latency.value}</span>}
-                    </span>
+                    <FriendLatency site={item.siteurl} />
                 </div>
 
                 <div
@@ -350,35 +1446,22 @@ const description =
                 <div class="friend-card-footer__identity">
                   {(isRecommended || isOwnSite) && (
                     <span class:list={["friend-recommended-badge", isOwnSite && "friend-site-owner-badge"]} aria-hidden="true">
-                      <svg class:list={[isOwnSite ? "friend-owner-icon" : "friend-recommended-icon"]} viewBox="0 0 24 24" role="presentation">
-                        {isOwnSite ? (
+                      {isOwnSite ? (
+                        <svg class="friend-owner-icon" viewBox="0 0 24 24" role="presentation">
                           <path d="m4.7 10.4 7.3-5.6 7.3 5.6v7.3c0 .83-.67 1.5-1.5 1.5H6.2c-.83 0-1.5-1.5-1.5-1.5v-7.3Zm3.1 1.1v6.2h2.8v-3.3h2.8v3.3h2.8v-6.2L12 8.6l-4.2 2.9Z" />
-                        ) : (
-                          <path d="M12 3.1c.7 0 1.32.42 1.6 1.06l1.41 3.32c.18.43.58.73 1.04.77l3.59.32c.7.06 1.29.54 1.49 1.22.2.67-.03 1.4-.59 1.82l-2.73 2.08c-.37.28-.53.76-.4 1.2l.84 3.49c.17.69-.09 1.41-.68 1.79-.58.39-1.35.39-1.94 0l-3.02-1.96a1.37 1.37 0 0 0-1.5 0l-3.02 1.96c-.59.39-1.36.39-1.94 0-.59-.38-.85-1.1-.68-1.79l.84-3.49c.13-.44-.03-.92-.4-1.2l-2.73-2.08c-.56-.42-.79-1.15-.59-1.82.2-.68.79-1.16 1.49-1.22l3.59-.32c.46-.04.86-.34 1.04-.77l1.41-3.32A1.73 1.73 0 0 1 12 3.1Z" />
-                        )}
-                      </svg>
-                      <span data-sweep-text={isRecommended && !isDegradedRecommended && recommendedSweepEnabled ? "推荐友链" : undefined}>{isOwnSite ? "本站主理人" : "推荐友链"}</span>
+                        </svg>
+                      ) : (
+                        <svg class="friend-list-star" viewBox="18 3 78 78" aria-hidden="true">
+                          <use href="/friends/recommendation-star.svg#star" />
+                        </svg>
+                      )}
+                      <span data-recommendation-badge data-sweep-text={isRecommended && !isDegradedRecommended && recommendedSweepEnabled ? recommendationLabel : undefined}>{isOwnSite ? "本站主理人" : recommendationLabel}</span>
                     </span>
                   )}
-                  {rssUpdate ? (
-                    <time class="friend-rss-updated" datetime={rssUpdate.date.toISOString()} title={rssLabel} aria-label={rssLabel}>
-                      最近更新于 {rssDate}
-                    </time>
-                  ) : (
-                    <span class="friend-rss-updated" title={rssLabel}>RSS 暂无</span>
-                  )}
+                  <FriendRssUpdated update={rssUpdate} title={item.title} />
                 </div>
                 <div class="friend-card-footer__metrics">
-                <span
-                  class="friend-click-count"
-                  data-friend-clicks-for={isOwnSite ? undefined : item.siteurl}
-                  title={isOwnSite ? "本站总访问次数" : "从本站点击次数"}
-                  aria-label={isOwnSite ? "本站总访问次数" : `${item.title}，从本站点击次数`}
-                >
-                  <Icon is:inline name="material-symbols:ads-click-rounded" aria-hidden="true" />
-                  <span data-friend-clicks-value={isOwnSite ? undefined : true} data-friend-site-pageviews={isOwnSite ? true : undefined} aria-live="polite">…</span>
-                  <span class="friend-click-count-unit" aria-hidden="true">次</span>
-                </span>
+                {analyticsConfig.umamiAnalytics?.shareId && <FriendClickCount site={item.siteurl} title={item.title} isOwnSite={isOwnSite} />}
 
                 </div>
               </div>
@@ -540,1456 +1623,4 @@ const description =
       <Comment post={friendsPost} customPath="/friends/" />
     </div>
   )}
-
-
-
-  <style is:global>
-    .friends-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 0.75rem;
-    }
-
-    .friend-latency {
-      display: inline-flex;
-      flex: none;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 0.2rem;
-      min-height: 20px;
-      color: var(--friend-latency-color, var(--content-meta));
-      font-size: 10px;
-      font-weight: 500;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .friend-latency-dot {
-      width: 6px;
-      height: 6px;
-      flex: none;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    .friend-latency--fast { --friend-latency-color: #32c574; }
-    .friend-latency--normal { --friend-latency-color: #4b9df5; }
-    .friend-latency--slow { --friend-latency-color: #e8ad25; }
-    .friend-latency--down { --friend-latency-color: #f1637b; }
-    html.dark .friend-latency--fast { --friend-latency-color: #72e3a8; }
-    html.dark .friend-latency--normal { --friend-latency-color: #83bdff; }
-    html.dark .friend-latency--slow { --friend-latency-color: #ffd164; }
-    html.dark .friend-latency--down { --friend-latency-color: #ff91a4; }
-
-    .friends-count {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.2rem;
-      min-height: 1.5rem;
-      padding: 0.1rem 0.42rem;
-      border: 1px dashed color-mix(in srgb, var(--primary) 24%, var(--line-divider));
-      border-radius: 0.42rem;
-      background: transparent;
-      color: color-mix(in srgb, var(--text-color) 66%, var(--primary));
-      font-size: 0.7rem;
-      font-weight: 650;
-      line-height: 1;
-      white-space: nowrap;
-    }
-
-    .friends-count strong {
-      color: var(--primary);
-      font-size: 0.78rem;
-      font-variant-numeric: tabular-nums;
-      font-weight: 800;
-    }
-
-    :global(.dark) .friends-count {
-      border-color: color-mix(in srgb, var(--primary) 32%, var(--line-divider));
-      background: transparent;
-      color: color-mix(in srgb, var(--text-color) 76%, var(--primary));
-    }
-
-    html[data-site-theme="pure"] #pure-shell [data-pure-page="friends"] .pure-page-title {
-      display: none;
-    }
-
-    html[data-site-theme="pure"] #pure-shell .friends-heading-copy > div:first-child {
-      display: flex;
-      gap: 0.75rem;
-      margin-bottom: 0.75rem;
-    }
-
-    html[data-site-theme="pure"] #pure-shell .friends-heading-copy > div:first-child > div:first-child {
-      display: none;
-    }
-
-    html[data-site-theme="pure"] #pure-shell .friends-title {
-      margin: 0;
-      color: var(--pure-ink);
-      font-size: 1.875rem;
-      line-height: 1.3;
-      font-weight: 500;
-    }
-
-    html[data-site-theme="pure"] #pure-shell .friends-count {
-      padding: 0.25rem 0.5rem;
-      border: 0;
-      border-radius: 0.375rem;
-      color: var(--pure-secondary);
-      background: transparent;
-      font-size: 0.75rem;
-    }
-
-    html[data-site-theme="pure"] #pure-shell .friends-count strong {
-      color: var(--pure-accent);
-      font-size: inherit;
-      font-weight: 500;
-    }
-
-    html[data-site-theme="pure"] #pure-shell .friend-avatar-marquee {
-      display: flex !important;
-      margin: 0 0 1.25rem;
-    }
-
-    .friends-projects {
-      margin: 1.25rem 0 1.5rem;
-      padding: 1rem 0 1.25rem;
-      border-top: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line-divider));
-      border-bottom: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line-divider));
-    }
-
-    .friends-projects-heading {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      margin-bottom: 0.85rem;
-    }
-
-    .friends-projects-heading-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 2.25rem;
-      height: 2.25rem;
-      flex: 0 0 auto;
-      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line-divider));
-      border-radius: 0.75rem;
-      background: color-mix(in srgb, var(--primary) 10%, var(--card-bg));
-      color: var(--primary);
-    }
-
-    .friends-projects-heading h2 {
-      margin: 0;
-      color: var(--text-color);
-      font-size: 1.05rem;
-      font-weight: 750;
-      line-height: 1.25;
-    }
-
-    .friends-projects-heading p {
-      margin: 0.2rem 0 0;
-      color: color-mix(in srgb, var(--text-color) 60%, transparent);
-      font-size: 0.78rem;
-      line-height: 1.45;
-    }
-
-    .friends-projects-grid {
-      margin: 0;
-    }
-
-    .friend-filter-tags-shell {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: start;
-      gap: 0.35rem 0.5rem;
-    }
-
-    .friend-filter-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
-      width: 100%;
-      min-height: 0;
-    }
-
-    .friend-filter-tag {
-      border: 1px dashed color-mix(in srgb, var(--primary) 18%, var(--line-divider));
-      border-radius: 0.35rem;
-      padding: 0.27rem 0.52rem;
-      cursor: pointer;
-      background: transparent;
-      color: color-mix(in srgb, var(--text-color) 66%, var(--primary));
-      font-size: 0.72rem;
-      font-weight: 500;
-      line-height: 1.2;
-      white-space: nowrap;
-      transition: border-color 180ms ease, color 180ms ease;
-    }
-
-    :global(.dark) .friend-filter-tag {
-      border-color: color-mix(in srgb, var(--primary) 22%, var(--line-divider));
-      background: transparent;
-      color: color-mix(in srgb, var(--text-color) 78%, var(--primary));
-    }
-
-    .friend-filter-tag:hover,
-    .friend-filter-tag.is-active {
-      border-color: color-mix(in srgb, var(--primary) 52%, var(--line-divider));
-      background: transparent;
-      color: var(--primary);
-    }
-
-    .friend-filter-tag.is-active {
-      font-weight: 700;
-    }
-
-    .friend-filter-tag:focus-visible {
-      outline: 2px solid color-mix(in srgb, var(--primary) 68%, transparent);
-      outline-offset: 2px;
-    }
-
-    .friend-filter-tags-viewport {
-      --friend-filter-collapsed-height: 1.55rem;
-      display: grid;
-      grid-template-rows: minmax(var(--friend-filter-collapsed-height), 0fr);
-      min-width: 0;
-      width: 100%;
-      overflow: hidden;
-      transition: grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .friend-filter-tags-viewport.is-expanded {
-      grid-template-rows: minmax(var(--friend-filter-collapsed-height), 1fr);
-    }
-
-    .friend-filter-tags-toggle {
-      display: inline-flex;
-      grid-column: 2;
-      align-items: center;
-      gap: 0.25rem;
-      min-height: 1.55rem;
-      padding: 0.22rem 0.42rem;
-      border: 1px dashed color-mix(in srgb, var(--primary) 22%, var(--line-divider));
-      border-radius: 0.35rem;
-      background: transparent;
-      color: var(--primary);
-      font-size: 0.68rem;
-      font-weight: 600;
-      line-height: 1;
-      white-space: nowrap;
-      transition: border-color 180ms ease, color 180ms ease;
-    }
-
-    .friend-filter-tags-toggle :global(svg) {
-      width: 0.82rem;
-      height: 0.82rem;
-    }
-
-    .friend-filter-tags-toggle:hover {
-      border-color: color-mix(in srgb, var(--primary) 42%, var(--line-divider));
-      background: transparent;
-      color: var(--primary);
-    }
-
-    .friend-filter-tags-toggle:focus-visible {
-      outline: 2px solid color-mix(in srgb, var(--primary) 68%, transparent);
-      outline-offset: 2px;
-    }
-
-    .friend-filter-tags-toggle[data-expanded="true"] svg {
-      transform: rotate(180deg);
-    }
-
-    .friend-filter-tags-toggle.hidden {
-      display: none;
-    }
-
-    .friend-card-avatar {
-      isolation: isolate;
-      border-color: color-mix(in srgb, var(--primary) 18%, var(--line-divider));
-      box-shadow:
-        0 0.18rem 0.55rem color-mix(in srgb, var(--primary) 9%, transparent),
-        0 0 0.72rem color-mix(in srgb, var(--primary) 17%, transparent);
-      transition:
-        transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-        border-color 240ms ease,
-        box-shadow 300ms ease;
-    }
-
-    .friend-card:hover .friend-card-avatar,
-    .friend-card:focus-visible .friend-card-avatar {
-      border-color: color-mix(in srgb, var(--primary) 34%, var(--line-divider));
-      box-shadow:
-        0 0.28rem 0.7rem color-mix(in srgb, var(--primary) 13%, transparent),
-        0 0 0.95rem color-mix(in srgb, var(--primary) 24%, transparent);
-    }
-
-    .friend-card-description {
-      color: #607487;
-      letter-spacing: 0.005em;
-    }
-
-    .friend-card--own .friend-card-avatar {
-      border-color: color-mix(in srgb, #39bde8 35%, var(--line-divider));
-      box-shadow:
-        0 0.18rem 0.55rem rgba(42, 157, 204, 0.13),
-        0 0 0.78rem rgba(42, 190, 232, 0.24);
-    }
-
-    .friend-card--own .friend-card-description {
-      color: #3f7185;
-    }
-
-    .friend-card--recommended .friend-card-avatar {
-      border-color: color-mix(in srgb, #efbd46 48%, #fff1b8);
-      box-shadow:
-        0 0.18rem 0.55rem rgba(211, 154, 25, 0.13),
-        0 0 0.82rem rgba(244, 190, 54, 0.34);
-    }
-
-    /* 常态保持静止，悬停放大仍保留。 */
-    .friend-card--recommended:not(.friend-card--recommended-degraded) .friend-card-avatar {
-      transform-origin: center;
-    }
-
-    .friend-card--recommended:not(.friend-card--recommended-degraded):is(:hover, :focus-visible, :active) .friend-card-avatar {
-      animation-play-state: paused;
-      transform: scale(1);
-      scale: 1.05;
-    }
-
-    .friend-card--recommended .friend-card-description {
-      color: #7d6b43;
-    }
-
-    :global(.dark) .friend-card-avatar {
-      border-color: color-mix(in srgb, var(--primary) 24%, var(--line-divider));
-      box-shadow:
-        0 0.18rem 0.62rem color-mix(in srgb, var(--primary) 12%, transparent),
-        0 0 0.82rem color-mix(in srgb, var(--primary) 22%, transparent);
-    }
-
-    :global(.dark) .friend-card-description {
-      color: #b6c7d5;
-    }
-
-    :global(.dark) .friend-card--own .friend-card-avatar {
-      border-color: rgba(78, 196, 235, 0.48);
-      box-shadow:
-        0 0.18rem 0.62rem rgba(26, 123, 164, 0.2),
-        0 0 0.88rem rgba(63, 193, 231, 0.35);
-    }
-
-    :global(.dark) .friend-card--own .friend-card-description {
-      color: #a7d6e8;
-    }
-
-    :global(.dark) .friend-card--recommended .friend-card-avatar {
-      border-color: rgba(238, 191, 72, 0.58);
-      box-shadow:
-        0 0.18rem 0.62rem rgba(99, 70, 11, 0.24),
-        0 0 0.92rem rgba(232, 172, 34, 0.4);
-    }
-
-    :global(.dark) .friend-card--recommended .friend-card-description {
-      color: #e5cb8d;
-    }
-
-    .friend-site-preview {
-      position: absolute;
-      bottom: calc(100% + 0.75rem);
-      left: 50%;
-      z-index: 90;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      margin: 0;
-      pointer-events: none;
-      overflow: hidden;
-      border: 1px solid color-mix(in srgb, var(--primary) 22%, rgba(255, 255, 255, 0.88));
-      border-radius: 0.875rem;
-      background: var(--card-bg);
-      box-shadow: 0 0.875rem 2rem rgba(35, 65, 92, 0.22);
-      opacity: 0;
-      visibility: hidden;
-      transform: translateX(-50%) translateY(0.375rem) scale(0.96);
-      transform-origin: center bottom;
-      transition:
-        opacity 220ms ease,
-        transform 220ms ease,
-        visibility 220ms ease;
-      will-change: transform, opacity;
-    }
-
-    .friend-card:hover > .friend-site-preview,
-    .friend-card:focus-visible > .friend-site-preview {
-      opacity: 1;
-      visibility: visible;
-      transform: translateX(-50%) translateY(0) scale(1);
-    }
-
-    .friend-site-preview > img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
-    }
-
-    @media (hover: none), (max-width: 767px) {
-      .friend-site-preview {
-        display: none !important;
-      }
-    }
-
-    :global(.dark) .friend-site-preview {
-      border-color: color-mix(in srgb, var(--primary) 18%, rgba(255, 255, 255, 0.14));
-      background: var(--card-bg);
-      box-shadow: 0 1.15rem 3rem rgba(0, 0, 0, 0.42);
-    }
-
-    .friend-click-count {
-      position: absolute;
-      top: 0.55rem;
-      right: 0.62rem;
-      z-index: 24;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.2rem;
-      min-width: 2.45rem;
-      height: 1.72rem;
-      padding: 0 0.5rem;
-      border: 1px dashed rgba(255, 246, 219, 0.42);
-      border-radius: 8px 11px 7px 10px;
-      background-color: transparent;
-      box-shadow:
-        0 0.3rem 0.5rem rgba(17, 17, 25, 0.12),
-        0 0.08rem 0.24rem rgba(17, 17, 25, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      color: color-mix(in srgb, var(--content-meta) 88%, var(--text-color));
-      font-size: 0.68rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      line-height: 1;
-      white-space: nowrap;
-      pointer-events: none;
-      transform: none;
-      transition:
-        border-color 220ms ease,
-        color 220ms ease,
-        box-shadow 220ms ease,
-        transform 220ms ease;
-    }
-
-    :is(.friend-click-count, .friend-latency) svg {
-      width: 0.8rem;
-      height: 0.8rem;
-      flex: none;
-      color: var(--primary);
-    }
-
-    .friend-click-count-unit {
-      color: color-mix(in srgb, currentColor 72%, transparent);
-      font-size: 0.6rem;
-      font-weight: 700;
-    }
-
-    .friend-card:hover .friend-click-count,
-    .friend-card:focus-visible .friend-click-count {
-      border-color: rgba(255, 246, 219, 0.62);
-      box-shadow:
-        0 0.34rem 0.5rem rgba(17, 17, 25, 0.16),
-        0 0.1rem 0.26rem rgba(17, 17, 25, 0.1),
-        inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      color: var(--primary);
-      transform: translateY(-0.04rem);
-    }
-
-    :global(.dark) .friend-click-count {
-      border-color: rgba(255, 246, 219, 0.26);
-      background-color: transparent;
-      color: color-mix(in srgb, var(--content-meta) 92%, white);
-    }
-
-    .friend-card--recommended .friend-click-count {
-      color: #9a6a0b;
-    }
-
-    .friend-card--recommended .friend-click-count svg {
-      color: #d69712;
-    }
-
-    :global(.dark) .friend-card--recommended .friend-click-count {
-      color: #f4cd6b;
-    }
-
-    :global(.dark) .friend-card--recommended .friend-click-count svg {
-      color: #f1be4c;
-    }
-
-    .friend-card-content {
-      padding-right: 4.65rem;
-    }
-
-    .friend-card {
-      --friend-card-border-color: rgba(255, 246, 219, 0.28);
-      --friend-card-hover-border-color: color-mix(in srgb, var(--primary) 42%, var(--line-divider));
-      isolation: isolate;
-      border: 1px solid var(--friend-card-border-color);
-      border-radius: 10px 7px 12px 8px;
-      background-color: color-mix(in srgb, var(--card-bg) 26%, transparent);
-      box-shadow:
-        0 0.48rem 1.05rem rgba(68, 128, 164, 0.09),
-        0 0.12rem 0.32rem rgba(67, 108, 139, 0.06),
-        inset 0 1px 0 rgba(255, 255, 255, 0.68);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      transition:
-        transform 220ms ease,
-        border-color 220ms ease,
-        background-color 220ms ease,
-        box-shadow 220ms ease;
-    }
-
-    .friend-card-footer,
-    .friend-card-footer__identity,
-    .friend-card-footer__metrics {
-      display: contents;
-    }
-
-    .friend-card--temporarily-unavailable {
-      cursor: not-allowed;
-      isolation: isolate;
-      border-color: var(--friend-card-border-color);
-      background:
-        radial-gradient(125% 150% at 0% 0%, rgba(255, 255, 255, 0.38), transparent 52%),
-        linear-gradient(135deg, rgba(247, 253, 255, 0.24), rgba(206, 229, 239, 0.16)),
-        var(--card-bg);
-      box-shadow:
-        0 0.35rem 1rem rgba(68, 101, 122, 0.12),
-        inset 0 1px 0 rgba(255, 255, 255, 0.82),
-        inset 0 -1px 0 rgba(101, 139, 157, 0.12);
-    }
-
-    .friend-card--temporarily-unavailable .friend-card-avatar,
-    .friend-card--temporarily-unavailable .friend-card-title,
-    .friend-card--temporarily-unavailable .friend-card-description,
-    .friend-card--temporarily-unavailable .friend-card-tag {
-      filter: blur(0.06rem) saturate(0.74);
-      opacity: 0.84;
-      transition: filter 320ms ease, opacity 320ms ease;
-    }
-
-    .friend-card--temporarily-unavailable .friend-card-avatar {
-      transform: scale(1.025);
-    }
-
-    .friend-card--policy-violation .friend-card-description { display: none; }
-    .friend-card--policy-violation .friend-card-avatar,
-    .friend-card--policy-violation .friend-card-title,
-    .friend-card--policy-violation .friend-card-tag { filter: blur(0.06rem) saturate(0.74); opacity: 0.84; }
-    .friend-card-status-overlay[hidden],
-    .friend-card-status-badge[hidden],
-    .friend-card-policy-label[hidden],
-    .friend-card-remediation-overlay[hidden] { display: none; }
-    .friend-card-remediation-overlay:not([hidden]) { position: relative; z-index: 1; display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.35rem; }
-    .friend-card-remediation-title { max-width: 100%; overflow: hidden; padding: 0.2rem 0.6rem; border: 1px solid rgba(255,255,255,.56); border-radius: 999px; background: rgba(255,255,255,.54); color: #364858; font-size: .76rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-    .friend-card-policy-label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.45rem; padding: .45rem 1rem; border: 1px solid rgba(255,255,255,.66); border-radius: 999px; background: rgba(255,239,199,.72); color: #8a5a12; font-size: .9rem; font-weight: 850; white-space: nowrap; }
-    .friend-card-policy-label :global(svg) { width: 1.12rem; height: 1.12rem; }
-    .friend-card-remediation-countdown { max-width: 100%; padding: .18rem .56rem; border-radius: 999px; background: rgba(255,255,255,.5); color: #4a6375; font-size: .69rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.35; text-align: center; white-space: normal; }
-
-    .friend-card--policy-violation .friend-card-remediation-countdown { color: #77521e; }
-    :global(.dark) .friend-card--policy-violation .friend-card-remediation-countdown { color: #ebd39e; }
-
-    .friend-card-status-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.65rem;
-      border-radius: inherit;
-      pointer-events: none;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background:
-        radial-gradient(110% 120% at 8% -20%, rgba(255, 255, 255, 0.42), transparent 50%),
-        linear-gradient(112deg, rgba(255, 255, 255, 0.1), rgba(223, 238, 245, 0.18) 48%, rgba(248, 252, 254, 0.08)),
-        rgba(225, 238, 244, 0.04);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.76),
-        inset 0 -1px 0 rgba(112, 145, 163, 0.14);
-      -webkit-backdrop-filter: blur(0.28rem) saturate(1.04) brightness(1.03);
-      backdrop-filter: blur(0.28rem) saturate(1.04) brightness(1.03);
-    }
-
-    .friend-card-status-overlay::before {
-      position: absolute;
-      inset: -45% -18%;
-      z-index: 0;
-      content: "";
-      pointer-events: none;
-      background: linear-gradient(
-        116deg,
-        transparent 31%,
-        rgba(255, 255, 255, 0.52) 46%,
-        transparent 63%
-      );
-      transform: translateX(-22%);
-      opacity: 0.18;
-      will-change: transform, opacity;
-      animation: friend-liquid-shimmer 6.5s ease-in-out infinite;
-    }
-
-    .friend-card-status-overlay::after {
-      position: absolute;
-      inset: 0.12rem;
-      z-index: 0;
-      content: "";
-      pointer-events: none;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 0.63rem;
-      box-shadow: inset 0 0.15rem 0.8rem rgba(255, 255, 255, 0.12);
-    }
-
-    .friend-card-status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.58rem;
-      min-height: 2.45rem;
-      padding: 0.45rem 1rem;
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      border-radius: 999px;
-      color: #567184;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(235, 247, 251, 0.3));
-      box-shadow:
-        0 0.4rem 1.1rem rgba(70, 105, 123, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.88),
-        inset 0 -1px 0 rgba(98, 137, 154, 0.12);
-      font-size: 0.9rem;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      position: relative;
-      z-index: 1;
-      -webkit-backdrop-filter: blur(0.42rem) saturate(1.12);
-      backdrop-filter: blur(0.42rem) saturate(1.12);
-    }
-
-    @keyframes friend-liquid-shimmer {
-      0%,
-      100% {
-        transform: translateX(-32%) skewX(-9deg);
-        opacity: 0.08;
-      }
-
-      50% {
-        transform: translateX(32%) skewX(-9deg);
-        opacity: 0.24;
-      }
-    }
-
-    .friend-card-status-badge :global(svg) {
-      width: 1.35rem;
-      height: 1.35rem;
-      opacity: 0.82;
-    }
-
-    :global(.dark) .friend-card--temporarily-unavailable {
-      border-color: var(--friend-card-border-color);
-      background:
-        radial-gradient(125% 150% at 0% 0%, rgba(181, 222, 234, 0.16), transparent 52%),
-        linear-gradient(135deg, rgba(40, 62, 74, 0.34), rgba(24, 43, 54, 0.26)),
-        var(--card-bg);
-      box-shadow:
-        0 0.35rem 1rem rgba(0, 0, 0, 0.24),
-        inset 0 1px 0 rgba(202, 229, 239, 0.14);
-    }
-
-    :global(.dark) .friend-card-status-overlay {
-      background:
-        radial-gradient(110% 120% at 8% -20%, rgba(177, 221, 233, 0.18), transparent 50%),
-        linear-gradient(112deg, rgba(42, 67, 79, 0.14), rgba(32, 57, 69, 0.26) 48%, rgba(33, 54, 65, 0.12)),
-        rgba(22, 42, 52, 0.06);
-      border-color: rgba(201, 229, 238, 0.26);
-      box-shadow:
-        inset 0 1px 0 rgba(201, 229, 238, 0.18),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.18);
-    }
-
-    :global(.dark) .friend-card-remediation-title { border-color: rgba(205,225,234,.36); background: rgba(31,49,59,.72); color: #e1edf2; }
-    :global(.dark) .friend-card-policy-label { border-color: rgba(242,208,137,.34); background: rgba(74,53,24,.72); color: #f1d28e; }
-    :global(.dark) .friend-card-remediation-countdown { background: rgba(25,39,47,.62); color: #c1dbe5; }
-
-    :global(.dark) .friend-card-status-badge {
-      border-color: rgba(214, 239, 246, 0.38);
-      color: #c1dbe5;
-      background: linear-gradient(135deg, rgba(74, 107, 120, 0.56), rgba(38, 64, 77, 0.42));
-      box-shadow:
-        0 0.4rem 1.1rem rgba(0, 0, 0, 0.3),
-        inset 0 1px 0 rgba(214, 239, 246, 0.18);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .friend-card--recommended:not(.friend-card--recommended-degraded) .friend-card-avatar {
-        animation: none;
-      }
-
-      .friend-card--temporarily-unavailable .friend-card-avatar,
-      .friend-card--temporarily-unavailable .friend-card-title,
-      .friend-card--temporarily-unavailable .friend-card-description,
-      .friend-card--temporarily-unavailable .friend-card-tag {
-        transition: none;
-      }
-      .friend-card--policy-violation .friend-card-avatar,
-      .friend-card--policy-violation .friend-card-title,
-      .friend-card--policy-violation .friend-card-tag { transition: none; }
-
-      .friend-card-status-overlay::before {
-        animation: none;
-      }
-
-    }
-
-    .friend-card:hover,
-    .friend-card:focus-visible {
-      z-index: 100;
-      transform: translateY(-0.125rem);
-      border-style: dashed;
-      border-color: var(--friend-card-hover-border-color);
-      background-color: color-mix(in srgb, var(--card-bg) 52%, transparent);
-      box-shadow:
-        0 0.7rem 1.45rem rgba(65, 143, 188, 0.15),
-        0 0.18rem 0.44rem rgba(73, 113, 151, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.86);
-    }
-
-    .friend-card-tag {
-      border: 1px dashed color-mix(in srgb, var(--primary) 18%, var(--line-divider));
-      background: color-mix(in srgb, var(--card-bg) 32%, transparent);
-      color: color-mix(in srgb, var(--text-color) 66%, var(--primary));
-    }
-
-    :global(.dark) .friend-card {
-      --friend-card-border-color: color-mix(in srgb, var(--primary) 42%, var(--line-divider));
-      --friend-card-hover-border-color: color-mix(in srgb, var(--primary) 48%, var(--line-divider));
-      border-color: var(--friend-card-border-color);
-      background-color: color-mix(in srgb, var(--card-bg) 48%, transparent);
-      box-shadow:
-        0 0.55rem 1.2rem rgba(0, 0, 0, 0.2),
-        0 0.12rem 0.35rem rgba(0, 0, 0, 0.15),
-        inset 0 1px 0 rgba(255, 255, 255, 0.1);
-    }
-
-    :global(.dark) .friend-card:hover,
-    :global(.dark) .friend-card:focus-visible {
-      border-color: var(--friend-card-hover-border-color);
-      background-color: color-mix(in srgb, var(--card-bg) 72%, transparent);
-      box-shadow:
-        0 0.78rem 1.6rem rgba(0, 0, 0, 0.28),
-        0 0.16rem 0.45rem rgba(0, 0, 0, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    }
-
-    :global(.dark) .friend-card-tag {
-      border-color: color-mix(in srgb, var(--primary) 22%, var(--line-divider));
-      background: color-mix(in srgb, var(--card-bg) 46%, transparent);
-      color: color-mix(in srgb, var(--text-color) 78%, var(--primary));
-    }
-
-    .friend-card--own {
-      isolation: isolate;
-      border-color: var(--friend-card-border-color);
-      background-color: color-mix(in srgb, var(--primary) 12%, transparent);
-      box-shadow:
-        0 0.42rem 1.18rem color-mix(in srgb, var(--primary) 22%, transparent),
-        0 0 1.05rem color-mix(in srgb, var(--primary) 12%, transparent);
-    }
-
-    .friend-card--own:hover {
-      border-color: var(--friend-card-hover-border-color);
-      background-color: color-mix(in srgb, var(--primary) 18%, transparent);
-      box-shadow:
-        0 0.58rem 1.42rem color-mix(in srgb, var(--primary) 29%, transparent),
-        0 0 1.35rem color-mix(in srgb, var(--primary) 17%, transparent);
-    }
-
-    .friend-card--own .friend-card-surface::after {
-      position: absolute;
-      top: 50%;
-      right: -0.35rem;
-      z-index: 0;
-      width: 7.6rem;
-      height: 7rem;
-      content: "";
-      pointer-events: none;
-      background: linear-gradient(
-        138deg,
-        color-mix(in srgb, var(--primary) 82%, #76d9e8),
-        #72bff2 70%,
-        #8fabea
-      );
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 58 62 23c4-3 8-3 12 0l38 35' stroke-width='5'/%3E%3Cpath d='M31 54v43c0 6 4 10 10 10h51c6 0 10-4 10-10V54M78 31V19h17v27' stroke-width='4.5'/%3E%3Cpath d='M57 107V78c0-5 4-9 9-9h3c5 0 9 4 9 9v29M42 65h11v12H42zM86 65h8v12h-8z' stroke-width='4'/%3E%3Cpath d='M58 51c0-5 7-7 10-2 3-5 10-3 10 2 0 6-10 12-10 12S58 57 58 51Z' stroke-width='3'/%3E%3Cpath d='m112 20 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 58 62 23c4-3 8-3 12 0l38 35' stroke-width='5'/%3E%3Cpath d='M31 54v43c0 6 4 10 10 10h51c6 0 10-4 10-10V54M78 31V19h17v27' stroke-width='4.5'/%3E%3Cpath d='M57 107V78c0-5 4-9 9-9h3c5 0 9 4 9 9v29M42 65h11v12H42zM86 65h8v12h-8z' stroke-width='4'/%3E%3Cpath d='M58 51c0-5 7-7 10-2 3-5 10-3 10 2 0 6-10 12-10 12S58 57 58 51Z' stroke-width='3'/%3E%3Cpath d='m112 20 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
-      -webkit-mask-position: center;
-      mask-position: center;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      -webkit-mask-size: contain;
-      mask-size: contain;
-      opacity: 0.22;
-      transform: translateY(-50%) rotate(-2deg);
-      transition:
-        opacity 300ms ease,
-        transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    .friend-card--own:hover .friend-card-surface::after {
-      opacity: 0.34;
-      transform: translate(-0.2rem, -50%) rotate(-4deg) scale(1.04);
-    }
-
-    .friend-card--own .friend-card-tag {
-      color: #0c5f8b;
-      border: 1px dashed color-mix(in srgb, #2a9dcc 42%, #acd7ef);
-      background: transparent;
-    }
-
-    .friend-card--own .friend-card-title {
-      color: #178bc0;
-      text-shadow: 0 0 0.55rem rgba(42, 157, 204, 0.22);
-    }
-
-    .friend-card.friend-card--own:hover .friend-card-title,
-    .friend-card.friend-card--own:focus-visible .friend-card-title {
-      color: #0e6e9f;
-      text-shadow: 0 0 0.75rem rgba(42, 157, 204, 0.34);
-    }
-
-    .friend-card--recommended {
-      --friend-recommended-cycle: 3.8s;
-      --friend-recommended-sweep-cycle: 3s;
-      isolation: isolate;
-      border-color: var(--friend-card-border-color);
-      background-color: color-mix(in srgb, #fff1b8 25%, transparent);
-      box-shadow:
-        0 0.42rem 1.18rem color-mix(in srgb, #e7b83e 24%, transparent),
-        0 0 1.08rem color-mix(in srgb, #e7b83e 14%, transparent);
-    }
-
-    .friend-recommended-badge {
-      position: absolute;
-      top: -0.62rem;
-      left: 0.62rem;
-      z-index: 40;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.24rem;
-      min-height: 1.58rem;
-      padding: 0.22rem 0.62rem 0.24rem 0.5rem;
-      border: 0;
-      border-radius: 10px 7px 12px 8px;
-      background: transparent;
-      box-shadow: none;
-      color: #9b650b;
-      font-size: 0.64rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      line-height: 1;
-      white-space: nowrap;
-      pointer-events: none;
-      isolation: isolate;
-    }
-
-    .friend-recommended-badge::before {
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      content: "";
-      border: 1px dashed color-mix(in srgb, #e0a322 48%, rgba(255, 246, 219, 0.42));
-      border-radius: inherit;
-      background: color-mix(in srgb, #fff0b3 24%, transparent);
-      box-shadow:
-        0 0.3rem 0.5rem rgba(17, 17, 25, 0.12),
-        0 0.08rem 0.24rem rgba(17, 17, 25, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      -webkit-backdrop-filter: blur(2px) saturate(1.02);
-      backdrop-filter: blur(2px) saturate(1.02);
-      transform: rotate(-2deg);
-      transform-origin: 50% 100%;
-      transition: transform 220ms ease, box-shadow 220ms ease;
-    }
-
-    .friend-recommended-badge > * {
-      position: relative;
-      z-index: 1;
-    }
-
-    .friend-recommended-icon {
-      width: 0.82rem;
-      height: 0.82rem;
-      color: #e09d13;
-      fill: currentColor;
-      filter: drop-shadow(0 0 0.12rem rgba(224, 157, 19, 0.25));
-    }
-
-    .friend-site-owner-badge {
-      color: #176e98;
-    }
-
-    .friend-site-owner-badge::before {
-      border-color: color-mix(in srgb, #42a9d8 48%, rgba(230, 248, 255, 0.42));
-      background: color-mix(in srgb, #b9eafa 24%, transparent);
-      box-shadow:
-        0 0.3rem 0.5rem rgba(17, 17, 25, 0.12),
-        0 0.08rem 0.24rem rgba(17, 17, 25, 0.08),
-        inset 0 1px rgba(255, 255, 255, 0.3);
-    }
-
-    .friend-owner-icon {
-      width: 0.82rem;
-      height: 0.82rem;
-      color: #2a9bca;
-      fill: currentColor;
-      filter: drop-shadow(0 0 0.12rem rgba(42, 155, 202, 0.24));
-    }
-
-    .friend-card:hover .friend-recommended-badge,
-    .friend-card:focus-visible .friend-recommended-badge {
-      transform: none;
-    }
-
-    .friend-card:hover .friend-recommended-badge::before,
-    .friend-card:focus-visible .friend-recommended-badge::before {
-      box-shadow:
-        0 0.34rem 0.5rem rgba(17, 17, 25, 0.16),
-        0 0.1rem 0.26rem rgba(17, 17, 25, 0.1),
-        inset 0 1px rgba(255, 255, 255, 0.36);
-      transform: translateY(-1px) rotate(-2deg);
-    }
-
-    :global(.dark) .friend-recommended-badge {
-      color: #ffe39a;
-    }
-
-    :global(.dark) .friend-recommended-badge::before {
-      border-color: color-mix(in srgb, #e9bd51 48%, rgba(255, 246, 219, 0.26));
-      background: color-mix(in srgb, #8b641b 24%, transparent);
-      box-shadow:
-        0 0.3rem 0.5rem rgba(0, 0, 0, 0.16),
-        0 0.08rem 0.24rem rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(255, 236, 155, 0.2);
-    }
-
-    :global(.dark) .friend-site-owner-badge {
-      color: #d3f4ff;
-    }
-
-    :global(.dark) .friend-site-owner-badge::before {
-      border-color: color-mix(in srgb, #64c2e8 48%, rgba(213, 245, 255, 0.24));
-      background: color-mix(in srgb, #1d6f91 24%, transparent);
-      box-shadow:
-        0 0.3rem 0.5rem rgba(0, 0, 0, 0.16),
-        0 0.08rem 0.24rem rgba(0, 0, 0, 0.1),
-        inset 0 1px 0 rgba(213, 245, 255, 0.2);
-    }
-
-    :global(.dark) .friend-recommended-icon {
-      color: #ffd56a;
-      filter: drop-shadow(0 0 0.14rem rgba(255, 213, 106, 0.28));
-    }
-
-    :global(.dark) .friend-owner-icon {
-      color: #87d8f5;
-      filter: drop-shadow(0 0 0.14rem rgba(135, 216, 245, 0.28));
-    }
-
-    /* 背景光带与文字光带共用周期，并在周期末同时离开可视区域。 */
-    .friend-recommended-sweep::before {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 0;
-      z-index: 2;
-      width: 45%;
-      content: "";
-      pointer-events: none;
-      background: linear-gradient(
-        90deg,
-        transparent 0 20%,
-        rgba(239, 173, 19, 0.1) 35%,
-        rgba(255, 224, 104, 0.48) 50%,
-        rgba(239, 173, 19, 0.1) 65%,
-        transparent 80% 100%
-      );
-      transform: translateX(-150%) skewX(-25deg);
-    }
-
-    .friend-recommended-sweep.is-sweep-running::before {
-      animation: friend-recommended-sweep var(--friend-recommended-sweep-cycle) linear infinite;
-    }
-
-    /* 标题和徽标使用同一条白色文字高亮，扫过边界对齐 3 秒周期。 */
-    [data-sweep-text] {
-      position: relative;
-    }
-
-    [data-sweep-text]::after {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      content: attr(data-sweep-text);
-      pointer-events: none;
-      color: #fff;
-      text-shadow: none;
-      -webkit-text-stroke: 0.3px rgba(132, 78, 5, 0.55);
-      paint-order: stroke fill;
-      opacity: 0;
-      mask-image: linear-gradient(
-        115deg,
-        transparent 42%,
-        rgba(255, 255, 255, 0.5) 46%,
-        #fff 48% 52%,
-        rgba(255, 255, 255, 0.5) 54%,
-        transparent 58%
-      );
-      mask-size: 238% 100%;
-      mask-repeat: no-repeat;
-    }
-
-    .friend-card--recommended.is-sweep-running [data-sweep-text]::after {
-      opacity: 0.9;
-      animation: friend-recommended-text-sweep var(--friend-recommended-sweep-cycle) linear infinite;
-    }
-
-    .friend-card--recommended.is-sweep-running .friend-recommended-badge [data-sweep-text]::after {
-      opacity: 0.85;
-    }
-
-    @keyframes friend-recommended-text-sweep {
-      from {
-        mask-position: 100% 0;
-      }
-      to {
-        mask-position: 0% 0;
-      }
-    }
-
-    @keyframes friend-recommended-sweep {
-      from {
-        transform: translateX(-80%) skewX(-25deg);
-      }
-      to {
-        transform: translateX(205%) skewX(-25deg);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .friend-recommended-sweep.is-sweep-running::before,
-      .friend-card--recommended.is-sweep-running [data-sweep-text]::after {
-        content: none;
-        animation: none;
-      }
-    }
-
-    .friend-recommended-flow {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      display: block;
-      overflow: hidden;
-      pointer-events: none;
-      isolation: isolate;
-      contain: paint;
-    }
-
-    .friend-recommended-canvas {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      display: block;
-      width: 100%;
-      height: 100%;
-      background: transparent;
-      opacity: 0.98;
-    }
-
-    @keyframes friend-recommended-title-glow {
-      0%,
-      100% {
-        filter:
-          drop-shadow(0 0 0.08rem rgba(239, 175, 34, 0.24))
-          drop-shadow(0 0 0.18rem rgba(232, 153, 12, 0.12));
-      }
-
-      12% {
-        filter:
-          drop-shadow(0 0 0.14rem rgba(248, 190, 54, 0.46))
-          drop-shadow(0 0 0.3rem rgba(233, 158, 16, 0.22));
-      }
-
-      48% {
-        filter:
-          drop-shadow(0 0 0.22rem rgba(255, 217, 112, 0.92))
-          drop-shadow(0 0 0.52rem rgba(233, 151, 8, 0.58));
-      }
-
-      86% {
-        filter:
-          drop-shadow(0 0 0.13rem rgba(248, 190, 54, 0.4))
-          drop-shadow(0 0 0.28rem rgba(233, 158, 16, 0.18));
-      }
-    }
-
-    .friend-card--recommended .friend-card-surface::after {
-      position: absolute;
-      top: 50%;
-      right: -0.2rem;
-      z-index: 0;
-      width: 7.2rem;
-      height: 7.2rem;
-      content: "";
-      pointer-events: none;
-      background: linear-gradient(138deg, #f7c73f, #ffdc70 70%, #eea915);
-      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 14c4 0 7 3 9 7l10 21 24 4c4 1 7 3 8 7 1 3 0 7-3 10L90 80l4 24c1 4-1 8-4 10-3 2-7 2-11 0L60 102l-19 12c-4 2-8 2-11 0-3-2-5-6-4-10l4-24-18-17c-3-3-4-7-3-10 1-4 4-6 8-7l24-4 10-21c2-4 5-7 9-7Z' stroke-width='4'/%3E%3Cpath d='m23 26 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Zm79 65 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5-4Z' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 14c4 0 7 3 9 7l10 21 24 4c4 1 7 3 8 7 1 3 0 7-3 10L90 80l4 24c1 4-1 8-4 10-3 2-7 2-11 0L60 102l-19 12c-4 2-8 2-11 0-3-2-5-6-4-10l4-24-18-17c-3-3-4-7-3-10 1-4 4-6 8-7l24-4 10-21c2-4 5-7 9-7Z' stroke-width='4'/%3E%3Cpath d='m23 26 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Zm79 65 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5-4Z' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
-      -webkit-mask-position: center;
-      mask-position: center;
-      -webkit-mask-repeat: no-repeat;
-      mask-repeat: no-repeat;
-      -webkit-mask-size: contain;
-      mask-size: contain;
-      opacity: 0.24;
-      transform: translateY(-50%) rotate(-8deg);
-      transition:
-        opacity 300ms ease,
-        transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    .friend-card--recommended:hover .friend-card-surface::after {
-      opacity: 0.36;
-      transform: translate(-0.2rem, -50%) rotate(-12deg) scale(1.05);
-    }
-
-    .friend-card:not(.friend-card--recommended):hover .friend-card-title,
-    .friend-card:not(.friend-card--recommended):focus-visible .friend-card-title {
-      color: var(--primary);
-    }
-
-    .friend-card--recommended .friend-card-title {
-      display: inline-flex;
-      align-items: center;
-      flex: 0 1 auto;
-      width: fit-content;
-      min-width: 0;
-      max-width: calc(100% - 1.75rem);
-      padding: 0;
-      overflow: hidden;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      box-shadow: none;
-      color: #c9870d;
-      font-weight: 850;
-      letter-spacing: 0.008em;
-      animation: friend-recommended-title-glow var(--friend-recommended-cycle) cubic-bezier(0.42, 0, 0.22, 1) infinite;
-      text-shadow:
-        0 1px 0 rgba(255, 248, 205, 0.96),
-        0 0 0.28rem rgba(248, 192, 56, 0.62),
-        0 0 0.72rem rgba(232, 159, 20, 0.38);
-      will-change: filter;
-    }
-
-    .friend-card--recommended:hover .friend-card-title,
-    .friend-card--recommended:focus-visible .friend-card-title {
-      color: #b87406;
-      text-shadow:
-        0 1px 0 rgba(255, 250, 215, 1),
-        0 0 0.34rem rgba(250, 191, 44, 0.78),
-        0 0 0.88rem rgba(226, 144, 10, 0.52);
-    }
-
-    .friend-card--recommended:hover {
-      border-color: var(--friend-card-hover-border-color);
-      background-color: color-mix(in srgb, #ffeda4 36%, transparent);
-      box-shadow:
-        0 0.58rem 1.42rem color-mix(in srgb, #e7b83e 31%, transparent),
-        0 0 1.42rem color-mix(in srgb, #e7b83e 19%, transparent);
-    }
-
-    .friend-card--recommended .friend-card-tag {
-      color: #8b620c;
-      border: 1px dashed color-mix(in srgb, #dba922 24%, transparent);
-      background: transparent;
-    }
-
-    :global(.dark) .friend-card--recommended {
-      border-color: var(--friend-card-border-color);
-      background-color: color-mix(in srgb, #7a5714 22%, transparent);
-      box-shadow:
-        0 0.42rem 1.18rem color-mix(in srgb, #d39b24 19%, transparent),
-        0 0 1.08rem color-mix(in srgb, #d39b24 12%, transparent);
-    }
-
-    :global(.dark) .friend-card--recommended .friend-card-title {
-      color: #f6cf67;
-      text-shadow:
-        0 1px 0 rgba(92, 56, 5, 0.74),
-        0 0 0.32rem rgba(255, 211, 102, 0.64),
-        0 0 0.82rem rgba(230, 157, 20, 0.46);
-    }
-
-    :global(.dark) .friend-card--recommended:hover .friend-card-title,
-    :global(.dark) .friend-card--recommended:focus-visible .friend-card-title {
-      color: #ffe39a;
-      text-shadow:
-        0 1px 0 rgba(84, 49, 3, 0.72),
-        0 0 0.38rem rgba(255, 222, 126, 0.78),
-        0 0 1rem rgba(232, 159, 22, 0.58);
-    }
-
-    :global(.dark) .friend-card--recommended:hover {
-      background-color: color-mix(in srgb, #8a6218 30%, transparent);
-    }
-
-    :global(.dark) .friend-card--own {
-      border-color: var(--friend-card-border-color);
-      background-color: color-mix(in srgb, var(--primary) 16%, transparent);
-      box-shadow:
-        0 0.42rem 1.18rem color-mix(in srgb, var(--primary) 17%, transparent),
-        0 0 1.08rem color-mix(in srgb, var(--primary) 12%, transparent);
-    }
-
-    :global(.dark) .friend-card--own:hover {
-      background-color: color-mix(in srgb, var(--primary) 22%, transparent);
-    }
-
-    :global(.dark) .friend-card--own .friend-card-title {
-      color: #73c9ef;
-      text-shadow: 0 0 0.6rem rgba(82, 185, 230, 0.24);
-    }
-
-    :global(.dark) .friend-card.friend-card--own:hover .friend-card-title,
-    :global(.dark) .friend-card.friend-card--own:focus-visible .friend-card-title {
-      color: #a7e2fb;
-      text-shadow: 0 0 0.8rem rgba(82, 185, 230, 0.38);
-    }
-
-    :global(.dark) .friend-card--own .friend-card-tag {
-      color: #a7def6;
-      border-color: rgba(70, 175, 221, 0.42);
-      background: transparent;
-    }
-
-    :global(.dark) .friend-card--recommended .friend-card-tag {
-      color: #f2cf78;
-      border-color: color-mix(in srgb, #d9a82e 24%, transparent);
-      background: transparent;
-    }
-
-    .friend-card--recommended-no-title-glow .friend-card-title {
-      animation: none;
-      filter: none;
-      will-change: auto;
-    }
-
-    /* 降级推荐：保留黄色卡片与静态大星星，不启动扫光或标题发光。 */
-    .friend-card--recommended-degraded::before,
-    .friend-card--recommended-degraded::after {
-      animation: none;
-      opacity: 0;
-    }
-
-    .friend-card--recommended-degraded .friend-card-title {
-      animation: none;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friends-grid:not(.friends-projects-grid) {
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 16px;
-      width: 100%;
-      max-width: none;
-      margin-inline: auto;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card {
-      display: grid;
-      grid-template-columns: 48px minmax(0, 1fr) auto;
-      grid-template-rows: 1fr auto;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      min-height: 88px;
-      padding: 12px 14px;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-avatar {
-      grid-column: 1;
-      grid-row: 1;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: transparent;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-content {
-      grid-column: 2 / -1;
-      grid-row: 1;
-      gap: 2px;
-      padding-right: 0;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-title {
-      font-size: 13px;
-      line-height: 1.4;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-description {
-      font-size: 11.5px;
-      line-height: 1.4;
-    }
-
-    /* 标签字色与 Pure 共用头像主色，保留各类卡片现有装饰。 */
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-card-tag {
-      color: hsl(var(--friend-avatar-hue, 0) var(--friend-avatar-saturation, 0%) 32%);
-    }
-
-    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-card-tag {
-      color: hsl(var(--friend-avatar-hue, 0) var(--friend-avatar-saturation, 0%) 83%);
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-tag {
-      padding: 2px 6px;
-      font-size: 10px;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-tags {
-      gap: 4px;
-      margin-top: 3px;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-footer {
-      position: relative;
-      z-index: 10;
-      grid-column: 1 / -1;
-      grid-row: 2;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px 8px;
-      min-width: 0;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card :is(.friend-card-footer__identity, .friend-card-footer__metrics) {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-footer__metrics {
-      margin-left: auto;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-click-count {
-      position: static;
-      inset: auto;
-      min-width: 0;
-      height: auto;
-      min-height: 20px;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-      font-size: 10px;
-      font-weight: 500;
-      transform: none;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge {
-      position: relative;
-      inset: auto;
-      min-height: 20px;
-      padding: 3px 6px;
-      border-radius: 6px;
-      background: color-mix(in srgb, #fff0b3 62%, transparent);
-      font-size: 10px;
-      letter-spacing: 0;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge::before {
-      content: none;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge svg {
-      display: none;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-site-owner-badge {
-      background: color-mix(in srgb, var(--primary) 18%, var(--card-bg));
-    }
-
-    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-recommended-badge {
-      background: #55451b;
-    }
-
-    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-site-owner-badge {
-      background: color-mix(in srgb, var(--primary) 18%, var(--card-bg));
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-rss-updated {
-      color: var(--content-meta);
-      font-size: 10px;
-      line-height: 20px;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-click-count-unit {
-      font-size: 9.6px;
-      font-weight: 700;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card :is(.friend-click-count, .friend-latency) svg {
-      width: 12.8px;
-      height: 12.8px;
-    }
-
-    html[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-avatar-backdrop {
-      position: absolute;
-      inset: 0 auto 0 0;
-      width: 192px;
-      max-width: 70%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center;
-      opacity: 0.13;
-      -webkit-mask-image: linear-gradient(to right, black 20%, transparent 100%);
-      mask-image: linear-gradient(to right, black 20%, transparent 100%);
-      pointer-events: none;
-    }
-
-    html.dark[data-site-theme="aemeath"] #aemeath-shell .friend-list-card .friend-card-avatar-backdrop {
-      opacity: 0.17;
-    }
-
-    @media (max-width: 900px) {
-      html[data-site-theme="aemeath"] #aemeath-shell .friends-grid:not(.friends-projects-grid) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 600px) {
-      html[data-site-theme="aemeath"] #aemeath-shell .friends-grid:not(.friends-projects-grid) {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-  </style>
 </MainGridLayout>

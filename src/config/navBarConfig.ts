@@ -1,3 +1,4 @@
+import { chatConfig } from "./chatConfig";
 import {
 	type NavBarConfig,
 	type NavBarLink,
@@ -20,7 +21,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	links.push({
 		name: "文章",
 		url: "#",
-		icon: "material-symbols:article",
+		icon: "mingcute:book-2-line",
 		activePaths: ["/posts/"],
 		children: [
 			// 归档
@@ -40,17 +41,17 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	// 友链
 	links.push(LinkPresets.Friends);
 
+	// 听雨茶室
+	if (chatConfig.enabled) links.push(LinkPresets.Chat);
+
 	// 朋友圈
 	links.push(LinkPresets.Moments);
-
-	// 留言板
-	links.push(LinkPresets.Guestbook);
 
 	// 我的及其子菜单
 	links.push({
 		name: "我的",
 		url: "#",
-		icon: "material-symbols:person",
+		icon: "mingcute:user-3-line",
 		children: [
 			// 相册
 			LinkPresets.Gallery,
@@ -73,7 +74,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	links.push({
 		name: "关于",
 		url: "#",
-		icon: "material-symbols:info",
+		icon: "mingcute:information-line",
 		children: [
 			// 打赏
 			LinkPresets.Sponsor,
@@ -81,27 +82,19 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			// 关于页面
 			LinkPresets.About,
 
+			// 留言板
+			LinkPresets.Guestbook,
+
 			// 动态表情
 			LinkPresets.Lottie,
 
-			// 项目更新日志
-			LinkPresets.Changelog,
-
 			// 博客更新日志
 			LinkPresets.BlogChangelog,
+
+			// 开往：独立博客友链接力
+			LinkPresets.Travellings,
 		],
 	});
-
-	// 开往：独立博客友链接力，放在“关于”右侧
-	links.push(LinkPresets.Travellings);
-
-	// 文档链接
-	// links.push({
-	// 	name: "文档",
-	// 	url: "https://example.com/docs",
-	// 	external: true,
-	// 	icon: "material-symbols:docs",
-	// });
 
 	return { links } as NavBarConfig;
 };
@@ -119,13 +112,13 @@ export const LinkPresets: Record<string, NavBarLink> = {
 	Home: {
 		name: "主页",
 		url: "/",
-		icon: "material-symbols:home",
+		icon: "mingcute:home-4-line",
 	},
 	Travellings: {
 		name: "开往",
 		url: "https://www.travellings.cn/go.html",
 		external: true,
-		iconImage: "https://www.travellings.cn/assets/travelling.png",
+		icon: "material-symbols:explore-rounded",
 	},
 	Archive: {
 		name: "归档",
@@ -155,13 +148,13 @@ export const LinkPresets: Record<string, NavBarLink> = {
 	Friends: {
 		name: "友链",
 		url: "/friends/",
-		icon: "material-symbols:group",
+		icon: "mingcute:link-2-line",
 		pageKey: "friends",
 	},
 	Moments: {
 		name: "朋友圈",
 		url: "/moments/",
-		icon: "material-symbols:rss-feed-rounded",
+		icon: "mingcute:planet-line",
 	},
 	Sponsor: {
 		name: "打赏",
@@ -174,6 +167,11 @@ export const LinkPresets: Record<string, NavBarLink> = {
 		url: "/guestbook/",
 		icon: "material-symbols:chat",
 		pageKey: "guestbook",
+	},
+	Chat: {
+		name: chatConfig.title,
+		url: "/chat/",
+		icon: "mingcute:teacup-line",
 	},
 	About: {
 		name: "关于我",
@@ -188,7 +186,7 @@ export const LinkPresets: Record<string, NavBarLink> = {
 	Analytics: {
 		name: "站点统计",
 		url: "/analytics/",
-		icon: "material-symbols:monitoring-rounded",
+		icon: "mingcute:chart-bar-line",
 	},
 	BlogChangelog: {
 		name: "博客日志",

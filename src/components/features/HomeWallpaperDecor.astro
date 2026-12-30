@@ -1,16 +1,20 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
-import { profileConfig, siteConfig } from "@/config";
+import SummerJournal from "./SummerJournal.astro";
+import JournalRibbonDefs from "./JournalRibbonDefs.astro";
+import JournalRibbons from "./JournalRibbons.astro";
+import "../../styles/home-card-style.css";
+import { chatConfig, profileConfig, siteConfig } from "@/config";
 import { url } from "@/utils/url-utils";
 
 const quickLinks = [
 	{ label: "文章", href: url("/archive/") },
 	{ label: "友链", href: url("/friends/") },
 	{ label: "朋友圈", href: url("/moments/") },
-	{ label: "留言板", href: url("/guestbook/") },
+	...(chatConfig.enabled ? [{ label: chatConfig.title, href: url("/chat/") }] : []),
 	{ label: "关于", href: url("/about/") },
 ];
 
@@ -162,6 +166,8 @@ const mobileStickerKeys = [
 ---
 
 <div class="home-wallpaper-decor" data-home-wallpaper-decor>
+	<JournalRibbonDefs />
+	<SummerJournal links={socialLinks} />
 	<div class="home-wallpaper-decor__stickers" aria-hidden="true">
 		{floatingStickerImages.map((sticker) => (
 			<div
@@ -183,10 +189,7 @@ const mobileStickerKeys = [
 						<source media="(max-width: 767px)" srcset="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" />
 					)}
 				<img
-					src={sticker.key === "anniversary-77" ? undefined : sticker.src}
-					data-national-day-src={
-						sticker.key === "anniversary-77" ? sticker.src : undefined
-					}
+					data-national-day-src={sticker.src}
 					alt=""
 					width={sticker.width}
 					height={sticker.height}
@@ -209,6 +212,16 @@ const mobileStickerKeys = [
 	</div>
 
 	<article class="home-wallpaper-card">
+		<div class="glass-decor" aria-hidden="true">
+			{floatingStickerImages.filter(({ key }) => key === "dark" || key === "blonde").map((sticker) => (
+				<div class={`glass-figure glass-figure--${sticker.key}`} data-home-wallpaper-sticker>
+					<img src={sticker.src} alt="" loading="lazy" draggable="false" />
+				</div>
+			))}
+			<div class="home-wallpaper-sticker home-wallpaper-sticker--note home-wallpaper-sticker--fixed">
+				<span>欢迎访问</span>
+			</div>
+		</div>
 		<div class="home-wallpaper-card__ornaments" aria-hidden="true">
 			{cardOrnaments.map((ornament) => (
 				<img
@@ -268,7 +281,7 @@ const mobileStickerKeys = [
 			</p>
 			<nav class="home-wallpaper-card__nav" aria-label="首页快捷导航">
 				{quickLinks.map((link) => (
-					<a href={link.href}>
+					<a href={link.href} data-no-swup={link.href === url("/chat/") || undefined}>
 						<span class="home-wallpaper-card__motion-text">{link.label}</span>
 					</a>
 				))}
@@ -312,6 +325,9 @@ const mobileStickerKeys = [
 				aria-live="polite"
 				aria-atomic="true"
 			></div>
+		</div>
+		<div class="glass-ribbons">
+			<JournalRibbons links={socialLinks} />
 		</div>
 	</article>
 </div>

@@ -2,7 +2,7 @@
 	let runtimePromise: Promise<unknown> | undefined;
 
 	const loadFriendsRuntime = () => {
-		if (!document.querySelector("friend-filter") || runtimePromise) return;
+		if (runtimePromise || !document.querySelector("friend-filter, recommended-card-sweep, recommended-star-flow")) return;
 		runtimePromise = import("@/scripts/friends-runtime").catch((error) => {
 			runtimePromise = undefined;
 			console.error("[Friends] Failed to initialize friend cards.", error);

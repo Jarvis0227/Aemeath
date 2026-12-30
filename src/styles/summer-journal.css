@@ -1,0 +1,366 @@
+/* The anniversary layout still uses the original movable decorations. */
+html[data-national-day-theme="true"] summer-journal,
+html[data-national-day-theme="false"] .home-wallpaper-decor > .home-wallpaper-decor__stickers {
+	display: none;
+}
+
+summer-journal {
+	--ease: cubic-bezier(.19, 1, .28, 1);
+	--settle: cubic-bezier(.22, 1.5, .4, 1);
+	--ink: #142841;
+	--friend: min(9.3vw, 18vh);
+	display: block;
+	position: absolute;
+	inset: 0;
+	color: var(--ink);
+	font-family: var(--font-active-sans);
+}
+
+.summer-card {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: min(var(--home-card-width), 75vh);
+	aspect-ratio: 3 / 2;
+	transform: translate(-50%, -50%);
+	container-type: inline-size;
+	isolation: isolate;
+}
+
+.summer-card h1 {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	filter: drop-shadow(0 10px 12px #18213838);
+}
+
+/* Keep the painted lettering for the demo. Custom titles use a paper label. */
+.journal-custom-title {
+	position: absolute;
+	inset: 34% 14% 36% 15%;
+	display: grid;
+	place-items: center;
+	border-block: 1px dashed #bf9d7b80;
+	border-radius: 4px;
+	background: #fff6ec;
+	color: var(--ink);
+	font: 700 8cqw/1.08 var(--font-active-sans);
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	text-align: center;
+	transform: rotate(-1deg);
+}
+
+.summer-card p,
+.summer-card nav {
+	position: absolute;
+	left: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transform: translateX(-50%) rotate(-1deg);
+	color: var(--ink);
+	line-height: 1.25;
+	white-space: nowrap;
+}
+
+.summer-card p {
+	top: 64%;
+	gap: 2cqw;
+	margin: 0;
+	font: 500 2.85cqw/1.3 var(--font-active-sans);
+	letter-spacing: 0.13cqw;
+}
+
+.summer-card p::before,
+.summer-card p::after {
+	content: "";
+	width: 4cqw;
+	height: 1px;
+	background: #546d89;
+}
+
+.summer-card nav {
+	--step: 12cqw;
+	--pos: 0;
+	top: 72%;
+	font-weight: 500;
+	font-size: 2.68cqw;
+	pointer-events: auto;
+	isolation: isolate;
+}
+
+.summer-card nav a {
+	width: var(--step);
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: .6cqw;
+	padding: .85cqw 0;
+	color: inherit;
+	border-radius: 1.5cqw;
+	transition: color .28s, scale .4s var(--settle);
+}
+
+.summer-card nav a:nth-child(3) { width: calc(var(--step) * 1.36); }
+
+.summer-card nav a + a::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 25%;
+	width: 1px;
+	height: 50%;
+	background: linear-gradient(transparent, #334d6970, transparent);
+}
+
+.summer-card nav svg {
+	width: 3.85cqw;
+	height: 3.85cqw;
+	transform-origin: 50% 80%;
+	transition: transform .55s var(--settle);
+}
+
+.summer-card nav a span {
+	position: relative;
+	transition: transform .47s var(--settle);
+}
+
+.summer-card nav a span::after {
+	content: "";
+	position: absolute;
+	inset: auto -8% -7%;
+	height: 32%;
+	z-index: -1;
+	border-radius: 55% 32% 65% 35%;
+	background: color-mix(in srgb, var(--primary) 35%, transparent);
+	transform: rotate(-3deg) scaleX(0);
+	transform-origin: left;
+	transition: transform .32s var(--ease);
+}
+
+.summer-card nav::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0 auto 0 0;
+	width: var(--step);
+	border-radius: 2cqw;
+	opacity: 0;
+	background: radial-gradient(ellipse, var(--journal-accent-bg), transparent 74%);
+	transform: translateX(calc(var(--pos) * 100%));
+	transition: transform .44s var(--ease), opacity .24s;
+}
+.summer-card nav:has(a:is(:hover, :focus-visible))::before { opacity: 1; }
+.summer-card nav:has(a:nth-child(2):is(:hover, :focus-visible)) { --pos: 1; }
+.summer-card nav:has(a:nth-child(3):is(:hover, :focus-visible)) { --pos: 2.18; }
+.summer-card nav:has(a:nth-child(4):is(:hover, :focus-visible)) { --pos: 3.36; }
+.summer-card nav a:is(:hover, :focus-visible) {
+	color: var(--journal-accent-ink);
+	& svg { transform: translateY(-.7cqw) rotate(-9deg) scale(1.18); }
+	& span { transform: translateY(-.18cqw); }
+	& span::after { transform: rotate(-3deg) scaleX(1); }
+}
+.summer-card nav a:active { scale: .91; transition-duration: 90ms; }
+
+.summer-card .home-wallpaper-copy-toast { bottom: 12%; }
+
+.summer-friend {
+	position: absolute;
+	bottom: 1.8%;
+	width: var(--friend);
+	aspect-ratio: 1;
+	background: url("/images/summer/friends.webp") 0 0 / 300% 200% no-repeat;
+	user-select: none;
+	pointer-events: auto;
+	touch-action: none;
+	cursor: grab;
+	filter: drop-shadow(0 3px 3px #17294330);
+	transition: scale .5s var(--settle), rotate .5s var(--settle), translate .5s var(--settle);
+}
+
+.summer-friend.coder { left: 13%; }
+.summer-friend.witch { left: 22%; background-position: 50% 0; }
+.summer-friend.reader {
+	left: 31%;
+	background: url("/images/home-stickers/white-haired-reader.webp") center / contain no-repeat;
+}
+.summer-friend.music { right: 33%; background-position: 0 100%; }
+.summer-friend.bunny { right: 24%; background-position: 50% 100%; }
+.summer-friend.camera { right: 15%; background-position: 100% 100%; }
+.summer-friend:hover { scale: 1.065; rotate: -4deg; translate: 0 -5%; }
+.summer-friend.is-dragging { cursor: grabbing; rotate: 4deg; translate: 0; }
+
+.summer-focus {
+	position: absolute;
+	right: 1.6%;
+	bottom: 4.6%;
+	display: flex;
+	align-items: center;
+	gap: .52em;
+	height: clamp(40px, 5.4vh, 55px);
+	padding: 0 1.1em;
+	border: 1px solid #ffffffce;
+	border-radius: 999px;
+	pointer-events: auto;
+	cursor: pointer;
+	color: #244662;
+	font: 500 clamp(14px, 1vw, 19px)/1.45 var(--font-active-sans);
+	letter-spacing: .06em;
+	background: linear-gradient(115deg, #fffdf4ed, #eef8ffdf 65%, #fff5f4e0);
+	box-shadow: inset 0 1px 2px white, 0 4px 14px #182d501f;
+	backdrop-filter: blur(16px);
+	transition: box-shadow .36s, opacity .4s, transform .5s var(--settle);
+}
+
+.summer-focus svg { width: 1.32em; color: var(--journal-accent-ink); transition: transform .55s var(--ease); }
+.summer-focus path { transform-box: fill-box; transform-origin: center; transition: transform .48s var(--settle); }
+.summer-focus > span { display: grid; overflow: hidden; }
+.summer-focus span span {
+	grid-area: 1 / 1;
+	transition: transform .5s var(--ease), opacity .32s;
+}
+.summer-focus:not([aria-pressed="true"]) span span:last-child { transform: translateY(105%); opacity: 0; }
+.summer-focus[aria-pressed="true"] {
+	& span span:first-child { transform: translateY(-105%); opacity: 0; }
+	& svg { transform: scale(.85); }
+	& path { transform: rotate(180deg); }
+	&:not(:hover, :focus-visible) { opacity: .62; }
+}
+@media (hover: hover) {
+	.summer-focus:is(:hover, :focus-visible) {
+		transform: translateY(-3px);
+		box-shadow: inset 0 1px 2px white, 0 7px 19px #174b772e;
+		& svg { transform: scale(1.18); }
+	}
+}
+summer-journal .summer-focus:active { transform: scale(.92); transition-duration: 100ms; }
+
+html[data-home-card="glass"] { --home-dim: 1; }
+
+/* Keep the wallpaper mounted. Individual transforms preserve the sticker drag positions. */
+html[data-wallpaper-mode="fullscreen"][data-national-day-theme="false"][data-site-theme="aemeath"] body.is-home {
+	& #banner-dim-container { opacity: var(--home-dim, .26); }
+	& #scroll-progress-circle[aria-label$=" 0%"] { visibility: hidden; }
+
+	@media (prefers-reduced-motion: no-preference) {
+		--reveal: cubic-bezier(.22, .78, .22, 1);
+		& :is(.summer-card, .home-wallpaper-card) {
+			transition: opacity .45s, translate .65s var(--reveal), scale .65s var(--reveal), visibility .45s;
+		}
+		& .summer-friend {
+			transition: opacity .35s calc(var(--i, 0) * 28ms), visibility .5s,
+				scale .5s var(--settle), rotate .5s var(--settle), translate .5s var(--settle);
+		}
+		& :is(#navbar, #header-waves, #wallpaper-gradient, #scroll-down-indicator, .outside-island-layer) {
+			transition: opacity .39s, translate .56s var(--reveal), visibility .4s;
+		}
+		& #banner-dim-container { transition: opacity .65s var(--reveal); }
+	}
+}
+
+html.summer-focus-mode body.is-home {
+	& :is(#navbar, .summer-card, .home-wallpaper-card, .summer-friend, #header-waves,
+		#scroll-down-indicator, .welcome-toast, .outside-island-layer, #wallpaper-gradient) {
+		opacity: 0 !important;
+		visibility: hidden !important;
+		interactivity: inert;
+		pointer-events: none !important;
+	}
+	& :is(.summer-card, .home-wallpaper-card) { translate: -4% 5%; scale: .93; }
+	& .summer-friend { translate: 0 35%; scale: .87; }
+	& #navbar { translate: 0 -24px; }
+	& :is(.welcome-toast, .outside-island-layer) { scale: .9; }
+	& :is(#header-waves, #scroll-down-indicator) { translate: 0 25px; }
+	& #banner-dim-container { opacity: .04 !important; }
+	@media (prefers-reduced-motion: reduce) {
+		& :is(#navbar, #header-waves, #wallpaper-gradient, #scroll-down-indicator, .outside-island-layer) {
+			transition: none !important;
+		}
+	}
+}
+
+@media (max-width: 1240px) {
+	.summer-friend.coder { left: 15%; }
+	.summer-friend.witch { left: 24%; }
+	.summer-friend.reader { left: 33%; }
+}
+
+@media (max-width: 920px), (max-aspect-ratio: 4/5) {
+	.summer-friend { bottom: max(6.8%, 54px); }
+	.summer-focus { bottom: 1.2%; right: 3%; height: 40px; }
+}
+
+/* Keep the arrow's hit area below the fully extended center ribbon. */
+@media (min-aspect-ratio: 4/5) {
+	html[data-national-day-theme="false"]:not([data-home-card="glass"])
+		#wallpaper-wrapper.wallpaper-fullscreen #scroll-down-indicator {
+		bottom: clamp(0px, 14vh - 5rem, 5rem);
+	}
+}
+
+@media (max-aspect-ratio: 4/5) {
+	.summer-card nav { --step: 11.85cqw; font-size: 3.15cqw; }
+	.summer-card nav svg { width: 4.75cqw; height: 4.75cqw; }
+	.summer-card p { font-size: 3.2cqw; }
+	summer-journal { --friend: min(17vw, 8vh); }
+	.summer-friend.coder { left: 5%; }
+	.summer-friend.witch { left: 23%; }
+	.summer-friend.bunny { right: 23%; }
+	.summer-friend.camera { right: 5%; }
+	.summer-friend.reader, .summer-friend.music { display: none; }
+	#wallpaper-wrapper:has(summer-journal) #scroll-down-indicator { bottom: 2%; }
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+	.summer-card { width: min(var(--home-card-width), 63vh); }
+	.summer-friend.coder, .summer-friend.camera { display: none; }
+	.summer-friend { bottom: 0; }
+}
+
+/* The illustration is already visible under the lifting intro. Never fade it out again. */
+html[data-national-day-theme="false"] #wallpaper-wrapper.homepage-fullscreen-decor.home-wallpaper-motion-ready {
+	animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.home-wallpaper-decor.is-ready summer-journal {
+		--start: var(--journal-delay, 0ms);
+		& .summer-card { animation: journal-unfold .94s var(--start) var(--ease) backwards; }
+		& .summer-card p { animation: summer-rise .62s calc(var(--start) + 170ms) var(--ease) backwards; }
+		& .summer-card nav a,
+		& .summer-ribbons > *,
+		& .summer-friend,
+		& > button {
+			animation: summer-rise .71s calc(var(--start) + 225ms + var(--i, 0) * 55ms) var(--ease) backwards;
+		}
+		& .summer-ribbons > * { animation-name: ribbon-fall; animation-delay: calc(var(--start) + 360ms + var(--i, 0) * 52ms); }
+		& .summer-friend { animation-duration: .88s; }
+		& :is(nav, .summer-ribbons) > :nth-child(2), & .witch { --i: 1; }
+		& :is(nav, .summer-ribbons) > :nth-child(3), & .reader { --i: 2; }
+		& :is(nav, .summer-ribbons) > :nth-child(4), & .music { --i: 3; }
+		& .summer-ribbons > :nth-child(5), & .bunny { --i: 4; }
+		& .camera, & > button { --i: 5; }
+	}
+	@keyframes journal-unfold {
+		from { opacity: 0; translate: -14px 32px; rotate: -2.8deg; scale: .961; }
+		70% { opacity: 1; }
+		to { translate: 0; rotate: 0deg; scale: 1; }
+	}
+	@keyframes ribbon-fall {
+		from { translate: 0 -68%; rotate: -6deg; opacity: 0; }
+		58% { translate: 0 4%; rotate: 1.5deg; opacity: 1; }
+	}
+	@keyframes summer-rise {
+		from { opacity: 0; translate: 0 15px; }
+		to { opacity: 1; translate: 0; }
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	summer-journal *, summer-journal *::before, summer-journal *::after,
+	html body.is-home :is(.welcome-toast, .outside-island, .welcome-toast *, .outside-island *) {
+		transition-duration: 0s !important;
+		transition-delay: 0s !important;
+		animation: none !important;
+	}
+}

@@ -1,0 +1,71 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+	label: string;
+	slides: { image: ImageMetadata; caption: string; alt: string }[];
+}
+
+const { label, slides } = Astro.props;
+---
+
+<div class="screenshot-pair not-prose" role="group" aria-label={label}>
+	{slides.map((slide) => (
+		<figure>
+			<div class="screenshot-pair-frame">
+				<Image
+					src={slide.image}
+					alt={slide.alt}
+					widths={[800, 1200, 1920]}
+					sizes="(max-width: 640px) 190vw, 100vw"
+					quality={95}
+					loading="lazy"
+				/>
+			</div>
+			<figcaption>{slide.caption}</figcaption>
+		</figure>
+	))}
+</div>
+
+<style>
+	.screenshot-pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
+		margin: 28px 0;
+	}
+	figure {
+		min-width: 0;
+		margin: 0;
+	}
+	.screenshot-pair-frame {
+		position: relative;
+		aspect-ratio: 3 / 2;
+		overflow: hidden;
+		border-radius: 12px;
+	}
+	.screenshot-pair-frame :global(img) {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 190%;
+		max-width: none;
+		height: auto;
+		margin: 0;
+		border-radius: 0;
+		transform: translate(-50%, -50%);
+	}
+	figcaption {
+		margin-top: 10px;
+		text-align: center;
+		font-size: 14px;
+		color: var(--text-color-secondary);
+	}
+	@media (max-width: 640px) {
+		.screenshot-pair {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 22px;
+		}
+	}
+</style>

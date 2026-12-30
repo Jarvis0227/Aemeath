@@ -364,5 +364,9 @@ const remoteReferrerPolicy =
 	}
 
 	initCoverImages();
-	document.addEventListener('astro:page-load', initCoverImages);
+	const coverWindow = window as Window & { __fireflyCoverImagesBound?: boolean };
+	if (!coverWindow.__fireflyCoverImagesBound) {
+		coverWindow.__fireflyCoverImagesBound = true;
+		document.addEventListener('astro:page-load', initCoverImages);
+	}
 </script>

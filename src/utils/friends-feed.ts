@@ -553,9 +553,10 @@ const feedLoads = new Map<
 	{ expiresAt: number; result: Promise<FriendsFeedSnapshot> }
 >();
 export function loadFriendsFeed(
-	friends: FriendLink[],
+	links: FriendLink[],
 	options: { cachedOnly?: boolean } = {},
 ): Promise<FriendsFeedSnapshot> {
+	const friends = links.filter((friend) => !Array.isArray(friend.rss) || friend.rss.length > 0);
 	const key = `${Boolean(options.cachedOnly)}:${JSON.stringify(
 		friends.map((friend) => [
 			friend.siteurl,

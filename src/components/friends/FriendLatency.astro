@@ -1,0 +1,19 @@
+---
+import friendsLatencySnapshot from "@/data/friends-latency-snapshot.json";
+import type { FriendLatencySnapshot } from "@/types/friendLatency";
+import { getFriendLatencyDisplay } from "@/utils/friend-latency";
+import "@/styles/friend-latency.css";
+
+interface Props {
+	site: string;
+}
+
+const latency = getFriendLatencyDisplay(friendsLatencySnapshot as FriendLatencySnapshot, Astro.props.site);
+---
+
+<span class:list={["friend-latency", `friend-latency--${latency.state}`]} title={latency.label} aria-label={latency.label}>
+	<span class="friend-latency-dot" aria-hidden="true"></span>
+	{latency.value.endsWith("ms") ? (
+		<><span>{latency.value.slice(0, -2)}</span><span class="friend-click-count-unit" aria-hidden="true">ms</span></>
+	) : <span>{latency.value}</span>}
+</span>

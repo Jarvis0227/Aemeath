@@ -98,8 +98,18 @@
 }
 
 .toc-badge-index {
+	font-family: system-ui, sans-serif;
+	font-variant-numeric: lining-nums tabular-nums;
 	background: var(--toc-badge-bg);
 	color: var(--btn-content);
+
+	/* 按数字字高居中，旧浏览器沿用上面的网格居中。 */
+	@supports (text-box: trim-both cap alphabetic) {
+		display: block;
+		text-align: center;
+		align-content: center;
+		text-box: trim-both cap alphabetic;
+	}
 }
 
 .toc-badge-dot {
@@ -135,6 +145,87 @@
 	transition: top 0.18s ease, height 0.18s ease, opacity 0.14s ease;
 	box-shadow: 0 6px 18px -14px color-mix(in oklab, var(--primary) 55%, transparent);
 	z-index: -1;
+}
+
+/* 侧栏可按标题内容增高，悬浮目录保留原有的紧凑布局。 */
+#sidebar-toc {
+	--toc-current: color-mix(in oklab, var(--primary) 44%, var(--widget-ink));
+
+	& .toc-scroll-container {
+		max-height: max(10rem, 100vh - 25rem);
+	}
+
+	& .toc-item {
+		align-items: flex-start;
+		gap: 0.5rem;
+		padding: 0.5rem;
+		border-radius: 0.75rem;
+		color: var(--widget-copy);
+	}
+
+	& .toc-level-0 {
+		color: var(--widget-ink);
+	}
+
+	& .toc-level-1 {
+		padding-left: 2rem;
+	}
+
+	& .toc-level-2 {
+		padding-left: 3rem;
+	}
+
+	& .toc-label {
+		max-width: none;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		text-wrap: pretty;
+		font-size: 0.875rem;
+		line-height: 1.5;
+		color: inherit;
+	}
+
+	& .toc-badge {
+		height: 1.3125rem;
+		width: 0.5rem;
+	}
+
+	& .toc-badge-index {
+		width: 1.3125rem;
+		border-radius: 0.45rem;
+		font-size: 0.75rem;
+		color: var(--widget-copy);
+		background: color-mix(in oklab, var(--primary) 9%, transparent);
+	}
+
+	& .toc-item.visible {
+		color: var(--toc-current);
+	}
+
+	& .visible .toc-badge-index {
+		color: var(--card-bg);
+		background: var(--toc-current);
+	}
+
+	& .toc-active-indicator {
+		border-radius: 0.75rem;
+		background: color-mix(in oklab, var(--primary) 12%, transparent);
+		box-shadow: none;
+	}
+
+	& .toc-item:focus-visible {
+		outline: 2px solid var(--toc-current);
+		outline-offset: -2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		& :is(.toc-item, .toc-active-indicator) {
+			transition: none;
+		}
+		& .toc-item:hover {
+			transform: none;
+		}
+	}
 }
 
 @media (max-width: 768px) {

@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 ---
 
 <div
@@ -20,7 +20,8 @@ import { Icon } from "astro-icon/components";
     var lastHidden = null;
 
     function updateVisibility() {
-      if (!indicator) return;
+      // Inner pages keep the wallpaper in the DOM but never show its arrow.
+      if (!indicator || !document.body.classList.contains("is-home")) return;
       var scrollTop = window.pageYOffset || document.documentElement.scrollTop;
       var hidden = scrollTop > 100;
       if (hidden === lastHidden) return;
@@ -31,7 +32,9 @@ import { Icon } from "astro-icon/components";
     function refreshIndicator() {
       indicator = document.getElementById("scroll-down-indicator");
       lastHidden = null;
-      updateVisibility();
+      // Do not force layout halfway through a swap. Swup has not applied
+      // the incoming grid and sidebar visibility yet.
+      requestAnimationFrame(updateVisibility);
     }
 
     window.addEventListener("scroll", updateVisibility, { passive: true });

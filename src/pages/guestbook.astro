@@ -2,7 +2,7 @@
 import { getEntry, render } from "astro:content";
 import Comment from "@components/comment/index.astro";
 import Markdown from "@components/common/Markdown.astro";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import { commentConfig, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -50,7 +50,7 @@ const description = i18n(I18nKey.guestbookDescription);
           </p>
         )}
       </div>
-      
+
       <Markdown class="mt-2">
         <Content />
       </Markdown>

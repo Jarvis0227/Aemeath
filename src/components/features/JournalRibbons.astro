@@ -1,0 +1,66 @@
+---
+import { Icon } from "astro-icon/components";
+import { profileConfig } from "@/config";
+import "@/styles/journal-ribbons.css";
+
+interface Props {
+	links: { name: string; url: string; icon: string }[];
+}
+const { links } = Astro.props;
+const designs = [
+	{ motif: "heart", spark: "♡" },
+	{ motif: "star", spark: "✦" },
+	{ motif: "flower", spark: "♡" },
+	{ motif: "heart", spark: "✧" },
+	{ motif: "shine", spark: "✦" },
+];
+---
+
+<div class="summer-ribbons" role="group" aria-label={`${profileConfig.name} 的社交链接`}>
+	{links.map((link, index) => {
+		const copy = link.url.startsWith("copy:");
+		const Tag = copy ? "button" : "a";
+		const label = link.name === "Email" ? "邮箱" : link.name;
+		const { motif, spark } = designs[index % designs.length];
+		const icon = link.name === "Email" ? "fa7-regular:envelope"
+			: link.name === "RSS" ? "fa7-solid:rss" : link.icon;
+		return (
+			<Tag {...(copy
+				? { type: "button", "data-home-wallpaper-copy": link.url.slice(5) }
+				: { href: link.url, rel: "me noopener noreferrer", target: "_blank" })}
+				class="journal-ribbon"
+				aria-label={copy ? `复制${label}` : label}>
+				<span class="ribbon-tail" aria-hidden="true">
+					<svg class="ribbon-fabric" viewBox="0 0 100 252">
+						<use href="#journal-r" fill="var(--cloth)" stroke="var(--thread)" stroke-width="1.6"/>
+						<use href="#journal-r" fill="url(#journal-l)"/>
+						<use href="#journal-r" fill="url(#journal-g)"/>
+						<use href="#journal-r" fill="url(#journal-tw)"/>
+						<path d="M2 248L50 224 98 248" fill="none" stroke="#fff8" stroke-width="2.5"/>
+						<path d="M1 248L50 224 99 248" fill="none" stroke="var(--thread)" stroke-width="4" opacity=".44" stroke-dasharray="1.4 1.6"/>
+						<g stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5.2 5.2" fill="none">
+							<use href="#journal-seam" y="1" opacity=".66" stroke="var(--thread)" stroke-width="3.7"/>
+							<use href="#journal-seam" stroke="#fffbea" stroke-width="2.7"/>
+						</g>
+						<g class="ribbon-embroidery" color="#fffbe8" fill="currentColor">
+							<use href="#journal-sprig"/>
+							<use href={`#journal-${motif}`} x="50" y="201"/>
+						</g>
+						<g transform="translate(50 156)">
+							<circle r="33" cy="2" fill="var(--thread)" opacity=".7"/>
+							<circle r="33" fill="#fffbec" stroke="#fffdf9" stroke-width="2"/>
+							<circle r="29" fill="url(#journal-tw)" opacity=".33" stroke="var(--thread)" stroke-width="2"/>
+							<circle r="29" fill="none" stroke="var(--thread)" opacity=".86" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3.2 4.1"/>
+						</g>
+					</svg>
+					<span class="ribbon-peek"></span>
+					<span class="ribbon-seal"><Icon is:inline name={icon} /></span>
+					<span class="ribbon-word">{label}</span>
+				</span>
+				<span class="ribbon-burst" aria-hidden="true">
+					<i>{spark}</i><i>{spark}</i><i>{spark}</i>
+				</span>
+			</Tag>
+		);
+	})}
+</div>

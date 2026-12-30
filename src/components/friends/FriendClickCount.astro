@@ -1,0 +1,22 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props {
+	site: string;
+	title: string;
+	isOwnSite?: boolean;
+}
+
+const { site, title, isOwnSite = false } = Astro.props;
+---
+
+<span
+	class="friend-click-count"
+	data-friend-clicks-for={isOwnSite ? undefined : site}
+	title={isOwnSite ? "本站总访问次数" : "从本站点击次数"}
+	aria-label={isOwnSite ? "本站总访问次数" : `${title}，从本站点击次数`}
+>
+	<Icon is:inline name="material-symbols:ads-click-rounded" aria-hidden="true" />
+	<span data-friend-clicks-value={isOwnSite ? undefined : true} data-friend-site-pageviews={isOwnSite ? true : undefined} aria-live="polite">…</span>
+	<span class="friend-click-count-unit" aria-hidden="true">次</span>
+</span>

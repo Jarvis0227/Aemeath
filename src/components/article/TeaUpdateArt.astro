@@ -1,0 +1,76 @@
+---
+interface Props {
+	kind: "reactions" | "younuo" | "anbao";
+}
+
+const { kind } = Astro.props;
+const reactions = [
+	{ label: "喜欢", file: "heart" },
+	{ label: "点赞", file: "like" },
+	{ label: "喝茶", file: "tea" },
+	{ label: "抱抱", file: "hug" },
+	{ label: "开心", file: "happy" },
+	{ label: "晚安", file: "night" },
+];
+const stickerGroup = kind === "anbao" ? "岸宝" : "尤诺宝宝";
+const stickers = kind === "anbao"
+	? ["探头", "躺平", "思考", "没电", "催更", "递茶"]
+	: ["打招呼", "比心", "喝茶", "贴贴", "吃瓜", "晚安"];
+const items = kind === "reactions"
+	? reactions.map(({ label, file }) => ({ label, src: `/images/chat/reactions/${file}-v1.webp` }))
+	: stickers.map((label) => ({ label, src: `/assets/waline-emojis/${kind}/${encodeURIComponent(`${kind}_${label}`)}.webp` }));
+---
+
+<div class="tea-update-art-shell not-prose">
+<div class="tea-update-art" data-kind={kind} role="group" aria-label={kind === "reactions" ? "六种小猫消息回应" : `${stickerGroup}表情选摘`}>
+	{items.map(({ label, src }) => (
+		<figure>
+			<img src={src} alt={kind === "reactions" ? `${label}小猫回应` : `${stickerGroup}·${label}`} width="104" height="104" loading="lazy" />
+			<figcaption>{label}</figcaption>
+		</figure>
+	))}
+</div>
+</div>
+
+<style>
+	.tea-update-art-shell {
+		container-type: inline-size;
+	}
+	.tea-update-art {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.2rem 0.75rem;
+		margin: 1.8rem 0;
+		padding-block: 0.6rem;
+	}
+	.tea-update-art figure {
+		min-width: 0;
+		margin: 0;
+		text-align: center;
+	}
+	.tea-update-art img {
+		display: block;
+		width: 100%;
+		max-width: 104px;
+		height: auto;
+		aspect-ratio: 1;
+		object-fit: contain;
+		margin: 0 auto;
+		border: 0;
+		border-radius: 0;
+	}
+	.tea-update-art[data-kind="reactions"] img {
+		max-width: 76px;
+	}
+	.tea-update-art figcaption {
+		margin-top: 0.6rem;
+		font-size: 0.8rem;
+		color: var(--tea-muted);
+		line-height: 1.6;
+	}
+	@container (min-width: 660px) {
+		.tea-update-art {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+	}
+</style>

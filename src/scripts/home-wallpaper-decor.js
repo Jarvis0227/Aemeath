@@ -165,20 +165,22 @@ export {};
 
 	const waitForIntroCompletion = (callback) => {
 		const intro = document.getElementById("home-portfolio-intro");
-		if (!intro || intro.classList.contains("is-complete")) {
+		if (!intro || intro.matches(".is-complete, .is-finishing")) {
 			callback();
 			return;
 		}
 
 		let completed = false;
-		const finish = () => {
+		const finish = (event) => {
 			if (completed) return;
 			completed = true;
 			window.removeEventListener("home-portfolio-intro-complete", finish);
-			callback();
+			window.removeEventListener("home-portfolio-intro-reveal", finish);
+			callback(event?.type === "home-portfolio-intro-reveal");
 		};
 
 		window.addEventListener("home-portfolio-intro-complete", finish);
+		window.addEventListener("home-portfolio-intro-reveal", finish);
 		window.requestAnimationFrame(() => {
 			if (intro.classList.contains("is-complete")) finish();
 		});
@@ -230,8 +232,16 @@ export {};
 		};
 
 		Promise.all(images.map(waitForImage)).then(() => {
-			waitForIntroCompletion(() => {
+			waitForIntroCompletion((duringLift) => {
 				if (!decor.isConnected) return;
+				decor.style.setProperty("--journal-delay", duringLift ? "520ms" : "0ms");
+				// On a return visit the wallpaper is already fading in. Let the
+				// newly inserted card and stickers start on the next visible paint.
+				if (!replay && document.documentElement.classList.contains("route-inner-to-home")) {
+					wallpaper?.classList.add("home-wallpaper-motion-ready");
+					decor.classList.add("is-ready");
+					return;
+				}
 				window.requestAnimationFrame(() => {
 					wallpaper?.classList.add("home-wallpaper-motion-ready");
 					window.requestAnimationFrame(() => {
@@ -279,6 +289,7 @@ export {};
 
 			sticker.addEventListener("pointerdown", (event) => {
 				if (event.button !== 0 && event.pointerType !== "touch") return;
+				event.preventDefault();
 
 				const wallpaperRect = wallpaper.getBoundingClientRect();
 				const stickerRect = sticker.getBoundingClientRect();
@@ -428,28 +439,28 @@ export {};
 		}
 
 		const copyLinks = decor.querySelectorAll("[data-home-wallpaper-copy]");
-		const toast = decor.querySelector("[data-home-wallpaper-copy-toast]");
-		if (!(toast instanceof HTMLElement) || copyLinks.length === 0) return;
+		if (copyLinks.length === 0) return;
 
 		decor.dataset.copyBound = "true";
-		let toastTimer = 0;
-
-		const showToast = (message, isError = false) => {
+		const timers = new WeakMap();
+		const showToast = (toast, message, isError = false) => {
 			toast.textContent = message;
 			toast.classList.toggle("is-error", isError);
 			toast.classList.add("is-visible");
-			window.clearTimeout(toastTimer);
-			toastTimer = window.setTimeout(() => {
+			window.clearTimeout(timers.get(toast));
+			timers.set(toast, window.setTimeout(() => {
 				toast.classList.remove("is-visible");
-			}, 1800);
+			}, 1800));
 		};
 
 		copyLinks.forEach((copyLink) => {
+			const toast = copyLink.closest("article")?.querySelector("[data-home-wallpaper-copy-toast]");
+			if (!(toast instanceof HTMLElement)) return;
 			copyLink.addEventListener("click", async (event) => {
 				event.preventDefault();
 				const value = copyLink.getAttribute("data-home-wallpaper-copy")?.trim();
 				if (!value) {
-					showToast("复制失败，请手动复制", true);
+					showToast(toast, "复制失败，请手动复制", true);
 					return;
 				}
 
@@ -460,7 +471,7 @@ export {};
 				} catch {
 					// Clipboard access can be denied or unavailable outside a secure context.
 				}
-				showToast(copied ? "已复制" : "复制失败，请手动复制", !copied);
+				showToast(toast, copied ? "已复制" : "复制失败，请手动复制", !copied);
 			});
 		});
 	};
@@ -469,6 +480,7 @@ export {};
 	bindHomeWallpaperCopyLinks();
 	document.addEventListener("astro:page-load", bindHomeWallpaperStickers);
 	document.addEventListener("astro:page-load", bindHomeWallpaperCopyLinks);
+	document.addEventListener("swup:content:replace", bindHomeWallpaperStickers);
 	document.addEventListener("swup:page:view", bindHomeWallpaperStickers);
 	document.addEventListener("swup:page:view", bindHomeWallpaperCopyLinks);
 })();

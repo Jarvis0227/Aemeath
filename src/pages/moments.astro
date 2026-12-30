@@ -1,11 +1,11 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import { getEnabledFriends, siteConfig } from "@/config";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { loadFriendsFeed } from "@/utils/friends-feed";
 
-const friends = getEnabledFriends();
+const friends = getEnabledFriends().filter((friend) => !Array.isArray(friend.rss) || friend.rss.length > 0);
 const feed = await loadFriendsFeed(friends);
 const title = "朋友圈";
 const description = "把友链博客最近写下的文章，收进一条轻盈的时间线。";
@@ -247,7 +247,7 @@ const randomArticleItems = JSON.stringify(
 			<div class="moments-empty card-base">
 				<Icon is:inline name="material-symbols:rss-feed-rounded" aria-hidden="true" />
 				<h2>暂时还没有读到更新</h2>
-				<p>友链站点可能暂未提供 RSS / Atom，下一次构建时会再次尝试探测。</p>
+				<p>{friends.length ? "暂时没有读取到文章，下次构建时将再次尝试。" : "示例项目未开启订阅。在 friendsConfig.ts 中给博客填写 RSS 或 Atom 地址，重新构建后就能在这里阅读近况。"}</p>
 			</div>
 		)}
 	</section>
@@ -286,6 +286,7 @@ const randomArticleItems = JSON.stringify(
 				runtime.activeShell = null;
 			};
 
+			let startRandomArticle;
 			const randomArticleCard = shell.querySelector("[data-random-article]");
 			if (randomArticleCard instanceof HTMLElement) {
 				const rawItems = randomArticleCard.dataset.items || "[]";
@@ -538,7 +539,7 @@ const randomArticleItems = JSON.stringify(
 				cleanups.push(() => refreshButton?.removeEventListener("click", handleRandomArticleRefresh));
 				autoRandomButton?.addEventListener("click", handleAutoRandomToggle);
 				cleanups.push(() => autoRandomButton?.removeEventListener("click", handleAutoRandomToggle));
-				loadRandomArticles();
+				startRandomArticle = loadRandomArticles;
 				const randomArticleTimer = window.setInterval(() => {
 					if (!autoRandomEnabled || candidates.length < 2) return;
 					if (secondsUntilRandom <= 1) {
@@ -578,7 +579,8 @@ const randomArticleItems = JSON.stringify(
 				const renderMomentsPage = () => {
 					const start = (momentsCurrentPage - 1) * momentsPageSize;
 					momentsCards.forEach((card, index) => {
-						card.hidden = index < start || index >= start + momentsPageSize;
+						const hidden = index < start || index >= start + momentsPageSize;
+						if (card.hidden !== hidden) card.hidden = hidden;
 					});
 					momentsPagination.classList.toggle("is-visible", momentsTotalPages > 1);
 					if (momentsIndicator) {
@@ -642,6 +644,10 @@ const randomArticleItems = JSON.stringify(
 				renderMomentsPage();
 			}
 
+			// Starting the original swap animation reads offsetWidth. Apply the
+			// requested page first so that only its cards participate in layout.
+			startRandomArticle?.();
+
 			const momentFlowHosts = Array.from(shell.querySelectorAll("[data-moment-flow]"));
 			const momentFlowReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -702,7 +708,13 @@ const randomArticleItems = JSON.stringify(
 					const rect = host.getBoundingClientRect();
 					width = rect.width;
 					height = rect.height;
-					if (!width || !height) return;
+					// Pagination hides entire cards. ResizeObserver restarts their
+					// animation when they have a layout box again.
+					if (!width || !height) {
+						cancelAnimationFrame(animationFrame);
+						animationFrame = 0;
+						return;
+					}
 					dpr = Math.min(window.devicePixelRatio || 1, 2);
 					canvas.width = Math.round(width * dpr);
 					canvas.height = Math.round(height * dpr);
@@ -710,14 +722,11 @@ const randomArticleItems = JSON.stringify(
 					canvas.style.height = `${height}px`;
 					context.setTransform(dpr, 0, 0, dpr, 0, 0);
 					particles = Array.from({ length: particleCount }, createParticle);
+					if (!animationFrame) animationFrame = requestAnimationFrame(draw);
 				};
 
 				const draw = (now) => {
-					if (stopped || !host.isConnected) return;
-					if (!width || !height) {
-						if (!momentFlowReducedMotion) animationFrame = requestAnimationFrame(draw);
-						return;
-					}
+					if (stopped || !host.isConnected || !width || !height) return;
 					const dt = Math.min(32, now - last);
 					last = now;
 					context.clearRect(0, 0, width, height);
@@ -788,7 +797,6 @@ const randomArticleItems = JSON.stringify(
 					resizeObserver.observe(host);
 				}
 				window.addEventListener("resize", resize, { passive: true });
-				animationFrame = requestAnimationFrame(draw);
 				cleanups.push(stop);
 			}
 		};

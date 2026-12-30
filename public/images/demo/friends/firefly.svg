@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>林间的萤火</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#123C55"/><stop offset="1" stop-color="#0E826F"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#FDF282"/><stop offset="1" stop-color="#E3FB75" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="48" cy="48" r="48" fill="url(#sky)"/>
+  <circle cx="41" cy="59" r="33" fill="url(#light)"/>
+  <g transform="rotate(28 48 48)">
+    <path d="M46 35C41 8 14 23 22 43Q28 57 46 41M50 35C55 8 82 23 74 43Q68 57 50 41" fill="#EBFFFA" stroke="#ACFADF" stroke-width="2"/>
+    <path d="M45 32Q44 20 37 16M51 32Q52 20 59 16" stroke="#FDFFE8" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <rect x="39" y="31" width="18" height="32" rx="9" fill="#173D44"/>
+    <circle cx="48" cy="60" r="11" fill="#FFEF75" stroke="#FFF5B3" stroke-width="3"/>
+  </g>
+  <path d="m73 56 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#FFFAA3"/>
+  <circle cx="20" cy="37" r="2" fill="#FFF9AD"/>
+</svg>

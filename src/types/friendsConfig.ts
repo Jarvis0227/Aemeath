@@ -4,11 +4,12 @@ export type FriendLink = {
 	imgurl: string; // 头像图片URL
 	desc: string; // 友链描述
 	siteurl: string; // 友链地址
-	rss?: string | string[]; // RSS/Atom 地址，可留空并由朋友圈页面自动探测
+	rss?: string | string[]; // RSS/Atom 地址，省略时自动探测，空数组 [] 跳过订阅
 	screenshot?: string; // 站点截图 URL（供后续友链展示或维护使用）
 	tags?: string[]; // 标签数组
 	recommended?: boolean; // 是否使用推荐友链样式
 	recommendationReason?: string; // 推荐理由，用于友链评选说明
+	recommendationMonth?: number; // 推荐月份
 	recommendedTier?: "full" | "degraded"; // 推荐友链层级，降级推荐仅保留静态卡片装饰
 	temporarilyUnavailable?: boolean; // 手动显示暂时失联状态
 	visibilityStatus?: "normal" | "temporarily_unavailable" | "policy_violation";

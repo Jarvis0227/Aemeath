@@ -1,0 +1,339 @@
+/* The width preference controls desktop columns. A narrow centre column can
+   still fit a pair of cards and phones never overflow the page. */
+#post-list-container {
+	/* Containment on the cards themselves prevents subgrid track sizing. */
+	container-type: inline-size;
+	transition: opacity .2s ease, transform .2s ease;
+}
+#post-list-container.layout-switching {
+	opacity: 0;
+	transform: translateY(8px);
+}
+#post-list-container.post-grid-auto {
+	display: grid;
+	--column-min: min(var(--post-card-min-width, 340px), clamp(294px, 22vw, 340px));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--column-min)), 1fr));
+	gap: 1rem;
+}
+
+#post-list-container .post-card-wrapper {
+	--post-ink: color-mix(in oklab, var(--text-color) 82%, var(--primary));
+	--post-body: color-mix(in oklab, var(--post-ink) 81%, var(--card-bg));
+	--post-muted: color-mix(in oklab, var(--post-ink) 67%, var(--card-bg));
+	--post-accent: color-mix(in oklab, var(--primary) 61%, var(--text-color));
+	--post-rule: color-mix(in oklab, var(--post-ink) 12%, transparent);
+	min-width: 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+#post-list-container .post-card-wrapper.is-annual-review {
+	--card-bg: #fff8cb;
+	--card-bg-transparent: rgb(255 248 203 / 88%);
+	--surface-rule: #efd178;
+	--home-card-pattern-a: #e59e08;
+	--home-card-pattern-b: #ce870b;
+	--home-card-pattern-c: #f3ae28;
+	background-image: linear-gradient(125deg, #ffffff61, transparent 65%, #ffe45945);
+}
+html.dark #post-list-container .post-card-wrapper.is-annual-review {
+	--card-bg: #372f20;
+	--card-bg-transparent: rgb(55 47 32 / 90%);
+	--surface-rule: #896d33;
+	background-image: linear-gradient(125deg, #ffcf4612, transparent 65%, #ffc0381a);
+}
+#post-list-container .post-card-image {
+	order: -1;
+	position: relative;
+	flex: none;
+	min-width: 0;
+	aspect-ratio: 2;
+}
+#post-list-container .post-card-image .cover-image-container {
+	position: absolute;
+	inset: 0;
+	min-height: 0;
+	mask-image: linear-gradient(to bottom, black 65%, transparent);
+}
+#post-list-container .post-card-image picture,
+#post-list-container .post-card-image img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+}
+/* The title is the card's one native article link. Keep the independent
+   category, tag and update links above its extended hit area. */
+#post-list-container .post-card-title::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+#post-list-container .post-meta a {
+	position: relative;
+	z-index: 2;
+}
+#post-list-container .post-card-badges,
+#post-list-container .post-card-update-badge {
+	position: absolute;
+	top: 9px;
+	right: 9px;
+	z-index: 3;
+	max-width: calc(100% - 18px);
+}
+#post-list-container .post-card-badges {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: .36rem;
+	pointer-events: none;
+}
+#post-list-container .post-card-badge {
+	--badge-ink: #85581c;
+	--badge-paper: #fffae9;
+	display: inline-flex;
+	align-items: center;
+	gap: .35rem;
+	padding: .28rem .53rem;
+	border-radius: 8px;
+	font-size: max(.72rem, 11px);
+	font-weight: 650;
+	line-height: 1.35;
+	letter-spacing: .02em;
+	color: var(--badge-ink);
+	background: color-mix(in oklab, var(--badge-paper) 95%, transparent);
+	box-shadow: 0 2px 8px rgb(21 36 60 / 10%), inset 0 0 0 1px rgb(255 255 255 / 45%);
+}
+#post-list-container .post-card-badge svg {
+	flex: none;
+	font-size: 1.2em;
+}
+#post-list-container .is-annual-review .post-card-system-badge {
+	--badge-ink: #754508;
+	--badge-paper: #ffef9f;
+	--friend-recommendation-star-size: 1.35em;
+}
+html.dark #post-list-container .is-annual-review .post-card-system-badge {
+	--badge-ink: #ffe7a4;
+	--badge-paper: #604616;
+}
+#post-list-container .post-card-monthly-badge {
+	--badge-ink: #594a95;
+	--badge-paper: #f5f1ff;
+	--icon-accent: #9074cc;
+}
+#post-list-container .post-card-update-badge {
+	--badge-ink: #2b5b94;
+	--badge-paper: #eff8ff;
+	text-decoration: none;
+}
+#post-list-container .post-card-update-badge:hover {
+	background: white;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+#post-list-container .post-card-content {
+	min-width: 0;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	padding: .88rem 1.08rem .9rem;
+}
+#post-list-container .post-card-title {
+	display: block;
+	min-width: 0;
+	color: var(--post-ink);
+	font-size: max(17px, 1.075rem);
+	line-height: 1.43;
+	letter-spacing: normal;
+	font-weight: 700;
+	/* Prefer punctuation and spaces, but let a long phrase fit on narrow cards. */
+	word-break: keep-all;
+	text-wrap: pretty;
+	overflow-wrap: anywhere;
+	transition: color .2s;
+}
+#post-list-container .post-title-force-break {
+	white-space: pre-line;
+}
+#post-list-container .post-card-title:is(:hover, :focus-visible) {
+	color: var(--post-accent);
+}
+#post-list-container.grid-mode .has-cover .post-card-content {
+	padding-top: .25rem;
+}
+#post-list-container .post-meta {
+	margin: 0 0 .55rem;
+	gap: .3rem .9rem;
+	color: var(--post-muted);
+	line-height: 1.4;
+}
+#post-list-container .post-meta .text-sm {
+	font-size: max(.8rem,12px);
+	color: inherit;
+	line-height: 1.45;
+}
+#post-list-container .post-meta .link-lg {
+	padding: 0;
+	margin: 0;
+}
+#post-list-container .post-meta .link-lg:hover {
+	color: var(--post-accent);
+	background: transparent;
+	text-decoration: underline;
+	text-underline-offset: .22em;
+}
+#post-list-container .post-meta .meta-icon {
+	color: var(--post-accent);
+	width: auto;
+	height: auto;
+	margin-right: .35rem;
+}
+#post-list-container .post-meta .text-xl { font-size: 1.04rem; }
+#post-list-container .post-meta .pinned-btn {
+	padding: .1rem .45rem;
+	color: var(--post-accent);
+	gap: .23rem;
+	border-radius: 7px;
+}
+#post-list-container .post-meta .post-meta-tags .meta-icon {
+	--icon-accent: #9689dc;
+	color: color-mix(in oklab, var(--icon-accent) 76%, var(--post-ink));
+}
+#post-list-container .post-meta-tags-list {
+	flex-wrap: wrap;
+	row-gap: .2rem;
+}
+#post-list-container .post-meta-tags-list a { white-space: normal; overflow-wrap: anywhere; }
+#post-list-container .description {
+	margin: .42rem 0 .85rem;
+	font-size: max(.875rem, 13px);
+	line-height: 1.72;
+	color: var(--post-body);
+	overflow-wrap: anywhere;
+}
+#post-list-container .post-card-copy {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+#post-list-container .description-clamped > span {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: var(--descriptionClampLines);
+}
+#post-list-container .stats {
+	margin-top: auto;
+	padding-top: .72rem;
+	color: var(--post-muted);
+	font-variant-numeric: tabular-nums;
+	gap: .32rem .95rem;
+	border-top: 1px solid var(--post-rule);
+}
+#post-list-container .stats > span { display: none; }
+#post-list-container .stats > div:first-child { margin-right: auto; }
+#post-list-container .stats > div { white-space: nowrap; }
+#post-list-container .stats svg {
+	--icon-accent: color-mix(in oklab, var(--primary) 72%, var(--post-muted));
+	color: var(--post-muted);
+}
+#post-list-container .post-card-wrapper:has(.post-card-title:focus-visible) {
+	outline: 2px solid var(--primary);
+	outline-offset: -3px;
+}
+#post-list-container .post-card-title:focus-visible { outline: none; }
+#post-list-container .post-card-wrapper a:not(.post-card-title):focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+/* Share one row for title and excerpt so the excerpt always follows its title. */
+@supports (grid-template-rows: subgrid) {
+	#post-list-container.post-grid-auto .post-card-wrapper {
+		display: grid;
+		grid-template-rows: subgrid;
+		grid-row: span 4;
+		row-gap: 0;
+	}
+	#post-list-container.post-grid-auto .post-card-image {
+		grid-row: 1;
+		justify-self: stretch;
+		align-self: start;
+	}
+	#post-list-container.post-grid-auto .post-card-content {
+		display: grid;
+		grid-row: 2 / 5;
+		grid-template-rows: subgrid;
+		row-gap: 0;
+	}
+	#post-list-container.post-grid-auto .no-cover .post-card-content {
+		grid-row: 1 / 5;
+		display: flex;
+	}
+	/* A shorter title leaves space for additional complete lines in that card. */
+	@container (min-width: 604px) {
+		#post-list-container.post-grid-auto .has-cover .description-clamped {
+			container: post-excerpt / size;
+			flex: 1 0 calc(var(--descriptionClampLines) * 1lh);
+		}
+	}
+	@container post-excerpt (height >= 3lh) {
+		#post-list-container .description-clamped > span {
+			-webkit-line-clamp: max(3, var(--descriptionClampLines));
+		}
+	}
+}
+
+#post-list-container.list-mode .post-card-wrapper { flex-direction: row-reverse; }
+#post-list-container.list-mode .post-card-badges { max-width: calc(33% - 14px); }
+#post-list-container.list-mode .post-card-content { padding: 1.3rem 1.45rem; }
+#post-list-container.list-mode .post-card-image {
+	width: 33%;
+	aspect-ratio: auto;
+}
+#post-list-container.list-mode .post-card-image .cover-image-container {
+	mask-image: linear-gradient(to left, black 72%, transparent);
+}
+#post-list-container.list-mode .post-card-title { font-size: clamp(17px, 3cqi, 1.45rem); }
+@container (max-width: 690px) {
+	#post-list-container .post-card-content { padding-inline: .86rem; }
+	#post-list-container .post-meta { gap: .25rem .56rem; }
+	#post-list-container .post-meta .meta-icon { margin-right: .23rem; }
+	#post-list-container .stats { column-gap: .65rem; }
+}
+@container (max-width: 540px) {
+	#post-list-container.list-mode .post-card-content { padding: .9rem; }
+	#post-list-container.list-mode .post-card-image {
+		align-self: flex-start;
+		width: 32%;
+		aspect-ratio: 1.45;
+	}
+	#post-list-container.list-mode .post-card-title {
+		font-size: 1.08rem;
+		word-break: normal;
+	}
+	#post-list-container.list-mode .post-meta { gap: .4rem; }
+	#post-list-container.list-mode .post-card-badge {
+		max-width: 100%;
+		font-size: .64rem;
+		gap: .2rem;
+		padding-inline: .32rem;
+		box-shadow: none;
+	}
+	#post-list-container.list-mode .post-card-image .cover-image-container {
+		mask-image: linear-gradient(to bottom, black 68%, transparent);
+	}
+	#post-list-container.list-mode .post-card-update-badge,
+	#post-list-container.list-mode .post-card-badges {
+		top: calc(32cqi / 1.45 + .5rem);
+		right: .45rem;
+	}
+	#post-list-container.list-mode .post-card-badges { max-width: 32%; }
+}
+@media (prefers-reduced-motion: reduce) {
+	#post-list-container,
+	#post-list-container .post-card-title { transition: none; }
+}

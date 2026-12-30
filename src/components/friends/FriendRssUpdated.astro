@@ -1,0 +1,22 @@
+---
+import type { FriendRssUpdate } from "@/utils/friend-rss-updates";
+
+interface Props {
+	update?: FriendRssUpdate;
+	title: string;
+}
+
+const { update, title } = Astro.props;
+const rssDate = update?.date.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" });
+const rssLabel = update
+	? `${update.stale ? "RSS 缓存" : "RSS"} 最近文章时间：${rssDate}，${update.title}`
+	: `${title}，RSS 暂无有效更新日期`;
+---
+
+{update ? (
+	<time class="friend-rss-updated" datetime={update.date.toISOString()} title={rssLabel} aria-label={rssLabel}>
+		最近更新于 {rssDate}
+	</time>
+) : (
+	<span class="friend-rss-updated" title={rssLabel}>RSS 暂无</span>
+)}

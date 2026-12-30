@@ -25,7 +25,7 @@ import remarkAdmonitionToBlockquoteCallout from "remark-admonition-to-blockquote
 import remarkDirective from "remark-directive"; /* Handle directives */
 import remarkMath from "remark-math";
 import remarkSectionize from "remark-sectionize";
-import { expressiveCodeConfig, fontConfig, fontsList, plantumlConfig, siteConfig } from "./src/config";
+import { chatConfig, expressiveCodeConfig, fontConfig, fontsList, plantumlConfig, siteConfig } from "./src/config";
 import { collectUsedFontCssVars } from "./src/utils/fontHelper";
 import I18nKey from "./src/i18n/i18nKey";
 import { i18n } from "./src/i18n/translation";
@@ -129,9 +129,14 @@ export default defineConfig({
 			ignore: (targetUrl) => {
 				// Pure owns navigation through Astro and persists its header.
 				if (document.documentElement.dataset.siteTheme === "pure") return true;
-				const targetPath = targetUrl.split(/[?#]/)[0] || "/";
-				const currentPath = window.location.pathname;
-				return targetPath === "/portfolio/" || currentPath === "/portfolio/";
+				const standalone = (value) => {
+					const path = new URL(value, window.location.href).pathname.replace(/\/+$/u, "");
+					// The December opening owns the entire viewport and scroll position.
+					return path === "/portfolio" || path === "/posts/monthly-2026-12" ||
+						path === "/chat" || path.startsWith("/chat/");
+				};
+				// The chat family reloads its layout; ChatPageTransitions animates both documents.
+				return standalone(targetUrl) || standalone(window.location.href);
 			},
 			updateHead: true,
 			updateBodyClass: false,
@@ -225,6 +230,7 @@ export default defineConfig({
 				// 根据页面开关配置过滤sitemap
 				const url = new URL(page);
 				const pathname = url.pathname;
+				if (pathname.startsWith("/chat/") && !chatConfig.enabled) return false;
 
 				if (pathname === "/friends/" && !siteConfig.pages.friends) {
 					return false;
@@ -314,8 +320,14 @@ export default defineConfig({
 	vite: {
 		plugins: [tailwindcss()],
 		server: {
+			proxy: chatConfig.enabled ? {
+				"/chat-api": {
+					target: "http://127.0.0.1:8788",
+					ws: true,
+				},
+			} : undefined,
 			watch: {
-				ignored: ["**/package/**"],
+				ignored: ["**/package/**", "**/.artifacts/**"],
 			},
 		},
 		resolve: {

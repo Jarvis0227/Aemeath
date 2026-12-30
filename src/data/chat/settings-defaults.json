@@ -1,0 +1,37 @@
+{
+	"preferences": {
+		"mentionEmail": false,
+		"messageSound": false,
+		"pokeSound": true,
+		"browserNotifications": false,
+		"quietEnabled": false,
+		"quietStart": "22:00",
+		"quietEnd": "08:00",
+		"fontSize": 14,
+		"density": "comfortable",
+		"autoLoadImages": true
+	},
+	"room": {
+		"announcementEnabled": true,
+		"announcement": "欢迎来这里坐坐，分享日常，也听听彼此的故事。",
+		"guestCanSpeak": true,
+		"xiaoaiChatScope": "off",
+		"xiaoaiSummaryScope": "admin",
+		"xiaoaiModel": "default",
+		"xiaoaiOpenAIModel": "",
+		"xiaoaiOpenAIBaseURL": "",
+		"xiaoaiReasoningEffort": "low",
+		"xiaoaiFallbackModel": "deepseek-flash",
+		"xiaoaiCallsPerMinute": 2,
+		"sendIntervalSeconds": 0,
+		"imageUploads": true,
+		"voiceMessages": true,
+		"maxImageKB": 5120,
+		"allMuted": false,
+		"unusedImageDays": 7,
+		"backupEnabled": false,
+		"backupIntervalHours": 24,
+		"backupKeep": 7,
+		"pinnedMessageId": 0
+	}
+}

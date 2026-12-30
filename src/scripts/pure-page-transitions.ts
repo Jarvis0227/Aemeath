@@ -165,25 +165,25 @@ import { navigate } from "astro:transitions/client";
 		const nextHeader = next.querySelector(".pure-header");
 		if (header && nextHeader) {
 			// The header itself persists. Only update the current-route indicators.
+			const nextLinks = new Map<string, Element>();
+			for (const link of nextHeader.querySelectorAll("a[href]")) {
+				const href = link.getAttribute("href") ?? "";
+				if (!nextLinks.has(href)) nextLinks.set(href, link);
+			}
 			header.querySelectorAll("a[href]").forEach((link) => {
-				const match = Array.from(nextHeader.querySelectorAll("a[href]")).find(
-					(candidate) =>
-						candidate.getAttribute("href") === link.getAttribute("href"),
-				);
+				const match = nextLinks.get(link.getAttribute("href") ?? "");
 				const current = match?.getAttribute("aria-current");
 				if (current) link.setAttribute("aria-current", current);
 				else link.removeAttribute("aria-current");
 			});
-			header
-				.querySelectorAll(".pure-nav-group > summary")
-				.forEach((summary, index) => {
-					summary.classList.toggle(
-						"is-current",
-						nextHeader
-							.querySelectorAll(".pure-nav-group > summary")
-							[index]?.classList.contains("is-current") ?? false,
-					);
-				});
+			const groups = ".pure-nav-group > summary";
+			const nextGroups = nextHeader.querySelectorAll(groups);
+			header.querySelectorAll(groups).forEach((summary, index) => {
+				summary.classList.toggle(
+					"is-current",
+					nextGroups[index]?.classList.contains("is-current") ?? false,
+				);
+			});
 		}
 		const id = navigationId;
 		const complete = () => {
@@ -202,6 +202,14 @@ import { navigate } from "astro:transitions/client";
 	});
 
 	const visit = (destination: URL) => {
+		// Enter the tea room with its standalone layout and panel animations.
+		if (
+			/^\/chat\/?$/u.test(destination.pathname) &&
+			!/^\/chat(?:\/|$)/u.test(location.pathname)
+		) {
+			location.assign(destination.href);
+			return;
+		}
 		const request = navigate(destination.href);
 		const id = navigationId;
 		void request.catch((error) => {

@@ -1,0 +1,28 @@
+---
+import { Icon } from "astro-icon/components";
+import type { HTMLAttributes } from "astro/types";
+import { getSiteIconBody } from "@/constants/site-icons";
+
+interface Props extends HTMLAttributes<"svg"> {
+	name: string;
+	size?: number | string;
+	width?: number | string;
+	height?: number | string;
+	"is:inline"?: boolean;
+}
+
+const { name, size, "is:inline": inline = true, ...attrs } = Astro.props;
+const body = getSiteIconBody(name);
+const svgAttrs: HTMLAttributes<"svg"> = {
+	width: size ?? "1em",
+	height: size ?? "1em",
+	"aria-hidden": attrs["aria-label"] || attrs["aria-labelledby"] ? undefined : "true",
+	focusable: "false",
+	...attrs,
+};
+---
+{body ? (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" data-icon={name} {...svgAttrs} set:html={body} />
+) : (
+	<Icon name={name} size={size} is:inline={inline} {...attrs} />
+)}

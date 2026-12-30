@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
 import { siteConfig } from "@/config/siteConfig";
 import I18nKey from "@/i18n/i18nKey";
@@ -62,15 +62,15 @@ const postUrlPrefix = url("/posts/");
   <div class="calendar-container">
     <div class="flex justify-between items-center mb-2">
         <button id="prev-month-btn" class="btn-plain rounded-lg w-8 h-8 flex items-center justify-center border border-(--glass-control-border) text-(--primary) hover:bg-transparent transition-colors" aria-label="Previous Month">
-            <Icon is:inline name="fa7-solid:chevron-left" class="text-sm" />
+            <Icon name="fa7-solid:chevron-left" class="text-sm" />
         </button>
         <div id="current-month-display" class="text-lg font-bold text-neutral-900 dark:text-neutral-100 cursor-pointer hover:text-(--primary) transition-colors select-none"></div>
         <div class="flex gap-2">
             <button id="reset-month-btn" class="btn-plain rounded-lg w-8 h-8 flex items-center justify-center border border-(--glass-control-border) text-(--primary) hover:bg-transparent transition-colors" aria-label="Back to Today">
-                <Icon is:inline name="fa7-solid:arrow-rotate-left" class="text-sm" />
+                <Icon name="fa7-solid:arrow-rotate-left" class="text-sm" />
             </button>
             <button id="next-month-btn" class="btn-plain rounded-lg w-8 h-8 flex items-center justify-center border border-(--glass-control-border) text-(--primary) hover:bg-transparent transition-colors" aria-label="Next Month">
-                <Icon is:inline name="fa7-solid:chevron-right" class="text-sm" />
+                <Icon name="fa7-solid:chevron-right" class="text-sm" />
             </button>
         </div>
     </div>

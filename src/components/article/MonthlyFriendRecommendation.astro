@@ -1,0 +1,333 @@
+---
+import FriendClickCount from "@components/friends/FriendClickCount.astro";
+import FriendLatency from "@components/friends/FriendLatency.astro";
+import FriendRecommendationEffects from "@components/friends/FriendRecommendationEffects.astro";
+import FriendRecommendationStar from "@components/friends/FriendRecommendationStar.astro";
+import FriendRssUpdated from "@components/friends/FriendRssUpdated.astro";
+import { getEnabledFriends } from "@/config";
+import friendAvatarColors from "@/constants/friend-avatar-colors.json";
+import { loadFriendRssUpdates, normalizeFriendUrl } from "@/utils/friend-rss-updates";
+import "@/styles/friend-recommendation-watermark.css";
+
+interface Props {
+	site: string;
+}
+
+const { site } = Astro.props;
+const friends = getEnabledFriends();
+const friend = friends.find((item) => item.siteurl === site);
+const rssUpdate = friend && (await loadFriendRssUpdates(friends)).get(normalizeFriendUrl(friend.siteurl));
+const homepage = friend?.screenshot;
+const label = friend?.recommendationMonth ? `${friend.recommendationMonth}月份推荐友链` : "推荐友链";
+const colors: Record<string, { hue: number; saturation: number }> = friendAvatarColors.colors;
+const avatarColor = friend && colors[friend.imgurl];
+const tagStyle = avatarColor && `--recommend-hue: ${avatarColor.hue}; --recommend-saturation: ${avatarColor.saturation}%;`;
+---
+
+<article class="monthly-recommendation-column">
+	{homepage && friend && (
+		<a class="monthly-recommendation-homepage" href={homepage} target="_blank" rel="noopener noreferrer" aria-label={`查看 ${friend.title} 的主页截图`}>
+			<img src={homepage} alt={`${friend.title} 主页截图`} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+		</a>
+	)}
+	{friend && <a class="monthly-recommendation-card" href={friend.siteurl} target="_blank" rel="noopener noreferrer" aria-label={`${friend.title}，${label}`} style={tagStyle || undefined} data-umami-event="friend-link-click" data-umami-event-site={friend.siteurl}>
+		<span class="monthly-recommendation-surface friend-recommendation-watermark" aria-hidden="true">
+			<img src={friend.imgurl} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+			<FriendRecommendationEffects />
+		</span>
+		<img class="monthly-recommendation-avatar" src={friend.imgurl} alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+		<span class="monthly-recommendation-identity">
+			<span class="monthly-recommendation-heading">
+				<strong data-sweep-text={friend.title}>{friend.title}</strong>
+				<FriendLatency site={friend.siteurl} />
+			</span>
+			<span class="monthly-recommendation-description">{friend.desc}</span>
+			<span class="monthly-recommendation-tags">
+				{friend.tags?.slice(0, 3).map((tag) => <span>{tag}</span>)}
+			</span>
+		</span>
+		<span class="monthly-recommendation-footer">
+			<span class="monthly-recommendation-footer-identity">
+				<span class="monthly-recommendation-badge">
+					<FriendRecommendationStar />
+					<span data-recommendation-badge data-sweep-text={label}>{label}</span>
+				</span>
+				<FriendRssUpdated update={rssUpdate} title={friend.title} />
+			</span>
+			<FriendClickCount site={friend.siteurl} title={friend.title} />
+		</span>
+	</a>}
+	<div class="monthly-recommendation-reason">
+		<div class="monthly-recommendation-label">推荐理由</div>
+		<slot />
+	</div>
+</article>
+
+<style>
+	.monthly-recommendation-column {
+		--recommend-gold: #c9870d;
+		--recommend-ink: #7d6b43;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		gap: 1rem;
+		padding: 0.8rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 1rem;
+		background: var(--card-bg);
+	}
+
+	:global(.dark) .monthly-recommendation-column {
+		--recommend-gold: #f6cf67;
+		--recommend-ink: #e0c994;
+	}
+
+	.monthly-recommendation-column :is(.monthly-recommendation-homepage, .monthly-recommendation-card) {
+		text-decoration: none;
+	}
+
+	.monthly-recommendation-homepage {
+		display: block;
+		overflow: hidden;
+		aspect-ratio: 16 / 10;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.7rem;
+		background: var(--btn-regular-bg);
+	}
+
+	.monthly-recommendation-column .monthly-recommendation-homepage img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		object-fit: cover;
+		object-position: top;
+		border-radius: 0;
+	}
+
+	.monthly-recommendation-column .monthly-recommendation-card {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		grid-template-columns: 48px minmax(0, 1fr);
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		min-height: 88px;
+		padding: 12px 14px;
+		border: 1px solid rgb(255 246 219 / 0.28);
+		border-radius: 10px 7px 12px 8px;
+		background: color-mix(in srgb, #fff1b8 25%, transparent);
+		box-shadow: 0 0.42rem 1.18rem color-mix(in srgb, #e7b83e 24%, transparent),
+			0 0 1.08rem color-mix(in srgb, #e7b83e 14%, transparent);
+		transition: box-shadow 220ms ease, background-color 220ms ease;
+	}
+
+	.monthly-recommendation-column .monthly-recommendation-card:is(:hover, :focus-visible) {
+		background: color-mix(in srgb, #ffeda4 36%, transparent);
+		box-shadow: 0 0.58rem 1.42rem color-mix(in srgb, #e7b83e 31%, transparent),
+			0 0 1.42rem color-mix(in srgb, #e7b83e 19%, transparent);
+	}
+
+	:global(.dark) .monthly-recommendation-column .monthly-recommendation-card {
+		background: color-mix(in srgb, #7a5714 22%, transparent);
+		box-shadow: 0 0.42rem 1.18rem color-mix(in srgb, #d39b24 19%, transparent),
+			0 0 1.08rem color-mix(in srgb, #d39b24 12%, transparent);
+	}
+
+	.monthly-recommendation-surface {
+		position: absolute;
+		inset: 0;
+		isolation: isolate;
+		overflow: hidden;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+
+	.monthly-recommendation-column .monthly-recommendation-surface img {
+		width: min(192px, 70%);
+		height: 100%;
+		margin: 0;
+		object-fit: cover;
+		opacity: 0.13;
+		mask-image: linear-gradient(to right, black 20%, transparent);
+	}
+
+	:global(.dark) .monthly-recommendation-column .monthly-recommendation-surface img {
+		opacity: 0.17;
+	}
+
+	.monthly-recommendation-footer {
+		position: relative;
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: start;
+		column-gap: 6px;
+	}
+
+	.monthly-recommendation-footer-identity {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 8px;
+	}
+
+	.monthly-recommendation-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.24rem;
+		min-height: 20px;
+		padding: 3px 6px;
+		border-radius: 6px;
+		background: color-mix(in srgb, #fff0b3 62%, transparent);
+		color: #9b650b;
+		font-size: 10px;
+		font-weight: 700;
+		line-height: 1;
+		white-space: nowrap;
+	}
+
+	.monthly-recommendation-footer :global(.friend-rss-updated) {
+		color: var(--content-meta);
+		font-size: 10px;
+		line-height: 20px;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.monthly-recommendation-footer :global(.friend-click-count) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		min-height: 20px;
+		color: #9a6a0b;
+		font-size: 10px;
+		font-weight: 500;
+		line-height: 1;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.monthly-recommendation-footer :global(.friend-click-count svg) {
+		width: 0.8rem;
+		height: 0.8rem;
+		flex: none;
+		color: #d69712;
+	}
+
+	.monthly-recommendation-card :global(.friend-click-count-unit) {
+		color: color-mix(in srgb, currentColor 72%, transparent);
+		font-size: 0.6rem;
+		font-weight: 700;
+	}
+
+	:global(.dark) .monthly-recommendation-footer :global(.friend-click-count) {
+		color: #f4cd6b;
+	}
+
+	:global(.dark) .monthly-recommendation-footer :global(.friend-click-count svg) {
+		color: #f1be4c;
+	}
+
+	:global(.dark) .monthly-recommendation-badge {
+		background: #55451b;
+		color: #f2cf78;
+	}
+
+	.monthly-recommendation-column .monthly-recommendation-avatar {
+		position: relative;
+		width: 48px;
+		height: 48px;
+		margin: 0;
+		border: 1px solid color-mix(in srgb, #efbd46 48%, #fff1b8);
+		border-radius: 50%;
+		box-shadow: 0 0.18rem 0.55rem rgb(211 154 25 / 0.13), 0 0 0.82rem rgb(244 190 54 / 0.34);
+		object-fit: cover;
+		transition: scale 220ms ease;
+	}
+
+	.monthly-recommendation-card:is(:hover, :focus-visible) .monthly-recommendation-avatar {
+		scale: 1.05;
+	}
+
+	.monthly-recommendation-identity {
+		position: relative;
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+		line-height: 1.4;
+	}
+
+	.monthly-recommendation-heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 4px;
+	}
+
+	.monthly-recommendation-heading > strong {
+		color: var(--recommend-gold);
+		font-size: 13px;
+		font-weight: 850;
+		text-shadow: 0 1px 0 rgb(255 248 205 / 0.96), 0 0 0.28rem rgb(248 192 56 / 0.62),
+			0 0 0.72rem rgb(232 159 20 / 0.38);
+	}
+
+	.monthly-recommendation-description {
+		color: var(--recommend-ink);
+		font-size: 11.5px;
+	}
+
+	.monthly-recommendation-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		margin-top: 3px;
+	}
+
+	.monthly-recommendation-tags > span {
+		padding: 2px 6px;
+		border: 1px dashed color-mix(in srgb, var(--recommend-gold) 36%, transparent);
+		border-radius: 0.25rem;
+		color: hsl(var(--recommend-hue, 0) var(--recommend-saturation, 0%) 32%);
+		font-size: 10px;
+	}
+
+	:global(.dark) .monthly-recommendation-tags > span {
+		color: hsl(var(--recommend-hue, 0) var(--recommend-saturation, 0%) 83%);
+	}
+
+	:global(.dark) .monthly-recommendation-heading > strong {
+		text-shadow: 0 1px 0 rgb(92 56 5 / 0.74), 0 0 0.32rem rgb(255 211 102 / 0.64),
+			0 0 0.82rem rgb(230 157 20 / 0.46);
+	}
+
+	.monthly-recommendation-reason {
+		position: relative;
+		font-size: 0.9rem;
+	}
+
+	.monthly-recommendation-label {
+		color: var(--recommend-ink);
+		font-weight: 700;
+	}
+
+	.monthly-recommendation-reason :global(h3) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.monthly-recommendation-reason :global(p) {
+		margin-block: 0.48rem 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.monthly-recommendation-column :is(.monthly-recommendation-card, .monthly-recommendation-avatar) {
+			transition: none;
+		}
+	}
+</style>

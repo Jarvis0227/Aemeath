@@ -1,0 +1,74 @@
+---
+import { getEntry } from "astro:content";
+import { profileConfig } from "@/config";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import { getPostUrlBySlug, url } from "@/utils/url-utils";
+import ArticleRepoPreview from "./ArticleRepoPreview.astro";
+
+interface Props {
+	slug: string;
+	label: string;
+}
+
+const { slug, label } = Astro.props;
+const entry = await getEntry("posts", slug);
+const href = getPostUrlBySlug(slug);
+const post = entry && !entry.data.draft && !entry.data.password ? entry.data : undefined;
+const previewId = `article-post-${crypto.randomUUID()}`;
+const summary = post?.aiSummary.trim() || post?.description.trim();
+const date = post && formatDateToYYYYMMDD(post.published);
+---
+
+{post ? (
+	<ArticleRepoPreview inline>
+		<button type="button" popovertarget={previewId} aria-label={`预览文章：${label}`}>{label}</button>
+		<span id={previewId} class="post-preview" popover="auto">
+			<a href={href} class="post-preview-link no-styling">
+				<span class="post-preview-header">
+					<img src={url(profileConfig.avatar || "/favicon/rain-96.gif")} alt="" width="38" height="38" loading="lazy" />
+					<span class="post-preview-heading">
+						<strong>{post.title}</strong>
+						<span class="post-preview-meta">
+							<span>{post.author.trim() || profileConfig.name}</span>
+							<time datetime={date}>{date}</time>
+						</span>
+					</span>
+				</span>
+				{summary && <span class="post-preview-summary">{summary}</span>}
+			</a>
+		</span>
+	</ArticleRepoPreview>
+) : <a href={href}>{label}</a>}
+
+<style>
+	.post-preview-link {
+		display: grid;
+		gap: 0.75rem;
+		padding: 0.875rem 1rem;
+		color: inherit;
+		text-decoration: none;
+	}
+	.post-preview-link:hover { background: var(--btn-regular-bg); }
+	.post-preview-header { display: flex; align-items: flex-start; gap: 0.65rem; }
+	.post-preview-header img {
+		flex: 0 0 38px;
+		width: 38px;
+		height: 38px;
+		margin: 0;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+	.post-preview-heading { display: grid; gap: 0.2rem; min-width: 0; line-height: 1.45; }
+	.post-preview-meta {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.65rem;
+		color: var(--content-meta);
+		font-size: 0.75rem;
+	}
+	.post-preview-summary {
+		font-size: 0.85rem;
+		line-height: 1.65;
+		overflow-wrap: anywhere;
+	}
+</style>

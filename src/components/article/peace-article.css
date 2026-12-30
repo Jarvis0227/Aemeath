@@ -1,0 +1,109 @@
+peace-article {
+	--peace-ink: var(--text-color);
+	--peace-soft-ink: color-mix(in oklch, var(--peace-ink) 77%, var(--card-bg));
+	--peace-accent: var(--btn-content);
+	--peace-tint: color-mix(in oklch, var(--primary) 7%, var(--card-bg));
+	--peace-rule: color-mix(in oklch, var(--primary) 25%, var(--card-bg));
+	display: block;
+	color: var(--peace-ink);
+}
+peace-article ::selection { background: var(--selection-bg); color: var(--peace-ink); }
+peace-article :is(button, a, input, summary, [role="tabpanel"]):focus-visible { outline: 2px solid var(--peace-accent); outline-offset: 5px; }
+peace-article :is(button, input, summary) { -webkit-tap-highlight-color: transparent; }
+peace-article :is(button, summary) { touch-action: manipulation; }
+peace-article p { line-height: 1.95; }
+peace-article > p, peace-article section > p { max-width: none; margin-inline: 0; text-align: left; }
+peace-article h2 { padding-block: .45em; border-bottom: 1px solid var(--peace-rule); text-wrap: balance; scroll-margin-top: 100px; }
+
+peace-article .peace-underline {
+	color: inherit; padding: .08em 0; border-radius: 0; background-color: transparent;
+	background-image: linear-gradient(transparent 70%, color-mix(in oklch, var(--primary) 23%, transparent) 70%, color-mix(in oklch, var(--primary) 23%, transparent) 94%, transparent 94%);
+	background-size: 14% 100%; background-repeat: no-repeat; box-decoration-break: clone; -webkit-box-decoration-break: clone;
+	transition: background-size 700ms cubic-bezier(.16, 1, .3, 1);
+}
+peace-article .peace-underline--seen { background-size: 100% 100%; }
+peace-article .peace-checklist { margin: 30px 0; padding: 20px 22px 22px; border: 1px solid var(--peace-rule); border-radius: 12px; }
+peace-article .peace-checklist legend { padding-inline: 10px; font-weight: 600; color: var(--peace-accent); font-size: .92rem; }
+peace-article .peace-checklist label { display: flex; align-items: start; gap: 12px; padding: 10px 4px; cursor: pointer; line-height: 1.8; }
+peace-article .peace-checklist input { margin: .4em 0 0; width: 17px; height: 17px; accent-color: var(--peace-accent); flex-shrink: 0; cursor: pointer; }
+peace-article .peace-checklist label:has(input:checked) span { color: var(--peace-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+peace-article .peace-contrast { margin: 34px 0; overflow-x: auto; border-radius: 12px; background: var(--peace-tint); }
+peace-article .peace-contrast table { margin: 0; table-layout: fixed; width: 100%; border-collapse: collapse; }
+peace-article .peace-contrast caption { padding: 18px 20px 8px; font-size: .87rem; font-weight: 600; text-align: left; color: var(--peace-accent); }
+peace-article .peace-contrast :is(th, td) { padding: 13px 20px; width: 50%; vertical-align: top; line-height: 1.9; border-bottom: 1px solid var(--peace-rule); font-size: .92rem; transition: background-color 180ms; }
+peace-article .peace-contrast th { color: var(--peace-accent); font-weight: 600; }
+peace-article .peace-contrast tr:last-child td { border-bottom: 0; }
+peace-article .peace-contrast tbody tr:hover { background: color-mix(in oklch, var(--primary) 9%, transparent); }
+peace-article .peace-table { margin: 28px 0; overflow-x: auto; }
+peace-article .peace-table table { margin: 0; width: 100%; table-layout: fixed; border-collapse: collapse; }
+peace-article .peace-table :is(th, td) { width: 50%; padding: 15px 18px; border-bottom: 1px solid var(--peace-rule); text-align: left; vertical-align: top; line-height: 1.9; }
+peace-article .peace-table th { padding-top: 10px; color: var(--peace-accent); font-size: .9rem; font-weight: 600; }
+peace-article .peace-table td { font-size: .95rem; }
+peace-article .peace-table tbody tr:last-child td { border-bottom: 0; }
+peace-article .peace-paired-reading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin: 32px 0; }
+peace-article .peace-paired-reading blockquote { margin: 0; padding: 18px 0 4px; border: 0; border-top: 1px solid var(--peace-rule); font-style: normal; }
+peace-article .peace-paired-reading blockquote p { margin: 0; line-height: 2; }
+peace-article .peace-paired-reading blockquote strong { color: var(--peace-accent); }
+peace-article :is(ul, ol) :is(ul, ol) { margin-block: .45em .9em; }
+peace-article del { color: var(--peace-soft-ink); text-decoration-color: var(--peace-accent); text-decoration-thickness: 1px; }
+peace-article [data-footnote-ref] { padding-inline: 3px; font-size: .78em; text-underline-offset: 3px; }
+.custom-md:has(peace-article) [data-footnotes] { margin-top: 38px; padding-top: 18px; border-top: 1px solid color-mix(in oklch, var(--primary) 25%, var(--card-bg)); font-size: .85rem; color: var(--text-color-secondary); }
+.custom-md:has(peace-article) [data-footnotes] p { margin-block: .5em; line-height: 1.8; }
+
+peace-article .peace-timeline { padding: 8px 0; margin: 36px 0; list-style: none; }
+peace-article .peace-timeline li { position: relative; display: flex; gap: 24px; padding: 0 0 24px 10px; margin: 0; }
+peace-article .peace-timeline li::before { content: ""; position: absolute; left: 15px; top: 20px; bottom: -2px; width: 1px; background: var(--peace-rule); }
+peace-article .peace-timeline li:last-child::before { display: none; }
+peace-article .peace-timeline__dot { width: 11px; height: 11px; margin-top: 11px; flex-shrink: 0; border: 1px solid var(--peace-accent); border-radius: 50%; background: var(--card-bg); }
+peace-article .peace-timeline li:last-child .peace-timeline__dot { background: var(--peace-accent); }
+peace-article .peace-timeline p { margin: 0 0 8px; }
+peace-article .peace-chat { display: flex; flex-direction: column; gap: 18px; padding: 26px; margin: 36px 0; background: var(--peace-tint); border-radius: 16px; }
+peace-article .peace-chat p { margin: 0; max-width: 85%; font-size: .96rem; }
+peace-article .peace-chat__incoming { align-self: flex-start; padding: 12px 18px; border-radius: 4px 14px 14px; background: var(--card-bg); }
+peace-article .peace-chat__reply { align-self: flex-end; padding: 12px 18px; border-radius: 14px 4px 14px 14px; background: color-mix(in oklch, var(--primary) 14%, var(--card-bg)); }
+peace-article .peace-chat .peace-chat__narration { align-self: center; max-width: 90%; font-size: .83rem; color: var(--peace-soft-ink); text-align: center; }
+peace-article .peace-scenarios { margin: 34px 0; border: 1px solid var(--peace-rule); border-radius: 14px; overflow: clip; }
+peace-article .peace-scenarios__tabs { display: flex; border-bottom: 1px solid var(--peace-rule); background: var(--peace-tint); }
+peace-article .peace-scenarios__tabs button { flex: 1; min-height: 52px; padding: 12px 18px; font: inherit; font-weight: 600; color: var(--peace-soft-ink); cursor: pointer; border: 0; border-bottom: 2px solid transparent; background: transparent; }
+peace-article .peace-scenarios__tabs button[aria-selected="true"] { color: var(--peace-accent); border-bottom-color: var(--peace-accent); background: var(--card-bg); }
+peace-article .peace-scenarios__panel { padding: 8px 24px; }
+peace-article [hidden] { display: none !important; }
+peace-article .peace-margin-note { display: flex; align-items: center; gap: 18px; margin: 34px 0; padding: 16px 24px; border-block: 1px solid var(--peace-rule); }
+peace-article .peace-margin-note svg { flex-shrink: 0; stroke: var(--peace-accent); stroke-width: 1.4; }
+peace-article .peace-margin-note p { margin: 0; font-size: 1.08rem; color: var(--peace-accent); }
+peace-article .peace-verses { margin: 42px 0; padding: 0 8px; }
+peace-article .peace-verses p { display: grid; grid-template-columns: 40px 1fr; gap: 24px; align-items: baseline; margin: 0; padding: 20px 0; border-bottom: 1px solid var(--peace-rule); }
+peace-article .peace-verses p > span { writing-mode: vertical-rl; letter-spacing: .3em; font-size: .8rem; color: var(--peace-accent); align-self: center; justify-self: center; }
+peace-article .peace-letter { margin: 44px 0 20px; background: var(--peace-tint); border: 1px solid var(--peace-rule); border-radius: 14px; overflow: clip; }
+peace-article .peace-letter summary { display: flex; align-items: center; gap: 20px; padding: 24px 28px; min-height: 108px; list-style: none; cursor: pointer; }
+peace-article .peace-letter summary svg { stroke: var(--peace-accent); stroke-width: 1.2; flex-shrink: 0; transition: transform 250ms; }
+peace-article .peace-letter summary strong { display: block; font-size: 1.12rem; color: var(--peace-ink); }
+peace-article .peace-letter summary small { display: block; margin-top: 6px; font-size: .8rem; color: var(--peace-soft-ink); }
+peace-article .peace-letter .peace-letter__arrow { margin-left: auto; }
+peace-article .peace-letter[open] summary svg:first-child { transform: rotate(-8deg) translateY(-3px); }
+peace-article .peace-letter[open] .peace-letter__arrow { transform: rotate(90deg); }
+peace-article .peace-letter__paper { margin: 0 20px 20px; padding: 22px 28px; border-radius: 8px; background: var(--card-bg); transform-origin: top; }
+peace-article .peace-letter[open] .peace-letter__paper { animation: peace-unfold 400ms cubic-bezier(.16, 1, .3, 1); }
+peace-article .peace-letter__paper p { margin: 0 0 22px; }
+peace-article .peace-letter__paper p:last-of-type { font-weight: 600; color: var(--peace-accent); }
+
+@keyframes peace-unfold { from { transform: perspective(700px) rotateX(-8deg); } to { transform: perspective(700px) rotateX(0); } }
+@media (max-width: 640px) {
+	peace-article .peace-table :is(th, td) { padding-inline: 12px; }
+	peace-article .peace-paired-reading { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+	peace-article .peace-contrast :is(th, td) { padding: 12px; font-size: .85rem; }
+	peace-article .peace-chat { padding: 18px 14px; }
+	peace-article .peace-chat p { max-width: 92%; }
+	peace-article .peace-scenarios__panel { padding-inline: 16px; }
+	peace-article .peace-letter summary { padding: 22px 18px; gap: 14px; }
+	peace-article .peace-letter summary svg:first-child { width: 36px; }
+	peace-article .peace-letter summary strong { font-size: 1rem; }
+	peace-article .peace-letter__paper { margin: 0 12px 12px; padding: 20px 18px; }
+	peace-article .peace-verses p { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	peace-article *, peace-article *::before, peace-article *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+	peace-article .peace-underline { background-size: 100% 100%; }
+}
+peace-article .peace-letter summary::-webkit-details-marker { display: none; }

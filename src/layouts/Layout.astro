@@ -17,10 +17,13 @@ import WalineManager from "@components/features/WalineManager.astro";
 import WelcomeToast from "@components/features/WelcomeToast.astro";
 import ConfigCarrier from "@components/layout/ConfigCarrier.astro";
 import ThemeBootstrap from "@/components/themes/ThemeBootstrap.astro";
+import ChatPageTransitions from "@/components/chat/ChatPageTransitions.astro";
+import ChatOutsideIsland from "@/components/chat/ChatOutsideIsland.svelte";
 
 import {
 	analyticsConfig,
 	backgroundWallpaper,
+	chatConfig,
 	expressiveCodeConfig,
 	profileConfig,
 	siteConfig,
@@ -38,6 +41,7 @@ import { url } from "@/utils/url-utils";
 import { nationalDayTheme } from "@/config/nationalDayTheme";
 
 import "@/styles/main.css";
+import "@/styles/summer-island.css";
 import "@/styles/variables.styl";
 import "@/styles/markdown-extend.styl";
 import "@/styles/mouse.css";
@@ -109,6 +113,7 @@ if (siteConfig.post.generateOgImages && postSlug) {
 
 const favicons: Favicon[] =
 	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
+const touchIcon = favicons.find((icon) => icon.sizes === "180x180");
 
 // const siteLang = siteConfig.lang.replace('_', '-')
 if (!lang) {
@@ -131,6 +136,7 @@ const canonicalUrl = new URL(
     <ThemeBootstrap
       pureStylesheets={pureStylesheets}
     />
+    <ChatPageTransitions />
     {analyticsConfig?.googleAnalyticsId && (
             <GoogleAnalytics analyticsId={analyticsConfig.googleAnalyticsId} />
     )}
@@ -210,6 +216,7 @@ const canonicalUrl = new URL(
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
+    {touchIcon && <link rel="apple-touch-icon" href={url(touchIcon.src)} sizes={touchIcon.sizes} />}
     {
       favicons.map((favicon) => (
         <link
@@ -226,6 +233,7 @@ const canonicalUrl = new URL(
      siteConfig.imageOptimization.noReferrerDomains.length > 0 && (
       <script
         is:inline
+        data-swup-ignore-script
         define:vars={{
           noReferrerDomains: JSON.stringify(
             siteConfig.imageOptimization.noReferrerDomains
@@ -233,20 +241,15 @@ const canonicalUrl = new URL(
         }}
       >
         (function() {
-          const domains = JSON.parse(noReferrerDomains);
+          const domains = JSON.parse(noReferrerDomains).map(function(pattern) {
+            return new RegExp('^' + pattern.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$');
+          });
 
-          // 域名匹配函数，支持通配符
-          function matchesDomain(urlStr, patterns) {
+          function matchesDomain(urlStr) {
             try {
-              const urlObj = new URL(urlStr);
-              const hostname = urlObj.hostname;
-
-              return patterns.some(function(pattern) {
-                const regexPattern = pattern.replace(/\./g, '\\.').replace(/\*/g, '.*');
-                const regex = new RegExp('^' + regexPattern + '$');
-                return regex.test(hostname);
-              });
-            } catch (e) {
+              const hostname = new URL(urlStr).hostname;
+              return domains.some(function(regex) { return regex.test(hostname); });
+            } catch {
               return false;
             }
           }
@@ -255,7 +258,7 @@ const canonicalUrl = new URL(
           function processImage(img) {
             if (!img.src || img.hasAttribute('referrerpolicy')) return;
 
-            if (matchesDomain(img.src, domains)) {
+            if (matchesDomain(img.src)) {
               img.setAttribute('referrerpolicy', 'no-referrer');
             }
           }
@@ -288,6 +291,7 @@ const canonicalUrl = new URL(
     <!-- Set the theme before the page is rendered to avoid a flash -->
     <script
       is:inline
+      data-swup-ignore-script
       define:vars={{
         BANNER_HEIGHT_EXTEND,
         PAGE_WIDTH,
@@ -303,6 +307,13 @@ const canonicalUrl = new URL(
         cardTransparentOpacity: backgroundWallpaper.overlay?.cardOpacity ?? 0.6,
       }}
     >
+      try {
+        document.documentElement.dataset.homeCard =
+          localStorage.getItem("homeCardStyle") === "glass" ? "glass" : "journal";
+      } catch {
+        document.documentElement.dataset.homeCard = "journal";
+      }
+
       try {
         const storedCardDecorationMode = localStorage.getItem("cardDecorationMode");
         document.documentElement.setAttribute(
@@ -669,7 +680,7 @@ const canonicalUrl = new URL(
     <!-- Sakura Effect -->
     <SakuraEffect />
 
-    <!-- Welcome Toast -->
+    <!-- Kept outside Swup so a visit starting on another page can reach the home notices. -->
     <WelcomeToast />
 
     <!-- Fancybox Manager -->
@@ -678,6 +689,7 @@ const canonicalUrl = new URL(
     <RecommendedStarFlowManager />
     <FriendsRuntimeManager />
     <WalineManager />
+    {chatConfig.enabled && <ChatOutsideIsland client:load apiBase={chatConfig.apiBase} />}
   </body>
 </html>
 

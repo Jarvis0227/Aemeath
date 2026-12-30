@@ -1,0 +1,72 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Icon from "@/components/common/SiteIcon.astro";
+import License from "@/components/misc/License.astro";
+import SharePoster from "@/components/misc/SharePoster.svelte";
+import { licenseConfig } from "@/config/licenseConfig";
+import { profileConfig } from "@/config/profileConfig";
+import { siteConfig } from "@/config/siteConfig";
+import { sponsorConfig } from "@/config/sponsorConfig";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
+import { url } from "@/utils/url-utils";
+
+interface Props {
+	entry: CollectionEntry<"posts">;
+	posterCoverUrl: string | null;
+	posterAvatarUrl: string | null;
+}
+
+const { entry, posterCoverUrl, posterAvatarUrl } = Astro.props;
+const { title, published, description, author, sourceLink, licenseName, licenseUrl } = entry.data;
+const showSponsor = sponsorConfig.showButtonInPost && siteConfig.pages.sponsor;
+---
+
+{(siteConfig.post.sharePoster || showSponsor) && (
+	<div class="article-support mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl onload-animation">
+		<div class="article-support-intro flex items-center gap-3">
+			<Icon
+				name={showSponsor ? "material-symbols:favorite" : "material-symbols:share"}
+				class="article-support-icon shrink-0"
+			/>
+			<div>
+				<strong>{i18n(showSponsor ? I18nKey.sponsorButton : I18nKey.shareOnSocial)}</strong>
+				<p>{i18n(showSponsor ? I18nKey.sponsorButtonText : I18nKey.shareOnSocialDescription)}</p>
+			</div>
+		</div>
+		<div class="article-support-actions flex items-center gap-3">
+			{siteConfig.post.sharePoster && (
+				<SharePoster
+					client:load
+					{title}
+					author={profileConfig.name}
+					description={description || title}
+					pubDate={formatDateToYYYYMMDD(published)}
+					coverImage={posterCoverUrl}
+					url={Astro.url.href}
+					siteTitle={siteConfig.title}
+					avatar={posterAvatarUrl}
+				/>
+			)}
+			{showSponsor && (
+				<a href={url("/sponsor/")} class="btn-regular inline-flex h-12 items-center gap-2 rounded-lg px-6 whitespace-nowrap">
+					{i18n(I18nKey.sponsor)}
+					<Icon name="fa7-solid:arrow-right" />
+				</a>
+			)}
+		</div>
+	</div>
+)}
+{licenseConfig.enable && (
+	<License
+		{title}
+		id={entry.id}
+		pubDate={published}
+		{author}
+		{sourceLink}
+		{licenseName}
+		{licenseUrl}
+		class="mb-6 rounded-xl license-container onload-animation"
+	/>
+)}

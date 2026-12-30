@@ -11,7 +11,7 @@ export const zh_CN: Translation = {
 	[Key.searchLoading]: "正在搜索...",
 	[Key.searchSummary]: "摘要",
 	[Key.searchContent]: "内容",
-	[Key.searchViewMore]: "查看更多结果 ({count} 个更多)",
+	[Key.searchViewMore]: "还有 {count} 条结果，查看全部",
 	[Key.other]: "其他",
 	[Key.all]: "全部",
 

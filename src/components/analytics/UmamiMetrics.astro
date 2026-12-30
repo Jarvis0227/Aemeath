@@ -16,7 +16,7 @@ const {
 } = Astro.props;
 ---
 
-<script is:inline define:vars={{ shareId, shareApiBase, historicalVisitors, historicalPageviews, localPreview }}>
+<script is:inline data-swup-ignore-script define:vars={{ shareId, shareApiBase, historicalVisitors, historicalPageviews, localPreview }}>
 	(() => {
 		const namespace = "__rainztUmamiMetrics";
 		const shareCacheKey = "rainzt:umami:share";
@@ -84,7 +84,7 @@ const {
 			});
 		};
 
-		if (shouldBlockLocalStats()) {
+		if (isLocalAnalytics) {
 			markLocalPreview();
 			const localPreviewObserver = new MutationObserver(() => {
 				if (!document.querySelector("[data-umami-pageviews], [data-umami-stat], [data-friend-clicks-value], .waline-pageview-count")) return;
@@ -583,13 +583,14 @@ const {
 
 		let scheduled = false;
 		let delayedRefreshTimer;
-		const scheduleRefresh = () => {
+		const scheduleRefresh = (event) => {
 			if (scheduled) return;
 			scheduled = true;
 			requestAnimationFrame(() => {
 				scheduled = false;
 				refresh();
 			});
+			if (event?.type === "rainzt:friend-metrics-mount") return;
 			if (delayedRefreshTimer) window.clearTimeout(delayedRefreshTimer);
 			delayedRefreshTimer = window.setTimeout(() => refresh(true), 4000);
 		};
@@ -597,6 +598,7 @@ const {
 		window[namespace] = scheduleRefresh;
 		document.addEventListener("astro:page-load", scheduleRefresh);
 		document.addEventListener("swup:contentReplaced", scheduleRefresh);
+		document.addEventListener("rainzt:friend-metrics-mount", scheduleRefresh);
 		if (document.readyState === "loading") {
 			document.addEventListener("DOMContentLoaded", scheduleRefresh, { once: true });
 		} else {

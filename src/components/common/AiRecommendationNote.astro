@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 
 interface Props {
 	text: string;
@@ -18,12 +18,11 @@ const serializedSegments = JSON.stringify(segments);
 <div
 	class:list={["banner-post-ai-summary", "ai-recommendation-note", className]}
 	role="note"
-	aria-label="AI推荐，由 ChatGPT Sol 5.6 Max 提供"
+	aria-label="内容推荐"
 >
 	<div class="banner-post-ai-summary__label">
 		<Icon is:inline name="material-symbols:auto-awesome-rounded" class="text-[1.05em]" />
-		<span>AI推荐</span>
-		<span class="banner-post-ai-summary__provider">由 ChatGPT Sol 5.6 Max 提供</span>
+		<span>内容推荐</span>
 	</div>
 	<p aria-live="polite" aria-label={text}>
 		<span

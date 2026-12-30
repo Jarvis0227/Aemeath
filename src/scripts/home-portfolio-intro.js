@@ -6,10 +6,8 @@ export {};
 	introWindow.__homePortfolioIntroBound = true;
 
 	let wasHome = false;
-	let finishTimer = 0;
 	let activeTimer = 0;
 	let playbackToken = 0;
-	let navbarRevealAnimation = null;
 	const introSessionKey = "rainzt.home-portfolio-intro-seen.v1";
 	const intro = document.getElementById("home-portfolio-intro");
 	const introEnabledStorageKey =
@@ -180,79 +178,19 @@ export {};
 
 	const clearTimers = () => {
 		if (activeTimer) window.clearTimeout(activeTimer);
-		if (finishTimer) window.clearTimeout(finishTimer);
 		activeTimer = 0;
-		finishTimer = 0;
-	};
-
-	const cancelNavbarReveal = (navbar) => {
-		if (navbarRevealAnimation) {
-			const animation = navbarRevealAnimation;
-			navbarRevealAnimation = null;
-			animation.cancel();
-		}
-		navbar?.classList.remove("home-intro-navbar-revealing");
-		navbar?.style.removeProperty("will-change");
-	};
-
-	const revealNavbar = (navbar) => {
-		navbar.classList.add("home-intro-navbar-revealing");
-		navbar.style.setProperty("will-change", "transform, opacity");
-
-		// WAAPI gives this transition its own compositor timeline. It avoids the browser
-		// collapsing the hidden and visible CSS states into one frame when the intro ends.
-		const animation = navbar.animate(
-			[
-				{ opacity: 0, transform: "translate3d(0, -135%, 0)" },
-				{ opacity: 0.76, transform: "translate3d(0, -23%, 0)", offset: 0.68 },
-				{ opacity: 1, transform: "translate3d(0, 0, 0)" },
-			],
-			{
-				duration: 1050,
-				easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-				fill: "both",
-			},
-		);
-
-		navbarRevealAnimation = animation;
-		const cleanup = () => {
-			if (navbarRevealAnimation !== animation) return;
-			navbarRevealAnimation = null;
-			navbar.classList.remove(
-				"home-intro-navbar-reset",
-				"home-intro-navbar-revealing",
-			);
-			navbar.style.removeProperty("will-change");
-		};
-		animation.onfinish = cleanup;
-		animation.oncancel = cleanup;
 	};
 
 	const setDocumentLock = (locked) => {
 		const navbar = document.getElementById("top-row");
-		if (locked) {
-			cancelNavbarReveal(navbar);
-			navbar?.classList.remove("home-intro-navbar-reset");
-			document.documentElement.classList.add("home-portfolio-intro-active");
-			document.body.classList.add("home-portfolio-intro-active");
-			return;
-		}
+		navbar?.classList.remove("home-intro-navbar-revealing");
+		document.documentElement.classList.toggle("home-portfolio-intro-active", locked);
+		document.body.classList.toggle("home-portfolio-intro-active", locked);
+		if (!navbar || locked) return;
 
-		const wasLocked = document.documentElement.classList.contains(
-			"home-portfolio-intro-active",
-		);
-		cancelNavbarReveal(navbar);
-		navbar?.classList.add("home-intro-navbar-reset");
-		document.documentElement.classList.remove("home-portfolio-intro-active");
-		document.body.classList.remove("home-portfolio-intro-active");
-		navbar?.classList.remove("home-intro-navbar-boot");
-		if (!navbar) return;
-
-		if (wasLocked) {
-			revealNavbar(navbar);
-			return;
-		}
-
+		// Skip the site's default transition on a skipped or interrupted intro.
+		navbar.classList.add("home-intro-navbar-reset");
+		navbar.classList.remove("home-intro-navbar-boot");
 		void navbar.offsetWidth;
 		window.requestAnimationFrame(() =>
 			navbar.classList.remove("home-intro-navbar-reset"),
@@ -302,27 +240,28 @@ export {};
 		setDocumentLock(false);
 	};
 
-	const finishIntro = (intro, token) => {
+	const finishIntro = async (intro, token) => {
 		if (token !== playbackToken) return;
 		intro.classList.add("is-finishing");
-		finishTimer = window.setTimeout(() => {
-			if (token !== playbackToken) return;
-			intro.classList.remove(
-				"home-portfolio-intro--boot",
-				"is-preparing",
-				"is-playing",
-				"is-finishing",
-			);
-			intro.classList.add("is-complete");
-			intro.setAttribute("aria-hidden", "true");
-			setDocumentLock(false);
-			notifyIntroComplete(intro);
-		}, 1150);
+		const navbar = document.getElementById("top-row");
+		navbar?.classList.remove("home-intro-navbar-boot");
+		navbar?.classList.add("home-intro-navbar-revealing");
+		window.dispatchEvent(new Event("home-portfolio-intro-reveal"));
+
+		// Follow the overlay's actual timeline, even if animations are disabled
+		// or a settings preview interrupts the current playback.
+		const exit = intro.getAnimations().find(
+			(animation) => animation.animationName === "home-portfolio-intro-lift",
+		);
+		await exit?.finished.catch(() => undefined);
+		if (token !== playbackToken) return;
+		resetIntro(intro);
+		notifyIntroComplete(intro);
 	};
 
 	const playIntro = async (intro, { force = false, markSeen = true } = {}) => {
 		clearTimers();
-		if (!isIntroEnabled() || (!force && hasSeenIntro())) {
+		if (!isIntroEnabled() || (!force && (hasSeenIntro() || window.matchMedia("(prefers-reduced-motion: reduce)").matches))) {
 			resetIntro(intro);
 			notifyIntroComplete(intro);
 			return;
@@ -347,14 +286,11 @@ export {};
 		await waitForIntroAssets(intro);
 
 		if (token !== playbackToken || !isHomePath()) return;
-		intro.classList.remove("is-preparing");
-		void intro.offsetWidth;
 		window.requestAnimationFrame(() => {
-			if (token === playbackToken) intro.classList.add("is-playing");
+			if (token !== playbackToken) return;
+			intro.classList.replace("is-preparing", "is-playing");
+			activeTimer = window.setTimeout(() => finishIntro(intro, token), 4275);
 		});
-		// The two strips and their words arrive together, settle for a beat,
-		// then the full-screen lift takes the whole composition away.
-		activeTimer = window.setTimeout(() => finishIntro(intro, token), 4275);
 	};
 
 	const previewIntro = (intro) => {

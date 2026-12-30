@@ -1,0 +1,17 @@
+---
+import "@/styles/friend-recommendation-effects.css";
+
+interface Props {
+	sweep?: boolean;
+	stars?: boolean;
+}
+
+const { sweep = true, stars = true } = Astro.props;
+---
+
+{sweep && <recommended-card-sweep class="friend-recommended-sweep" aria-hidden="true"></recommended-card-sweep>}
+{stars && (
+	<recommended-star-flow class="friend-recommended-flow" aria-hidden="true">
+		<canvas class="friend-recommended-canvas"></canvas>
+	</recommended-star-flow>
+)}

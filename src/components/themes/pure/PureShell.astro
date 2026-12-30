@@ -2,10 +2,11 @@
 // Adapted from cworld1/astro-theme-pure BaseLayout/Header (Apache-2.0).
 // The shared page content is mounted once; comments and islands keep their IDs.
 import type { MarkdownHeading } from "astro";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import PostAiNotice from "@/components/common/PostAiNotice.astro";
+import FooterSignature from "@/components/layout/FooterSignature.astro";
 import ThemeSwitch from "@/components/themes/ThemeSwitch.astro";
-import { navBarConfig, footerConfig, profileConfig, siteConfig } from "@/config";
+import { analyticsConfig, navBarConfig, footerConfig, siteConfig } from "@/config";
 import type { NavBarLink } from "@/types/navBarConfig";
 import { buildPureToc } from "@/utils/pure-toc-utils";
 import { url } from "@/utils/url-utils";
@@ -13,6 +14,7 @@ import PureLoadingSkeleton from "./PureLoadingSkeleton.astro";
 import PureToc from "./PureToc.astro";
 
 interface Props {
+	hideFooter?: boolean;
 	title?: string;
 	postSlug?: string;
 	postAiPolished?: boolean;
@@ -20,6 +22,7 @@ interface Props {
 	headings: MarkdownHeading[];
 }
 const {
+	hideFooter = false,
 	title,
 	postSlug,
 	postAiPolished = false,
@@ -67,7 +70,7 @@ const footerSeconds = footerElapsedSeconds % 60;
 	<header class="pure-header" data-pagefind-ignore="all" transition:name="pure-header" transition:persist="pure-header" transition:animate="none">
 		<a class="pure-brand" href={url("/")}>{siteConfig.navbar.title || siteConfig.title}</a>
 		<div class="pure-header__actions">
-			<ThemeSwitch id="pure-theme-switch" showFonts />
+			<ThemeSwitch id="pure-theme-switch" showFonts appearance />
 			<a class="pure-icon-button pure-search-button" href={url("/search/")} aria-label="搜索" title="搜索"><Icon is:inline name="material-symbols:search-rounded" /></a>
 			<button type="button" class="pure-icon-button" id="pure-scheme-switch" aria-label="切换浅色与深色模式" title="切换浅色与深色模式"><Icon is:inline name="material-symbols:wb-sunny-outline-rounded" class="pure-scheme-light" /><Icon is:inline name="material-symbols:dark-mode-outline-rounded" class="pure-scheme-dark" /></button>
 			<button type="button" class="pure-icon-button pure-menu-button" id="pure-menu-switch" aria-controls="pure-navigation" aria-expanded="false" aria-label="展开导航"><Icon is:inline name="material-symbols:menu-rounded" /></button>
@@ -96,10 +99,10 @@ const footerSeconds = footerElapsedSeconds % 60;
 		</div>
 		{toc.length > 0 && <aside class="pure-toc" data-pagefind-ignore="all"><PureToc headings={toc} /></aside>}
 	</div>
-	<footer class="pure-footer" data-pagefind-ignore="all">
+	{!hideFooter && <footer class="pure-footer" data-pagefind-ignore="all">
 		<div class="pure-footer__top">
 			<p class="pure-footer__copyright">
-				<span>© {footerCurrentYear} {profileConfig.name}</span>
+				<span>© {footerCurrentYear} <FooterSignature /></span>
 				<span class="pure-footer__separator" aria-hidden="true">·</span>
 				<span>Aemeath {siteConfig.themeVersion || "V1.1.1"}</span>
 			</p>
@@ -108,19 +111,19 @@ const footerSeconds = footerElapsedSeconds % 60;
 			</time>
 		</div>
 		<div class="pure-footer__bottom">
-			<div class="pure-footer__stats" aria-label="网站访问统计">
+			{analyticsConfig.umamiAnalytics?.showSiteStats && <div class="pure-footer__stats" aria-label="网站访问统计">
 				<span>今日访客 <strong data-umami-stat="todayVisitors" aria-live="polite">加载中</strong></span>
 				<span>今日访问 <strong data-umami-stat="todayPageviews" aria-live="polite">加载中</strong></span>
 				<span>累计访客 <strong data-umami-stat="visitors" aria-live="polite">加载中</strong></span>
 				<span>累计访问 <strong data-umami-stat="pageviews" aria-live="polite">加载中</strong></span>
-			</div>
+			</div>}
 			<nav class="pure-footer__links" aria-label="站点信息">
 				<a href={url("rss.xml")}><Icon is:inline name="material-symbols:rss-feed-rounded" size="1em" aria-hidden="true" /><span>RSS</span></a>
 				<a href={url("sitemap-index.xml")}>站点地图</a>
 			</nav>
 		</div>
 		<div class="pure-footer__record" aria-label="网站备案信息">{(footerConfig.records ?? []).map((record) => <a href={record.url} target="_blank" rel="noopener noreferrer"><span>{record.label}</span></a>)}</div>
-	</footer>
+	</footer>}
 </div>
 
 <script is:inline>

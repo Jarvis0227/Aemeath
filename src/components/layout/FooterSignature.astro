@@ -1,0 +1,291 @@
+---
+import { siteConfig } from "@/config";
+const name = siteConfig.title;
+const flourish = "M7 45 C36 49 67 46 97 41 C117 38 137 33 147 37 C154 40 147 45 137 44";
+---
+
+<footer-signature>
+	<button class="signature" type="button" aria-label={`${name}，重播签名动画`} title="重播签名动画" disabled>
+		<span class="signature-name" aria-hidden="true">
+			{Array.from(name, (character, index) => (
+				<span class="signature-glyph" style={`--character-index:${index}`}>
+					<span class="signature-letter">{character}</span>
+					<span class="signature-glint">{character}</span>
+				</span>
+			))}
+		</span>
+		<svg class="signature-ornaments" viewBox="0 0 160 52" width="160" height="52" fill="none" aria-hidden="true">
+			<g class="signature-rain" stroke-linecap="round">
+				<path d="m20 8-5 7m39-5-4 6m58-13-5 8m30-7-7 10m24-6-4 6" />
+				<path class="signature-rain-soft" d="m9 5-3 4m66-7-4 6m48-2-2 4m42 1-6 9m-53-7-4 6" />
+			</g>
+			<path class="signature-tail-echo" d="M30 48 C58 49 81 46 109 42" pathLength="1" />
+			<path class="signature-tail" d={flourish} pathLength="1" />
+			<path class="signature-tail-light" d={flourish} pathLength="1" />
+			<g class="signature-drop">
+				<path class="signature-drop-body" d="M146.5 11 C146.5 16 151.5 20 151 24 C150.6 29.2 143.3 30.8 140.5 26.5 C137.7 22 142.1 18 146.5 11Z" />
+				<path class="signature-drop-light" d="M143 22 C142.5 23.5 143 25 144.4 25.6" />
+				<path class="signature-star" d="M155.5 3.5 Q156 7 159.5 7.5 Q156 8 155.5 11.5 Q155 8 151.5 7.5 Q155 7 155.5 3.5Z" />
+			</g>
+		</svg>
+	</button>
+</footer-signature>
+
+<style>
+	footer-signature {
+		display: inline-block;
+		font-family: var(--font-active-sans);
+		font-size: clamp(1.45rem, 4vw, 1.9rem);
+		font-weight: 400;
+		line-height: 1;
+		vertical-align: middle;
+		white-space: nowrap;
+	}
+
+	.signature {
+		--signature-ink: var(--footer-signature-ink, currentColor);
+		--signature-violet: color-mix(in oklab, var(--signature-ink) 62%, #7860dc);
+		--signature-water: color-mix(in oklab, var(--signature-ink) 48%, #1bafc7);
+		--signature-glow: #92ecff;
+		position: relative;
+		display: block;
+		box-sizing: border-box;
+		width: 5.26em;
+		height: 1.72em;
+		padding: 0;
+		border: 0;
+		border-radius: 0.18em;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+	}
+
+	:global(.dark) .signature {
+		--signature-violet: color-mix(in oklab, var(--signature-ink) 62%, #b9a4ff);
+		--signature-water: color-mix(in oklab, var(--signature-ink) 52%, #62ebfe);
+	}
+
+	.signature:enabled {
+		cursor: pointer;
+	}
+
+	.signature:focus-visible {
+		outline: 2px solid var(--signature-water);
+		outline-offset: 0.1em;
+	}
+
+	.signature-name {
+		position: absolute;
+		inset: 0.25em auto auto 0.14em;
+		display: flex;
+		gap: 0.015em;
+		transform: rotate(-4deg) skewX(-8deg);
+	}
+
+	.signature-glyph {
+		position: relative;
+	}
+
+	.signature-glyph:nth-child(even) {
+		top: 0.025em;
+	}
+
+	.signature-letter {
+		display: block;
+		color: var(--signature-ink);
+	}
+
+	@supports (background-clip: text) {
+		.signature-letter {
+			background: linear-gradient(160deg, var(--signature-ink) 20%, var(--signature-violet) 90%);
+			background-clip: text;
+			color: transparent;
+		}
+	}
+
+	.signature-glint {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(109deg, transparent 32%, var(--signature-water) 46%, #e3fbff 51%, var(--signature-violet) 55%, transparent 67%)
+			right center / 340% 100% no-repeat;
+		background-clip: text;
+		color: transparent;
+		opacity: 0;
+	}
+
+	.signature-ornaments {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.signature-rain,
+	.signature-tail-light {
+		opacity: 0;
+	}
+
+	.signature-rain {
+		stroke: var(--signature-water);
+		stroke-width: 1;
+	}
+
+	.signature-rain-soft {
+		stroke-width: 0.75;
+		opacity: 0.42;
+	}
+
+	.signature-tail {
+		stroke: var(--signature-violet);
+		stroke-width: 1.45;
+	}
+
+	.signature-tail-echo {
+		stroke: var(--signature-water);
+		stroke-width: 0.8;
+		opacity: 0.8;
+	}
+
+	.signature-tail-light {
+		stroke: var(--signature-glow);
+		stroke-width: 1.9;
+		stroke-dasharray: 0.16 1.1;
+		filter: drop-shadow(0 0 2px var(--signature-water));
+	}
+
+	.signature-drop-body {
+		fill: color-mix(in oklab, var(--signature-water) 21%, transparent);
+		stroke: var(--signature-water);
+		stroke-width: 1.1;
+	}
+
+	.signature-drop-light {
+		stroke: var(--signature-water);
+		stroke-width: 0.9;
+	}
+
+	.signature-star {
+		fill: var(--signature-violet);
+	}
+
+	.signature:enabled:is(:hover, :focus-visible) .signature-drop-body {
+		fill: color-mix(in oklab, var(--signature-water) 38%, transparent);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		footer-signature[data-state] .signature-glyph {
+			mask: linear-gradient(108deg, #000 36%, transparent 64%) right center / 300% 100% no-repeat;
+		}
+
+		footer-signature[data-state] :is(.signature-tail, .signature-tail-echo) {
+			stroke-dasharray: 1 2;
+			stroke-dashoffset: 1.03;
+		}
+
+		footer-signature[data-state] .signature-drop {
+			opacity: 0;
+		}
+
+		footer-signature[data-state="writing"] .signature-rain {
+			animation: signature-rainfall 620ms ease-in-out;
+		}
+
+		footer-signature[data-state="writing"] .signature-glyph {
+			animation: signature-ink-in 510ms cubic-bezier(0.23, 0.8, 0.38, 1) calc(220ms + var(--character-index) * 140ms) forwards;
+		}
+
+		footer-signature[data-state="writing"] .signature-glint {
+			animation: signature-glint-pass 640ms ease-in-out calc(660ms + var(--character-index) * 93ms);
+		}
+
+		footer-signature[data-state="writing"] .signature-tail {
+			animation: signature-tail-draw 610ms cubic-bezier(0.2, 0.6, 0.3, 1) 985ms forwards;
+		}
+
+		footer-signature[data-state="writing"] .signature-tail-echo {
+			animation: signature-tail-draw 460ms ease-out 1180ms forwards;
+		}
+
+		footer-signature[data-state="writing"] .signature-tail-light {
+			animation: signature-tail-flash 560ms ease-out 1280ms;
+		}
+
+		footer-signature[data-state="writing"] .signature-drop {
+			animation: signature-drop-in 570ms cubic-bezier(0.2, 0.65, 0.3, 1) 1430ms forwards;
+		}
+	}
+
+	@keyframes signature-rainfall {
+		from { transform: translate(6px, -8px); opacity: 0; }
+		43% { opacity: 0.88; }
+		to { transform: translate(-10px, 12px); opacity: 0; }
+	}
+
+	@keyframes signature-ink-in {
+		to { mask-position: left center; }
+	}
+
+	@keyframes signature-glint-pass {
+		18%, 76% { opacity: 0.95; }
+		to { background-position: left center; opacity: 0; }
+	}
+
+	@keyframes signature-tail-draw {
+		to { stroke-dashoffset: 0; }
+	}
+
+	@keyframes signature-tail-flash {
+		from { stroke-dashoffset: 0.19; opacity: 0; }
+		28%, 74% { opacity: 1; }
+		to { stroke-dashoffset: -1; opacity: 0; }
+	}
+
+	@keyframes signature-drop-in {
+		from { transform: translate(3px, -12px); opacity: 0; }
+		73% { transform: translate(-0.4px, 1px); opacity: 1; }
+		to { transform: none; opacity: 1; }
+	}
+</style>
+
+<script>
+	if (!customElements.get("footer-signature")) {
+		const observer = "IntersectionObserver" in window
+			? new IntersectionObserver((entries) => {
+				for (const { target, intersectionRatio } of entries) {
+					if (intersectionRatio < 0.5) continue;
+					target.setAttribute("data-state", "writing");
+					observer?.unobserve(target);
+				}
+			}, { threshold: 0.5 })
+			: null;
+
+		customElements.define("footer-signature", class extends HTMLElement {
+			constructor() {
+				super();
+				this.addEventListener("click", () => {
+					observer?.unobserve(this);
+					this.dataset.state = "waiting";
+					this.getBoundingClientRect();
+					this.dataset.state = "writing";
+				});
+			}
+
+			connectedCallback() {
+				const button = this.querySelector("button");
+				if (button) button.disabled = false;
+				if (!observer || this.dataset.state === "writing") return;
+				this.dataset.state = "waiting";
+				observer.observe(this);
+			}
+
+			disconnectedCallback() {
+				observer?.unobserve(this);
+			}
+		});
+	}
+</script>

@@ -1,0 +1,125 @@
+/* The boot background and the decoded slide must use the same crop. */
+@media (min-width: 1024px) {
+	body.is-home #wallpaper-wrapper.wallpaper-fullscreen {
+		--summer-position: center;
+		@media (max-aspect-ratio: 3/2) {
+			--summer-position: 66% center;
+		}
+
+		& .effect-zoom .slide-item[data-wallpaper-device="desktop"]:has(img:is([src$="/wallpaper-summer-wide.webp"], [data-src$="/wallpaper-summer-wide.webp"])) {
+			/* The first active slide otherwise zooms back over the still background. */
+			transform: none;
+			transition-property: opacity;
+			& img { object-position: var(--summer-position) !important; }
+		}
+
+		html[data-national-day-theme="false"] &:has(.slide-item.active[data-wallpaper-device="desktop"] img[src$="/wallpaper-summer-wide.webp"]),
+		html[data-national-day-theme="false"][data-initial-wallpaper-desktop$="/wallpaper-summer-wide.webp"] &:not(:has([data-carousel-bound])) {
+			background-position: var(--summer-position);
+		}
+	}
+}
+
+html[data-national-day-theme="true"] :is(.glass-decor, .glass-ribbons),
+html[data-national-day-theme="false"] .home-wallpaper-card__socials {
+	display: none;
+}
+
+html[data-national-day-theme="false"] .home-wallpaper-decor {
+	& .home-wallpaper-card {
+		--settle: cubic-bezier(.22, 1.5, .4, 1);
+		/* Keep the original clear surface and wavy links from home-wallpaper-decor.css. */
+		padding-bottom: 1.15rem;
+		font-family: var(--font-active-sans);
+		animation-fill-mode: backwards;
+	}
+	& .glass-figure {
+		position: absolute;
+		width: 20%;
+		z-index: 1;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+		filter: drop-shadow(0 4px 7px #162a4342);
+		transition: rotate .4s var(--settle), scale .4s var(--settle);
+	}
+	& .glass-figure img { height: auto !important; pointer-events: none; }
+	& .glass-figure--dark { left: 2.4%; top: 5.5%; rotate: -6deg; }
+	& .glass-figure--blonde { right: 3.5%; top: 25%; rotate: 5deg; }
+	& .glass-figure:hover { scale: 1.08; rotate: 0deg; }
+	& .glass-decor .home-wallpaper-sticker--note {
+		left: 90.4%;
+		top: 82.6%;
+		font-size: .7rem;
+		z-index: 1;
+	}
+
+	/* The ribbon's top edge sits behind the card, even when the glass is transparent. */
+	& .glass-ribbons {
+		position: absolute;
+		top: calc(100% - 1px);
+		left: 50%;
+		translate: -50% 0;
+		container-type: inline-size;
+		width: min(110%, 570px);
+		clip-path: inset(0 0 -260px);
+	}
+	& .glass-ribbons .summer-ribbons {
+		top: 0;
+		transform: translateX(-50%);
+		gap: 2cqw;
+	}
+	/* A narrow folded seam anchors each moving ribbon under the glass edge. */
+	& .glass-ribbons .journal-ribbon::before {
+		rotate: none;
+		height: 2cqw;
+		border-radius: 0 0 .5cqw .5cqw;
+		background: linear-gradient(#14203373, #1522361c 60%, transparent);
+		box-shadow: inset 0 1px #ffffff8c;
+		mix-blend-mode: normal;
+	}
+	& .home-wallpaper-card .home-wallpaper-copy-toast { bottom: 0; }
+
+	@media (max-width: 1199px) {
+		& .home-wallpaper-card { padding-bottom: .9rem; }
+	}
+	@media (max-width: 767px) {
+		& .glass-decor .home-wallpaper-sticker--note { display: none; }
+		& .glass-ribbons { width: 108%; }
+		& .glass-figure { width: 16%; }
+		& .glass-figure--blonde { top: 11%; }
+	}
+	@media (max-height: 540px) and (orientation: landscape) {
+		& .home-wallpaper-card { padding-block: .9rem; }
+		& .home-wallpaper-card__avatar-wrap { width: 38px; height: 38px; }
+		& .home-wallpaper-card__identity { margin-block: .4rem .2rem; }
+		& .home-wallpaper-card__nav { margin-top: .65rem; }
+		& .home-wallpaper-card h1 { font-size: 2rem; }
+		& .glass-ribbons { width: min(105%, 390px); }
+	}
+}
+
+/* Reserve the center for the glass card and its extended ribbons on short screens. */
+html[data-national-day-theme="false"][data-home-card="glass"] body.is-home
+	#wallpaper-wrapper.wallpaper-fullscreen #scroll-down-indicator {
+	@media (min-aspect-ratio: 4/5) {
+		bottom: clamp(10px, 50vh - 22rem, 5rem);
+		& .scroll-down-icon { font-size: clamp(44px, 50vh - 18rem, 5rem); }
+	}
+	@media (max-height: 660px) {
+		left: max(32px, 7%);
+		bottom: 10px;
+		& .scroll-down-icon { font-size: 44px; }
+	}
+}
+
+/* Keep one keyboard target per action while the two layers crossfade. */
+html[data-national-day-theme="false"][data-home-card="glass"] .summer-card,
+html[data-national-day-theme="false"]:not([data-home-card="glass"]) .home-wallpaper-card {
+	opacity: 0 !important;
+	visibility: hidden;
+	interactivity: inert;
+	pointer-events: none;
+	scale: .94;
+	translate: 0 12px;
+}

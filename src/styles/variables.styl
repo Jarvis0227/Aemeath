@@ -6,6 +6,9 @@
 /* ===== 主题相关变量 ===== */
 :root
   --primary: oklch(0.70 0.14 var(--hue))
+  // 手账和首页导航始终使用浅色底，跟随主题色调整深浅并保留色相。
+  --journal-accent-ink: unquote("color-mix(in oklab, var(--primary) 64%, black)")
+  --journal-accent-bg: unquote("color-mix(in oklab, var(--primary) 25%, white)")
   --page-bg: #fff
   --card-bg: white
   --card-bg-transparent: unquote("rgb(255 255 255 / var(--card-transparent-opacity, 0.6))")

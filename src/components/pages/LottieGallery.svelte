@@ -228,13 +228,13 @@ function handleCardKeydown(event: KeyboardEvent, item: LottieEmojiItem) {
 	.lottie-intro__meta { position: relative; z-index: 1; display: grid; flex: 0 0 auto; grid-template-columns: auto auto; align-items: baseline; column-gap: .45rem; color: var(--lottie-muted); }
 	.lottie-intro__meta strong { color: var(--primary); font: 700 2rem/1 var(--font-active-sans, system-ui, sans-serif); letter-spacing: -.06em; }
 	.lottie-intro__meta span { font-size: .74rem; }
-	.lottie-intro__meta small { grid-column: 1 / -1; margin-top: .38rem; color: var(--lottie-muted); font: 700 .58rem/1 ui-monospace, SFMono-Regular, Consolas, monospace; }
+	.lottie-intro__meta small { grid-column: 1 / -1; margin-top: .38rem; color: var(--lottie-muted); font: 700 .58rem/1 var(--font-active-sans); }
 	.lottie-comment-guide { display: flex; align-items: center; gap: .7rem; margin-top: .85rem; padding: .72rem .88rem; border: 1px solid color-mix(in oklab, var(--lottie-cyan) 28%, var(--lottie-line)); border-radius: .85rem; background: color-mix(in oklab, var(--lottie-cyan) 7%, var(--card-bg)); color: var(--lottie-muted); }
-	.lottie-comment-guide__mark { display: grid; flex: 0 0 auto; width: 1.8rem; height: 1.8rem; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--lottie-cyan) 16%, transparent); color: color-mix(in oklab, var(--lottie-cyan) 76%, var(--lottie-ink)); font: 800 1rem/1 ui-monospace, monospace; }
+	.lottie-comment-guide__mark { display: grid; flex: 0 0 auto; width: 1.8rem; height: 1.8rem; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--lottie-cyan) 16%, transparent); color: color-mix(in oklab, var(--lottie-cyan) 76%, var(--lottie-ink)); font: 800 1rem/1 var(--font-active-sans); }
 	.lottie-comment-guide > div { min-width: 0; flex: 1; }
 	.lottie-comment-guide strong { display: block; color: var(--lottie-ink); font-size: .76rem; }
 	.lottie-comment-guide p { margin: .16rem 0 0; font-size: .68rem; line-height: 1.5; }
-	.lottie-comment-guide code { flex: 0 0 auto; padding: .42rem .55rem; border: 1px solid color-mix(in oklab, var(--primary) 18%, transparent); border-radius: .45rem; background: color-mix(in oklab, var(--primary) 8%, transparent); color: var(--primary); font: 700 .65rem/1 ui-monospace, SFMono-Regular, Consolas, monospace; }
+	.lottie-comment-guide code { flex: 0 0 auto; padding: .42rem .55rem; border: 1px solid color-mix(in oklab, var(--primary) 18%, transparent); border-radius: .45rem; background: color-mix(in oklab, var(--primary) 8%, transparent); color: var(--primary); font: 700 .65rem/1 var(--font-active-sans); }
 	.lottie-copy-toast { position: fixed; z-index: 70; right: 1rem; bottom: 1rem; max-width: min(24rem, calc(100vw - 2rem)); padding: .7rem .85rem; border: 1px solid color-mix(in oklab, var(--lottie-cyan) 38%, var(--lottie-line)); border-radius: .72rem; background: color-mix(in oklab, var(--card-bg) 94%, var(--lottie-cyan) 6%); color: var(--lottie-ink); box-shadow: 0 .8rem 2rem rgb(30 45 72 / .16); font-size: .72rem; line-height: 1.5; animation: lottie-toast-in .22s ease-out both; }
 	.lottie-copy-toast.error { border-color: color-mix(in oklab, var(--lottie-coral) 46%, var(--lottie-line)); }
 
@@ -246,7 +246,7 @@ function handleCardKeydown(event: KeyboardEvent, item: LottieEmojiItem) {
 	.lottie-clear { display: grid; width: 1.8rem; height: 1.8rem; place-items: center; border: 1px solid var(--glass-control-border); border-radius: 50%; background: transparent; color: var(--primary); cursor: pointer; font-size: 1.15rem; line-height: 1; }
 	.lottie-filters { display: flex; flex: 0 0 auto; gap: .3rem; padding: .26rem; border: 1px solid var(--lottie-line); border-radius: .9rem; background: color-mix(in oklab, var(--card-bg) 88%, transparent); }
 	.lottie-filters button { display: flex; align-items: center; gap: .38rem; padding: .52rem .7rem; border: 1px solid var(--glass-control-border); border-radius: .62rem; background: transparent; color: var(--primary); cursor: pointer; font: 700 .7rem/1 var(--font-active-sans, system-ui, sans-serif); transition: .2s ease; }
-	.lottie-filters button span { color: color-mix(in oklab, currentColor 65%, transparent); font: 700 .62rem/1 ui-monospace, monospace; }
+	.lottie-filters button span { color: color-mix(in oklab, currentColor 65%, transparent); font: 700 .62rem/1 var(--font-active-sans); }
 	.lottie-filters button:hover { color: var(--primary); border-color: var(--primary); background: transparent; }
 	.lottie-filters button.active { border-color: var(--primary); background: transparent; color: var(--primary); box-shadow: none; }
 
@@ -254,14 +254,14 @@ function handleCardKeydown(event: KeyboardEvent, item: LottieEmojiItem) {
 	.lottie-results-head > div { display: flex; align-items: baseline; gap: .42rem; }
 	.lottie-results-head strong { color: var(--lottie-ink); font: 700 1.4rem/1 var(--font-active-sans, system-ui, sans-serif); letter-spacing: -.05em; }
 	.lottie-results-head span { font-size: .76rem; }
-	.lottie-results-note { font: 700 .65rem/1 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .05em; }
+	.lottie-results-note { font: 700 .65rem/1 var(--font-active-sans); letter-spacing: .05em; }
 	.lottie-notice { margin: 0 0 1rem; padding: .7rem .85rem; border: 1px solid rgb(239 131 103 / .3); border-radius: .7rem; background: rgb(239 131 103 / .08); color: var(--lottie-ink); font-size: .78rem; }
 
 	.lottie-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
 	.lottie-card { position: relative; overflow: hidden; min-width: 0; border: 1px solid var(--lottie-line); border-radius: 1.05rem; background: color-mix(in oklab, var(--card-bg) 90%, transparent); box-shadow: 0 .6rem 1.4rem rgb(42 63 102 / .045); animation: lottie-in .5s both; animation-delay: calc(var(--card-index) * 35ms); cursor: pointer; outline: 0; content-visibility: auto; contain-intrinsic-size: 12rem; transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease; }
 	.lottie-card:hover { z-index: 1; border-color: color-mix(in oklab, var(--primary) 48%, transparent); box-shadow: 0 1rem 2rem rgb(42 63 102 / .13); transform: translateY(-.24rem); }
 	.lottie-card:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 .24rem color-mix(in oklab, var(--primary) 13%, transparent), 0 1rem 2rem rgb(42 63 102 / .13); }
-	.lottie-card__topline { display: flex; align-items: center; justify-content: space-between; padding: .7rem .75rem .42rem; color: var(--lottie-muted); font: 700 .59rem/1 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .06em; }
+	.lottie-card__topline { display: flex; align-items: center; justify-content: space-between; padding: .7rem .75rem .42rem; color: var(--lottie-muted); font: 700 .59rem/1 var(--font-active-sans); letter-spacing: .06em; }
 	.lottie-card__group { color: color-mix(in oklab, var(--primary) 78%, var(--lottie-ink)); }
 	.lottie-card.featured .lottie-card__group { color: var(--lottie-coral); }
 	.lottie-card__id { opacity: .7; }
@@ -272,10 +272,10 @@ function handleCardKeydown(event: KeyboardEvent, item: LottieEmojiItem) {
 	.lottie-card__crosshair::before { top: 50%; right: -1.1rem; left: -1.1rem; height: 1px; }
 	.lottie-card__crosshair::after { top: -1.1rem; bottom: -1.1rem; left: 50%; width: 1px; }
 	.lottie-card__stage :global(.lottie-emoji) { position: relative; z-index: 1; display: block; color: var(--lottie-muted); filter: drop-shadow(0 .45rem .45rem rgb(36 51 74 / .1)); }
-	.lottie-card__stage :global(.lottie-emoji[data-lottie-error="true"]) { width: auto !important; height: auto !important; color: var(--lottie-muted); font: 700 .66rem/1 ui-monospace, monospace; }
+	.lottie-card__stage :global(.lottie-emoji[data-lottie-error="true"]) { width: auto !important; height: auto !important; color: var(--lottie-muted); font: 700 .66rem/1 var(--font-active-sans); }
 	.lottie-card__info { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding: .75rem .82rem .85rem; }
 	.lottie-card__info strong { overflow: hidden; color: var(--lottie-ink); font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
-	.lottie-card__info code { overflow: hidden; max-width: 62%; color: var(--lottie-muted); font: .57rem/1 ui-monospace, SFMono-Regular, Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; transition: color .18s ease, transform .18s ease; }
+	.lottie-card__info code { overflow: hidden; max-width: 62%; color: var(--lottie-muted); font: .57rem/1 var(--font-active-sans); text-overflow: ellipsis; white-space: nowrap; transition: color .18s ease, transform .18s ease; }
 	.lottie-card__info code.copied { color: color-mix(in oklab, var(--lottie-cyan) 78%, var(--lottie-ink)); transform: translateY(-.04rem); }
 
 	.lottie-empty { display: flex; min-height: 15rem; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed color-mix(in oklab, var(--primary) 25%, var(--line-divider)); border-radius: 1rem; background: color-mix(in oklab, var(--card-bg) 60%, transparent); color: var(--lottie-muted); text-align: center; }
@@ -283,7 +283,7 @@ function handleCardKeydown(event: KeyboardEvent, item: LottieEmojiItem) {
 	.lottie-empty p { margin: .45rem 0 0; font-size: .78rem; }
 	.lottie-spinner { width: 1.8rem; height: 1.8rem; margin-bottom: .9rem; border: 2px solid color-mix(in oklab, var(--primary) 18%, transparent); border-top-color: var(--primary); border-radius: 50%; animation: orbit 1s linear infinite; }
 	.lottie-footer-note { display: flex; align-items: center; gap: .75rem; margin-top: 1.45rem; padding: 1rem 0 .2rem; border-top: 1px solid var(--lottie-line); color: var(--lottie-muted); }
-	.lottie-footer-note__mark { flex: 0 0 auto; padding: .35rem .42rem; border-radius: .3rem; background: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--primary); font: 800 .6rem/1 ui-monospace, monospace; }
+	.lottie-footer-note__mark { flex: 0 0 auto; padding: .35rem .42rem; border-radius: .3rem; background: color-mix(in oklab, var(--primary) 10%, transparent); color: var(--primary); font: 800 .6rem/1 var(--font-active-sans); }
 	.lottie-footer-note p { margin: 0; font-size: .72rem; line-height: 1.65; }
 
 	@keyframes orbit { to { transform: rotate(360deg); } }

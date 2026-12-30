@@ -869,9 +869,15 @@ html[data-wallpaper-mode="fullscreen"] .w-full.z-30.pointer-events-none:not(.non
     top: 0 !important;
 }
 
-/* 初始加载时隐藏主内容，防止壁纸初始化前内容闪烁 */
-html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.z-30.pointer-events-none {
+/* 只有首页需要等全屏壁纸定位。内页即使脚本加载失败也应能直接阅读。 */
+html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.z-30.pointer-events-none:not(.non-home-main-layout) {
     visibility: hidden;
+}
+
+@media (scripting: none) {
+    #post-cover img[data-cover-img] { opacity: 1; }
+    #post-cover .lqip-placeholder,
+    #scroll-progress-circle { display: none; }
 }
 
 /* Fullscreen 模式下移动端非首页隐藏壁纸（与横幅模式一致） */

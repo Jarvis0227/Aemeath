@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
 import { analyticsConfig } from "@/config";
 import type { WidgetComponentConfig } from "@/types/config";
@@ -39,7 +39,7 @@ const hasPublicStats = Boolean(
 					<h2 id="analytics-snapshot-distribution-title">设备与浏览器</h2>
 					<p>访客从哪里来</p>
 				</div>
-				<Icon is:inline name="material-symbols:devices-rounded" aria-hidden="true" />
+				<Icon name="material-symbols:devices-rounded" aria-hidden="true" />
 			</header>
 		)}
 		<section class="analytics-snapshot__distribution" aria-labelledby="analytics-snapshot-distribution-title">
@@ -48,7 +48,7 @@ const hasPublicStats = Boolean(
 				<div class="analytics-snapshot__breakdown-body">
 					<div class="analytics-snapshot__donut" data-snapshot-donut aria-hidden="true">
 						<svg class="analytics-snapshot__donut-svg" data-snapshot-donut-svg viewBox="0 0 100 100" focusable="false"></svg>
-						<span><Icon is:inline name="material-symbols:desktop-windows-rounded" /></span>
+						<span><Icon name="material-symbols:desktop-windows-rounded" /></span>
 					</div>
 					<div class="analytics-snapshot__legend" data-snapshot-legend>
 						<div class="analytics-snapshot__skeleton"></div>
@@ -63,7 +63,7 @@ const hasPublicStats = Boolean(
 				<div class="analytics-snapshot__breakdown-body">
 					<div class="analytics-snapshot__donut" data-snapshot-donut aria-hidden="true">
 						<svg class="analytics-snapshot__donut-svg" data-snapshot-donut-svg viewBox="0 0 100 100" focusable="false"></svg>
-						<span><Icon is:inline name="material-symbols:language" /></span>
+						<span><Icon name="material-symbols:language" /></span>
 					</div>
 					<div class="analytics-snapshot__legend" data-snapshot-legend>
 						<div class="analytics-snapshot__skeleton"></div>

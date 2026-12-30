@@ -1,0 +1,394 @@
+/* Keep decorations behind the results and suspend notices that share the input's space. */
+body:has(#search-panel:not([inert]), #display-setting:not(.float-panel-closed)) #canvas_sakura {
+	z-index: 49 !important;
+}
+
+/* Keep pointer tracking independent from the fold progress. */
+@property --nav-highlight-offset {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+/* Keep the glass on a separate layer so it never clips a popover. */
+html[data-site-theme="aemeath"] #navbar-wrapper #navbar.firefly-navbar {
+	--glide: cubic-bezier(.2, .84, .24, 1);
+	--nav-fg-0: #1d354d;
+	--nav-fg-1: #243b53;
+	--nav-fg-2: #415b72;
+	--nav-accent-primary: color-mix(in oklab, var(--primary) 38%, #0c2544);
+	--nav-active-fg: var(--nav-accent-primary);
+	--nav-active-bg: transparent;
+	--nav-tint: color-mix(in oklab, var(--primary) 14%, transparent);
+	--nav-rule: rgb(67 100 134 / 14%);
+	--nav-mist: rgb(255 255 255 / 62%);
+	--nav-glint: rgb(255 255 255 / 66%);
+	--nav-panel: rgb(255 255 255 / 97%);
+	--nav-field: rgb(82 116 161 / 6%);
+	--nav-lift: 0 4px 18px rgb(30 66 105 / 6%), 0 1px 3px rgb(30 66 105 / 3%);
+	--nav-inset: 0px;
+	--nav-key: clamp(36px, 2.25vw, 40px);
+
+	&:where(html.dark *) {
+		--nav-fg-0: #f1f6ff;
+		--nav-fg-1: #d6e1ed;
+		--nav-fg-2: #aabdd1;
+		--nav-accent-primary: color-mix(in oklab, var(--primary) 60%, white);
+		--nav-tint: color-mix(in oklab, var(--primary) 18%, transparent);
+		--nav-rule: rgb(172 205 244 / 15%);
+		--nav-mist: transparent;
+		--nav-glint: rgb(216 236 255 / 13%);
+		--nav-panel: rgb(27 36 48 / 98%);
+		--nav-field: rgb(176 205 236 / 7%);
+		--nav-lift: 0 6px 22px rgb(0 0 0 / 20%);
+	}
+
+	/* Keep the controls legible when the browser cannot blur the backdrop. */
+	@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+		@media not (prefers-reduced-transparency: reduce) {
+			--nav-paper: var(--nav-mist);
+			--nav-frost: blur(19px);
+		}
+	}
+	& .firefly-nav-shell::before,
+	& .nav-links.is-layout-ready::before,
+	&.scrolled:not(:has(.nav-links.is-hover-expanded)) :is(.nav-brand, .nav-actions) {
+		background: var(--nav-paper, var(--nav-panel));
+		-webkit-backdrop-filter: var(--nav-frost, none);
+		backdrop-filter: var(--nav-frost, none);
+		box-shadow: inset 0 1px var(--nav-glint), 0 0 0 1px var(--nav-rule), var(--nav-lift);
+	}
+	& .firefly-nav-shell::before {
+		content: "";
+		position: absolute;
+		inset: 7px var(--nav-inset);
+		pointer-events: none;
+		border-radius: 18px;
+		transition: opacity .2s ease;
+	}
+	& .nav-container {
+		position: relative;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		min-height: 54px;
+		padding-inline: calc(var(--nav-inset) + 14px);
+	}
+	& :is(.nav-brand, .nav-links, .nav-actions),
+	& .nav-link:is(.nav-link-active, .active) {
+		background: transparent;
+		border-color: transparent;
+		backdrop-filter: none;
+		box-shadow: none;
+	}
+	& .nav-brand {
+		position: relative;
+		padding-inline: 13px;
+	}
+	& .nav-brand::before { content: none; }
+	& .brand-name {
+		color: var(--nav-fg-0);
+		gap: 10px;
+		font-size: 19px;
+		font-weight: 700;
+		letter-spacing: .055em;
+	}
+	& .brand-name img {
+		width: 35px;
+		height: 35px;
+		margin: 0;
+		object-fit: cover;
+		border-radius: 50%;
+		background: var(--nav-tint);
+		box-shadow: 0 0 0 2px var(--nav-panel), 0 0 0 3px var(--nav-rule);
+		transition: transform .32s var(--glide);
+	}
+	& .brand-rain {
+		color: var(--primary);
+		margin-left: -6px;
+		transition: transform .32s var(--glide);
+	}
+	& .nav-brand:hover img { transform: rotate(-6deg) scale(1.05); }
+	& .nav-brand:hover .brand-rain { transform: translate(2px,-2px); }
+
+	/* Anchor both menu states to the full bar, independent of the tool width. */
+	& .nav-links {
+		gap: clamp(3px, 1.2vw - 15px, 8px);
+		isolation: isolate;
+	}
+	& .nav-links.is-layout-ready { grid-column: 1 / -1; }
+
+	/* Keep the three surfaces in place while the glass cross-fades.
+	   The tools stay untransformed so search remains anchored to the bar. */
+	& :is(.nav-brand, .nav-actions) {
+		border-radius: 17px;
+		--surface-motion: background-color .2s ease, box-shadow .2s ease;
+		height: 50px;
+		margin-inline: -10px;
+		transition: var(--surface-motion), transform .18s ease;
+	}
+	&.scrolled:not(:has(.nav-links.is-hover-expanded)) {
+		& .firefly-nav-shell::before {
+			opacity: 0;
+			transition-delay: .08s;
+		}
+		/* The open search panel must stay positioned against the full bar. */
+		& .nav-actions:has(#search-panel:not([inert])) {
+			--nav-frost: none;
+		}
+	}
+	/* The compact surface travels with the button, never with the empty
+	   space left by the other links. */
+	& .nav-links.is-layout-ready::before,
+	& .nav-links.is-layout-ready::after {
+		content: "";
+		position: absolute;
+		--nav-highlight-offset: var(--highlight-x);
+		left: calc(50% + var(--nav-highlight-offset) * var(--nav-spread));
+		transform: translateX(-50%);
+		pointer-events: none;
+	}
+	& .nav-links.is-layout-ready::before {
+		inset-block: -1px;
+		width: var(--nav-links-compact-width);
+		border-radius: 17px;
+		opacity: clamp(0, (var(--nav-fold) - .12) * 2, 1);
+		z-index: -2;
+	}
+	& .nav-links.is-layout-ready::after {
+		top: 5px;
+		bottom: 5px;
+		width: var(--highlight-width);
+		border-radius: 12px;
+		background: var(--nav-tint);
+		transition: --nav-highlight-offset .24s var(--glide), width .24s var(--glide), opacity .2s;
+		z-index: -1;
+	}
+	& .nav-links:not(:has(.nav-link-active, .dropdown-container:hover, :focus-visible))::after {
+		opacity: 0;
+	}
+	& .nav-links .nav-link {
+		gap: 3px;
+		padding-inline: clamp(5px, 3vw - 39px, 14px);
+		font: 500 clamp(.93rem, 1.045vw, 1rem)/1.25 var(--font-active-sans);
+		letter-spacing: .025em;
+		border-radius: 12px;
+		background: transparent;
+		transition: color .2s, scale .2s var(--glide);
+		& .nav-icon {
+			font-size: 1.25em;
+			color: var(--nav-fg-1);
+			opacity: 1;
+			transform: none;
+			transition: color .2s, transform .28s var(--glide);
+		}
+		&:active { scale: .96; }
+	}
+	& .nav-link-inner { gap: clamp(4px, 1vw - 12px, 6px); }
+	& .navbar-icon[data-icon="mingcute:book-2-line"] { --icon-accent: #9485d9; }
+	& .navbar-icon[data-icon="mingcute:link-2-line"] { --icon-accent: #37aca2; }
+	& .navbar-icon[data-icon="mingcute:teacup-line"] { --icon-accent: #e48b57; }
+	& .navbar-icon[data-icon="mingcute:planet-line"] { --icon-accent: #9780e1; }
+	& #scheme-switch { --icon-accent: #eea445; }
+	& .nav-links .nav-link-active {
+		color: var(--nav-active-fg);
+		font-weight: 700;
+	}
+	& .dropdown-container:is(:hover, :focus-within) .nav-link,
+	& .nav-links .nav-link-active .nav-icon { color: var(--nav-accent-primary); }
+	& .dropdown-container:is(:hover, :focus-within) .nav-icon {
+		color: currentColor;
+		transform: translateY(-1px);
+	}
+	& .dropdown-arrow { opacity: .7; transition: rotate .28s var(--glide); transform: none; }
+	& .dropdown-menu {
+		left: 50%;
+		translate: -50% -5px;
+		scale: .98;
+		transform-origin: top center;
+		padding-top: 16px;
+		transition: opacity .18s, visibility .18s, translate .24s var(--glide), scale .24s var(--glide);
+	}
+	& :is(.dropdown-content, #theme-mode-panel > .float-panel, #search-panel) {
+		border: 1px solid var(--nav-rule);
+		border-radius: 16px;
+		background: var(--nav-panel);
+		box-shadow: var(--nav-lift), 0 12px 30px rgb(21 46 76 / 9%);
+		backdrop-filter: blur(18px);
+	}
+	& .dropdown-content { min-width: 10rem; }
+	& .dropdown-item {
+		color: var(--nav-fg-1);
+		border-radius: 10px;
+		font-family: var(--font-active-sans);
+		transition: background-color .2s, color .2s;
+		& svg { color: var(--nav-fg-2); }
+		&:is(:hover, :focus-visible, [aria-current="page"]) {
+			color: var(--nav-accent-primary);
+			background: var(--nav-tint);
+			& svg { color: currentColor; }
+		}
+	}
+	& .dropdown-container:is(:hover, :focus-within, .nav-submenu-open) .dropdown-menu {
+		translate: -50% 0;
+		scale: 1;
+	}
+
+	& .nav-actions {
+		gap: 0;
+		padding: 0 10px;
+	}
+	& .nav-actions > button,
+	& #scheme-switch,
+	& #search-bar {
+		border-color: transparent;
+		border-radius: 11px;
+		background: transparent;
+		box-shadow: none;
+		backdrop-filter: none;
+		color: var(--nav-fg-1);
+		transition: background-color .2s, color .2s, scale .2s;
+		&:is(:hover, :focus-visible, :focus-within) {
+			color: var(--nav-accent-primary);
+			background: var(--nav-tint);
+		}
+		&:active { scale: .95; }
+	}
+	& .nav-actions > button,
+	& #scheme-switch {
+		width: var(--nav-key);
+		height: var(--nav-key);
+		flex-basis: var(--nav-key);
+	}
+	& .nav-actions > button > svg, & #scheme-switch svg {
+		width: 21px;
+		height: 21px;
+		color: inherit;
+	}
+	& #search-bar {
+		height: 36px;
+		margin-right: 12px;
+		background: var(--nav-field);
+		&:focus-within {
+			outline: none;
+			border-color: color-mix(in oklab, var(--primary) 52%, transparent);
+			background: var(--nav-panel);
+			box-shadow: 0 0 0 3px var(--nav-tint);
+		}
+		&:active { scale: 1; }
+	}
+	& #search-panel { top: calc(100% + 10px); }
+	& #search-switch .inline-icon { color: inherit; font-size: 21px; }
+	& #search-bar > .inline-icon {
+		left: 10px;
+		margin: 0;
+		color: var(--nav-fg-2);
+		font-size: 19px;
+	}
+	& #search-bar input {
+		width: clamp(104px, 20vw - 218px, 154px);
+		padding: 0 10px 0 36px;
+		font-size: .9rem;
+	}
+	& #search-bar input:not(:placeholder-shown) { padding-right: 30px; }
+	& #search-bar input::placeholder { color: var(--nav-fg-2); }
+	@media (min-width: 1441px) and (max-width: 1680px) {
+		& #search-bar > .inline-icon { left: 7px; }
+		& #search-bar input { padding-left: 30px; }
+		& #search-bar input:not(:placeholder-shown) { padding-right: 28px; }
+	}
+	& #display-settings-switch {
+		margin-left: 13px;
+		&::after {
+			content: "";
+			position: absolute;
+			left: -8px;
+			width: 1px;
+			height: 18px;
+			background: var(--nav-rule);
+		}
+	}
+	& .menu-btn span { background-color: currentColor; width: 18px; }
+	& .mobile-content {
+		--primary: var(--nav-accent-primary);
+		background: var(--nav-panel);
+		border-radius: 22px 0 0 22px;
+		border-left: 1px solid var(--nav-rule);
+	}
+	& :is(.mobile-profile-name, .mobile-group-title, .mobile-link) {
+		font-family: var(--font-active-sans);
+		letter-spacing: .025em;
+	}
+	& .mobile-nav-active { background: var(--nav-tint); border-radius: 11px; }
+
+	@media (max-width: 1023px) {
+		--nav-key: 40px;
+		& .nav-container { grid-template-columns: auto minmax(0, 1fr) auto; }
+	}
+	@media (min-width: 1024px) and (max-width: 1330px) {
+		& .brand-rain { display: none; }
+		& .nav-container { column-gap: 10px; }
+	}
+	@media (min-width: 1024px) and (max-width: 1180px) {
+		& .nav-links .nav-link .nav-icon { display: none !important; }
+		& .nav-links .nav-link { padding-inline: 7px; }
+	}
+	@media (max-width: 767px) {
+		--nav-key: 38px;
+		--nav-inset: 2.5vw;
+		&:where(body:has(.chat-page) *) { --nav-inset: 0px; }
+		& .nav-container { min-height: 46px; padding-inline: calc(var(--nav-inset) + 8px); gap: 4px; }
+		& .firefly-nav-shell::before { inset-block: 6px; border-radius: 15px; }
+		& #search-panel { inset-inline: var(--nav-inset); width: auto; max-width: none; }
+		& :is(.nav-brand, .nav-actions) {
+			height: 44px;
+			margin-inline: -5px;
+			padding-inline: 5px;
+			border-radius: 14px;
+		}
+		& .nav-brand {
+			justify-content: flex-start;
+			max-width: 150px;
+			padding-inline: 6px;
+			transition: var(--surface-motion), max-width .28s ease;
+		}
+		& .brand-name {
+			flex-shrink: 0;
+			font-size: 17px;
+			gap: 8px;
+			overflow: visible;
+			transition: color .16s ease .08s;
+		}
+		&.scrolled .nav-brand { max-width: 44px; }
+		&.scrolled .brand-name { color: transparent; transition-delay: 0s; }
+		&.scrolled .brand-rain { opacity: 0; }
+		& .brand-name img { width: 29px; height: 29px; }
+		& .brand-rain { width: 17px; transition: opacity .16s; }
+		& #display-settings-switch { margin-left: 0; }
+		& #display-settings-switch::after { display: none; }
+		& #nav-menu-switch { flex-basis: 44px; width: 44px; height: 44px; }
+	}
+	@media (max-width: 375px) {
+		--nav-key: 34px;
+		& .brand-rain { display: none; }
+		& .brand-name { font-size: 16px; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		& .firefly-nav-shell::before,
+		& :is(.nav-brand, .brand-name, .brand-rain, .nav-actions, .nav-links),
+		& .nav-links.is-layout-ready::after,
+		& .nav-links > .dropdown-container {
+			transition: none !important;
+		}
+	}
+}
+
+html[data-site-theme="aemeath"]:not([data-bg-video-playing]) #bg-player-toggle .nav-pause,
+html[data-site-theme="aemeath"][data-bg-video-playing] #bg-player-toggle .nav-play {
+	display: none;
+}
+
+/* Pure uses a separate text navigation, with the same selected-page colors. */
+html[data-site-theme="pure"] #pure-navigation :is(a, summary):is(:hover, :focus-visible, [aria-current="page"], .is-current) {
+	background: var(--journal-accent-bg);
+	color: var(--journal-accent-ink);
+	border-radius: .65rem;
+}

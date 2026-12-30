@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import { analyticsConfig, commentConfig } from "@/config";
 import PostAiNotice from "@/components/common/PostAiNotice.astro";
 import I18nKey from "@/i18n/i18nKey";
@@ -124,9 +124,11 @@ const useUmamiPageViews = Boolean(
       )
   }
 
+  <slot />
+
   {
     showCategory && (
-      <div class="flex items-center">
+      <div class="post-meta-category flex items-center">
         <div class="meta-icon">
           <Icon is:inline name="material-symbols:book-2-outline-rounded" class="text-xl" />
         </div>

@@ -1,0 +1,176 @@
+---
+interface Props {
+	inline?: boolean;
+}
+
+const { inline = false } = Astro.props;
+---
+
+<article-repo-preview class:list={{ "is-inline": inline }}>
+	<slot />
+</article-repo-preview>
+
+<script>
+	class ArticleRepoPreview extends HTMLElement {
+		private listeners?: AbortController;
+
+		connectedCallback() {
+			this.listeners?.abort();
+			this.listeners = new AbortController();
+			const { signal } = this.listeners;
+			for (const trigger of this.querySelectorAll<HTMLButtonElement>("button[popovertarget]")) {
+				if (trigger.closest(this.localName) !== this) continue;
+				const card = trigger.popoverTargetElement;
+				if (card instanceof HTMLElement && this.contains(card)) this.connectPreview(trigger, card, signal);
+			}
+		}
+
+		private connectPreview(trigger: HTMLButtonElement, card: HTMLElement, signal: AbortSignal) {
+			let closeTimer: number | undefined;
+			const cancelClose = () => window.clearTimeout(closeTimer);
+			const isOpen = () => card.matches(":popover-open");
+			const position = () => {
+				const anchor = trigger.getBoundingClientRect();
+				const { offsetWidth, offsetHeight } = card;
+				const { clientWidth, clientHeight } = document.documentElement;
+				const above = anchor.bottom + offsetHeight + 8 > clientHeight - 12 && anchor.top > offsetHeight + 8;
+				card.style.left = `${Math.max(12, Math.min(anchor.left, clientWidth - offsetWidth - 12))}px`;
+				const top = above ? anchor.top - offsetHeight - 8 : anchor.bottom + 8;
+				card.style.top = `${Math.max(12, Math.min(top, clientHeight - offsetHeight - 12))}px`;
+			};
+			const scheduleClose = (event: PointerEvent) => {
+				if (event.pointerType === "touch") return;
+				cancelClose();
+				closeTimer = window.setTimeout(() => {
+					if (isOpen() && !card.matches(":focus-within")) card.hidePopover();
+				}, 180);
+			};
+
+			trigger.addEventListener("pointerenter", (event) => {
+				if (event.pointerType !== "mouse") return;
+				cancelClose();
+				if (!isOpen()) card.showPopover();
+				position();
+			}, { signal });
+			trigger.addEventListener("pointerleave", scheduleClose, { signal });
+			card.addEventListener("pointerenter", cancelClose, { signal });
+			card.addEventListener("pointerleave", scheduleClose, { signal });
+			card.addEventListener("toggle", () => { if (isOpen()) position(); }, { signal });
+			window.addEventListener("resize", () => { if (isOpen()) position(); }, { signal });
+			window.addEventListener("scroll", () => { if (isOpen()) position(); }, { signal, passive: true });
+			const observer = new ResizeObserver(() => { if (isOpen()) position(); });
+			observer.observe(card);
+			signal.addEventListener("abort", () => {
+				cancelClose();
+				observer.disconnect();
+			}, { once: true });
+		}
+
+		disconnectedCallback() {
+			this.listeners?.abort();
+		}
+	}
+	if (!customElements.get("article-repo-preview")) {
+		customElements.define("article-repo-preview", ArticleRepoPreview);
+	}
+</script>
+
+<style>
+	article-repo-preview { display: block; }
+	article-repo-preview.is-inline { display: inline; }
+	article-repo-preview :global(button[popovertarget]) {
+		display: inline;
+		padding: 0 0.2em;
+		border-radius: 0.25em;
+		color: var(--btn-content);
+		background: color-mix(in srgb, var(--primary) 13%, transparent);
+		font: inherit;
+		text-decoration: underline wavy color-mix(in srgb, var(--primary) 70%, transparent);
+		text-underline-offset: 0.2em;
+		cursor: pointer;
+	}
+	article-repo-preview :global(button[popovertarget]:focus-visible) {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
+	}
+	article-repo-preview :global([popover]) {
+		inset: auto;
+		position: fixed;
+		box-sizing: border-box;
+		width: min(22rem, calc(100vw - 24px));
+		max-height: calc(100dvh - 24px);
+		margin: 0;
+		padding: 0;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.85rem;
+		overflow: auto;
+		background: var(--card-bg);
+		color: var(--text-color);
+		box-shadow: 0 12px 28px rgb(25 45 70 / 18%);
+	}
+	article-repo-preview :global([popover] .card-github) {
+		margin: 0;
+		padding: 0.875rem 1rem;
+		border-radius: 0;
+		pointer-events: auto;
+	}
+	article-repo-preview :global(.card-github .gc-titlebar) {
+		gap: 0.5rem;
+		font-size: 1rem;
+		line-height: 1.4;
+	}
+	article-repo-preview :global(.card-github .gc-titlebar-left) {
+		align-items: center;
+		min-width: 0;
+		gap: 0.35rem;
+		white-space: nowrap;
+	}
+	article-repo-preview :global(.card-github .gc-owner) { gap: 0.35rem; }
+	article-repo-preview :global(.card-github .gc-avatar) {
+		flex: 0 0 1.25rem;
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	article-repo-preview :global(.card-github .gc-repo) {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	article-repo-preview :global(.card-github .github-logo) {
+		flex-shrink: 0;
+		font-size: 1rem;
+	}
+	article-repo-preview :global(.card-github .gc-description) {
+		font-size: 0.875rem;
+		line-height: 1.5;
+	}
+	article-repo-preview :global(.card-github .gc-infobar) {
+		flex-wrap: wrap;
+		gap: 0.25rem 0.875rem;
+	}
+	article-repo-preview :global(#monthly-federation-repo .gc-license) { display: none; }
+	article-repo-preview :global(.article-repo-org) {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 1rem;
+	}
+	article-repo-preview :global(.article-repo-org img) {
+		flex: 0 0 2rem;
+		width: 2rem;
+		height: 2rem;
+		margin: 0;
+		border-radius: 50%;
+	}
+	article-repo-preview :global(.article-repo-org > span) {
+		display: grid;
+		gap: 0.25rem;
+		font-size: 0.875rem;
+	}
+	article-repo-preview :global(.article-repo-action) {
+		display: block;
+		padding: 0.625rem 1rem;
+		border-top: 1px solid var(--line-divider);
+		font-size: 0.875rem;
+	}
+</style>

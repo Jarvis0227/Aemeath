@@ -147,212 +147,81 @@
 	--home-card-active-mask: var(--home-card-mask-orbit);
 }
 
+/* A fine cool border in both finishes. Respect the reader's flat/shadow setting. */
+:is(body:is(.is-home, .post-list-page), .sidebar-card-decor) {
+	--surface-rule: color-mix(in oklab, var(--primary) 6%, var(--text-color) 10%);
+	--surface-tint: color-mix(in oklab, var(--primary) 4%, transparent);
+}
+
 :is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base,
-		time-greeting-widget.card-base
-	) {
+	:is(.post-card-wrapper, .profile-card, widget-layout, time-greeting-widget, .category-bar).card-base {
 	position: relative;
 	isolation: isolate;
-	border: 1px solid color-mix(in srgb, var(--primary) 8%, white 42%);
+	border: 1px solid var(--surface-rule);
+	border-radius: 18px;
+	background-image: linear-gradient(135deg, var(--surface-tint), transparent 43%);
 	box-shadow: var(--home-card-shadow);
-	transition:
-		box-shadow 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
-		border-color 300ms ease,
-		background-color 150ms ease;
+	transition: border-color 240ms ease, background-color 180ms ease, box-shadow 280ms ease;
 }
 
-:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base,
-		time-greeting-widget.card-base
-	):hover {
-	border-color: color-mix(in srgb, var(--primary) 19%, white 38%);
-	box-shadow: var(--home-card-shadow-hover);
+html[data-card-decoration="flat"]
+	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
+	:is(.post-card-wrapper, .profile-card, widget-layout, time-greeting-widget, .category-bar).card-base {
+	border-color: var(--surface-rule);
+	box-shadow: none;
 }
 
+/* Keep the existing topic illustrations in the margin, away from the title. */
 :is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base
-	)::before {
-	position: absolute;
-	right: -0.65rem;
-	bottom: -0.55rem;
-	z-index: 0;
-	width: 12.2rem;
-	height: 9.65rem;
+	:is(.post-card-wrapper, .profile-card, widget-layout).card-base::before {
 	content: "";
+	position: absolute;
 	pointer-events: none;
-	background: linear-gradient(
-		138deg,
-		var(--home-card-pattern-a),
-		var(--home-card-pattern-b) 72%,
-		var(--home-card-pattern-c)
-	);
-	-webkit-mask-image: var(--home-card-active-mask);
-	mask-image: var(--home-card-active-mask);
-	-webkit-mask-position: center;
-	mask-position: center;
-	-webkit-mask-repeat: no-repeat;
-	mask-repeat: no-repeat;
-	-webkit-mask-size: contain;
-	mask-size: contain;
-	opacity: 0.2;
-	transform: rotate(-2deg);
-	transition:
-		opacity 300ms ease,
-		transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	z-index: -1;
+	bottom: -.35rem;
+	right: -.5rem;
+	width: min(42%, 7.2rem);
+	aspect-ratio: 19/15;
+	background: linear-gradient(135deg, var(--home-card-pattern-a), var(--home-card-pattern-b) 70%, var(--home-card-pattern-c));
+	mask: var(--home-card-active-mask) center / contain no-repeat;
+	opacity: .12;
+	transform: rotate(-5deg);
+	transition: opacity .25s ease, transform .36s ease;
 }
 
 :is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base
-	):hover::before {
-	opacity: 0.31;
-	transform: translate(-0.28rem, -0.22rem) rotate(-4deg) scale(1.04);
-}
-
-:is(body:is(.is-home, .post-list-page), .sidebar-card-decor) .post-card-wrapper.card-base::before {
-	right: -1.2rem;
-	bottom: -1.3rem;
-	width: 74%;
-	height: 72%;
-	opacity: 0.23;
-}
-
-:is(body:is(.is-home, .post-list-page), .sidebar-card-decor) .profile-card.card-base::before {
-	right: -1.8rem;
-	bottom: -1.3rem;
-	width: 14rem;
-	height: 11rem;
-	opacity: 0.24;
-}
-
-:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base
-	)
-	> * {
-	position: relative;
-	z-index: 1;
-}
-
-:is(body:is(.is-home, .post-list-page), .sidebar-card-decor) .post-card-wrapper.card-base > .post-card-image {
-	z-index: 2;
+	.post-card-wrapper.card-base::before {
+	bottom: 1.3rem;
+	right: -.2rem;
+	width: min(28%, 6.2rem);
+	opacity: .105;
 }
 
 html.dark :is(body:is(.is-home, .post-list-page), .sidebar-card-decor) {
-	--home-card-shadow:
-		0 0.55rem 1.2rem rgba(0, 0, 0, 0.2),
-		0 0.12rem 0.35rem rgba(0, 0, 0, 0.15),
-		inset 0 1px 0 rgba(255, 255, 255, 0.06);
-	--home-card-shadow-hover:
-		0 0.78rem 1.6rem rgba(0, 0, 0, 0.28),
-		0 0.16rem 0.45rem rgba(0, 0, 0, 0.18),
-		inset 0 1px 0 rgba(255, 255, 255, 0.08);
+	--surface-rule: color-mix(in oklab, var(--primary) 8%, var(--text-color) 8%);
+	--home-card-shadow: 0 6px 18px rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 3%);
+	--home-card-shadow-hover: 0 8px 23px rgb(0 0 0 / 22%);
 }
 
-html.dark
-	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base,
-		time-greeting-widget.card-base
-	) {
-	border-color: color-mix(in srgb, var(--primary) 16%, transparent);
-}
-
-html.dark
-	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base
-	)::before {
-	opacity: 0.1;
-}
-
-@media (max-width: 767px) {
-	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor) {
-		--home-card-shadow:
-			0 0.42rem 0.92rem rgba(68, 128, 164, 0.07),
-			0 0.1rem 0.26rem rgba(67, 108, 139, 0.05),
-			inset 0 1px 0 rgba(255, 255, 255, 0.72);
-		--home-card-shadow-hover: var(--home-card-shadow);
+@media (hover: hover) {
+	html :is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
+		:is(.post-card-wrapper, .profile-card, widget-layout, time-greeting-widget, .category-bar).card-base:hover {
+		border-color: color-mix(in oklab, var(--primary) 32%, var(--surface-rule));
+		box-shadow: var(--home-card-shadow-hover);
 	}
+}
 
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
 	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-			.post-card-wrapper.card-base,
-			.profile-card.card-base,
-			widget-layout.card-base
-		)::before {
-		right: -1.2rem;
-		bottom: -1rem;
-		width: 11rem;
-		height: 8.7rem;
-		opacity: 0.16;
-	}
-
-	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor) .post-card-wrapper.card-base::before {
-		right: -1rem;
-		bottom: -1.1rem;
-		width: 72%;
-		height: 58%;
-		opacity: 0.2;
+		:is(.post-card-wrapper, .profile-card, widget-layout).card-base:hover::before {
+		opacity: .16;
+		transform: translate(-3px, -2px) rotate(-1deg);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-			.post-card-wrapper.card-base,
-			.profile-card.card-base,
-			widget-layout.card-base,
-			time-greeting-widget.card-base
-	),
-	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-			.post-card-wrapper.card-base,
-			.profile-card.card-base,
-			widget-layout.card-base
-	)::before {
+		:is(.post-card-wrapper, .profile-card, widget-layout, time-greeting-widget, .category-bar).card-base {
 		transition: none;
 	}
-}
-
-/* The flat card mode keeps the sidebar and post cards quiet too. */
-html[data-card-decoration="flat"]
-	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base,
-		time-greeting-widget.card-base
-	) {
-	border-color: color-mix(in oklch, var(--line-divider) 76%, var(--text-color) 4%);
-	box-shadow: none !important;
-}
-
-html[data-card-decoration="flat"]
-	:is(body:is(.is-home, .post-list-page), .sidebar-card-decor)
-	:is(
-		.post-card-wrapper.card-base,
-		.profile-card.card-base,
-		widget-layout.card-base,
-		time-greeting-widget.card-base
-	):hover {
-	border-color: color-mix(in oklch, var(--line-divider) 76%, var(--text-color) 4%);
-	box-shadow: none !important;
 }

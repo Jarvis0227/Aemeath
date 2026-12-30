@@ -1,6 +1,6 @@
 ---
-import { Icon } from "astro-icon/components";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
+import Icon from "@/components/common/SiteIcon.astro";
 import { analyticsConfig } from "@/config/analyticsConfig";
 import { profileConfig } from "@/config/profileConfig";
 import { url } from "@/utils/url-utils";
@@ -55,7 +55,7 @@ const socialLinks = [
 						title={item.name}
 						data-copy-value={item.url.slice(5)}
 					>
-						<Icon is:inline name={item.icon} aria-hidden="true" />
+						<Icon name={item.icon} aria-hidden="true" />
 					</button>
 				) : (
 					<a
@@ -66,7 +66,7 @@ const socialLinks = [
 						target={item.name === "RSS" ? undefined : "_blank"}
 						rel={item.name === "RSS" ? undefined : "me noopener noreferrer"}
 					>
-						<Icon is:inline name={item.icon} aria-hidden="true" />
+						<Icon name={item.icon} aria-hidden="true" />
 					</a>
 				),
 			)}
@@ -75,11 +75,11 @@ const socialLinks = [
 		{showUmamiStats && (
 			<div class="profile-stats" aria-label="站点访问统计">
 				<div class="profile-stat">
-					<span class="profile-stat-label"><Icon is:inline name="material-symbols:group-outline" aria-hidden="true" />累计访客</span>
+					<span class="profile-stat-label"><Icon name="rain:users" aria-hidden="true" />累计访客</span>
 					<strong data-umami-stat="visitors" aria-live="polite">加载中</strong>
 				</div>
 				<div class="profile-stat">
-					<span class="profile-stat-label"><Icon is:inline name="material-symbols:visibility-outline-rounded" aria-hidden="true" />总浏览量</span>
+					<span class="profile-stat-label"><Icon name="rain:eye" aria-hidden="true" />总浏览量</span>
 					<strong data-umami-stat="pageviews" aria-live="polite">加载中</strong>
 				</div>
 			</div>
@@ -100,7 +100,7 @@ const socialLinks = [
 		height: 7.65rem;
 		background-image:
 			linear-gradient(to bottom, transparent 52%, var(--card-bg) 100%),
-			var(--profile-cover-image, url("/assets/images/profile-covers/profile-cover-01.webp"));
+			url("/assets/images/profile-covers/profile-cover-01.webp");
 		background-position: center, center top;
 		background-size: cover;
 	}
@@ -128,7 +128,7 @@ const socialLinks = [
 		outline-offset: 3px;
 	}
 
-	.profile-avatar {
+	.profile-avatar-link :global(.profile-avatar) {
 		width: 100%;
 		height: 100%;
 		border-radius: 50%;
@@ -148,48 +148,55 @@ const socialLinks = [
 	}
 
 	.profile-details {
-		padding: 0.55rem 0.7rem 0.8rem;
+		--profile-ink: color-mix(in oklab, var(--text-color) 81%, var(--primary));
+		--profile-muted: color-mix(in oklab, var(--profile-ink) 70%, var(--card-bg));
+		padding: .5rem .875rem .875rem;
 	}
 
 	.profile-name {
-		color: var(--text-color);
-		font-size: 1.1rem;
+		color: var(--profile-ink);
+		font-size: 1.25rem;
 		font-weight: 700;
+		letter-spacing: .025em;
 		line-height: 1.4;
 	}
 
 	.profile-bio {
-		margin: 0.2rem 0 0;
-		color: var(--content-meta);
-		font-size: 0.76rem;
-		line-height: 1.5;
+		margin: .25rem 0 0;
+		color: var(--profile-muted);
+		font-size: .8125rem;
+		letter-spacing: .04em;
+		line-height: 1.6;
+		text-wrap: balance;
 	}
 
 	.profile-socials {
 		position: relative;
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: center;
-		gap: 0.45rem;
-		margin-top: 1.1rem;
+		gap: .25rem;
+		margin-top: .65rem;
 	}
 
 	.profile-social {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 2.35rem;
-		height: 2.35rem;
+		width: min(2.5rem, 18%);
+		height: 2.5rem;
 		padding: 0;
 		border: 0;
-		border-radius: 0;
-		color: var(--text-color);
+		border-radius: 50%;
+		color: color-mix(in oklab, var(--profile-ink) 82%, var(--card-bg));
 		background: transparent;
 		cursor: pointer;
-		transition: color 160ms ease-out;
+		transition: color 160ms ease-out, background-color 160ms ease-out;
 	}
 
 	.profile-social:hover {
-		color: var(--primary);
+		color: color-mix(in oklab, var(--primary) 68%, var(--text-color));
+		background: color-mix(in oklab, var(--primary) 12%, transparent);
 	}
 
 	.profile-social:focus-visible {
@@ -203,64 +210,49 @@ const socialLinks = [
 	}
 
 	.profile-stats {
+		--profile-violet: color-mix(in oklab, #a397e4 78%, var(--primary));
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.55rem;
-		margin-top: 0.8rem;
+		margin-top: .55rem;
+		padding-block: .6rem;
+		border-radius: .875rem;
+		background: linear-gradient(110deg,
+			color-mix(in oklab, var(--primary) 10%, transparent),
+			color-mix(in oklab, var(--profile-violet) 9%, transparent));
 	}
 
 	.profile-stat {
-		padding: 0.55rem 0.3rem;
-		border: 1px solid rgb(120 120 120 / 16%);
-		border-radius: 0.625rem;
-		background: transparent;
-		box-shadow:
-			0 2px 5px rgb(38 38 38 / 7%),
-			0 1px 2px rgb(38 38 38 / 4%),
-			inset 0 1px 0 rgb(255 255 255 / 80%),
-			inset 0 -1px 0 rgb(112 112 112 / 10%);
-		transition: box-shadow 220ms ease;
+		--icon-accent: var(--primary);
 	}
 
-	.profile-stat:hover {
-		border-style: dashed;
-		border-color: rgb(120 120 120 / 42%);
-		box-shadow:
-			0 3px 6px rgb(38 38 38 / 10%),
-			0 1px 2px rgb(38 38 38 / 5%),
-			inset 0 1px 0 rgb(255 255 255 / 90%),
-			inset 0 -1px 0 rgb(112 112 112 / 16%);
-	}
-
-	:global(.dark) .profile-stat {
-		border-color: rgb(224 224 224 / 20%);
-	}
-
-	:global(.dark) .profile-stat:hover {
-		border-color: rgb(230 230 230 / 42%);
+	.profile-stat + .profile-stat {
+		--icon-accent: var(--profile-violet);
+		border-inline-start: 1px solid color-mix(in oklab, var(--profile-ink) 11%, transparent);
 	}
 
 	.profile-stat-label {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.15rem;
-		color: var(--text-color);
-		font-size: 0.68rem;
-		font-weight: 600;
+		gap: 0.3rem;
+		color: var(--profile-muted);
+		font-size: .75rem;
+		font-weight: 500;
 	}
 
 	.profile-stat-label :global(svg) {
-		width: 0.95rem;
-		height: 0.95rem;
-		color: var(--primary);
+		width: 1rem;
+		height: 1rem;
+		color: color-mix(in oklab, var(--icon-accent) 65%, var(--text-color));
 	}
 
 	.profile-stat strong {
 		display: block;
-		margin-top: 0.1rem;
-		color: var(--text-color);
-		font-size: 0.9rem;
+		margin-top: .2rem;
+		color: var(--profile-ink);
+		font-size: 1.025rem;
+		letter-spacing: .03em;
+		line-height: 1.35;
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -301,63 +293,22 @@ const socialLinks = [
 			transition: none;
 		}
 
-		.profile-avatar {
+		.profile-avatar-link :global(.profile-avatar) {
 			animation: none;
 		}
 	}
 </style>
 
 <script>
-	const profileCoverImages = [
-		"/assets/images/profile-covers/profile-cover-01.webp",
-		"/assets/images/profile-covers/profile-cover-02.webp",
-	];
-	const coverWindow = window as Window & {
-		__fireflyProfileCover?: string;
-		__fireflyProfileCoverBound?: boolean;
-	};
-
-	function applyProfileCover(image: string) {
-		document.querySelectorAll<HTMLElement>(".profile-cover").forEach((cover) => {
-			cover.style.setProperty("--profile-cover-image", `url("${image}")`);
-		});
-	}
-
-	function getProfileCover() {
-		// A Swup visit can rerun this script, but it keeps the same Window.
-		// Choose again only when the visitor opens a new document.
-		if (profileCoverImages.includes(coverWindow.__fireflyProfileCover ?? "")) {
-			return coverWindow.__fireflyProfileCover!;
-		}
-		let previousCover = "";
-		try {
-			previousCover = sessionStorage.getItem("profile-cover-last-v2") ?? "";
-		} catch {
-			// Storage may be unavailable in private browsing contexts.
-		}
-
-		const choices = profileCoverImages.filter((image) => image !== previousCover);
-		const image = choices[Math.floor(Math.random() * choices.length)] ?? profileCoverImages[0];
-		coverWindow.__fireflyProfileCover = image;
-		try {
-			sessionStorage.setItem("profile-cover-last-v2", image);
-		} catch {
-			// The cover remains stable in this document when storage is unavailable.
-		}
-		return image;
-	}
-
-	applyProfileCover(getProfileCover());
-	if (!coverWindow.__fireflyProfileCoverBound) {
-		coverWindow.__fireflyProfileCoverBound = true;
-		const restoreProfileCover = () => applyProfileCover(getProfileCover());
-		document.addEventListener("astro:after-swap", restoreProfileCover);
-		document.addEventListener("swup:page:view", restoreProfileCover);
+	const profileWindow = window as Window & { __fireflyProfileCopyBound?: boolean };
+	if (!profileWindow.__fireflyProfileCopyBound) {
+		profileWindow.__fireflyProfileCopyBound = true;
+		document.addEventListener("click", handleProfileCopy);
 	}
 
 	const toastTimers = new WeakMap<HTMLElement, number>();
 
-	document.addEventListener("click", async (event) => {
+	async function handleProfileCopy(event: MouseEvent) {
 		if (!(event.target instanceof Element)) return;
 		const button = event.target.closest<HTMLButtonElement>(".profile-copy-button");
 		if (!button) return;
@@ -380,5 +331,5 @@ const socialLinks = [
 		const previousTimer = toastTimers.get(toast);
 		if (previousTimer) window.clearTimeout(previousTimer);
 		toastTimers.set(toast, window.setTimeout(() => toast.classList.remove("is-visible"), 1800));
-	});
+	}
 </script>

@@ -141,6 +141,7 @@ export async function GET({
 	const description = post.data.description;
 
 	const template = {
+		key: null,
 		type: "div",
 		props: {
 			style: {

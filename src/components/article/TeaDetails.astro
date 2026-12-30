@@ -1,0 +1,56 @@
+---
+import { Image } from "astro:assets";
+import teacup from "../../assets/chat/article-teacup-v1.png";
+
+interface Props {
+	title: string;
+	open?: boolean;
+	tone?: "pink" | "blue";
+}
+
+const { title, open = false, tone = "pink" } = Astro.props;
+const panelId = `tea-panel-${crypto.randomUUID()}`;
+---
+
+<tea-article-details class="tea-details" data-tone={tone} data-open={String(open)}>
+	<button class="tea-details__summary" type="button" data-tea-toggle aria-expanded={open} aria-controls={panelId}>
+		<span class="tea-details__icon" aria-hidden="true">
+			<Image src={teacup} width={112} height={112} alt="" loading="lazy" />
+		</span>
+		<span class="tea-details__title">{title}</span>
+		<span class="tea-details__action" aria-hidden="true">
+			<span class="tea-details__when-closed">轻触展开</span>
+			<span class="tea-details__when-open">收起</span>
+			<span class="tea-details__toggle"></span>
+		</span>
+	</button>
+	<div class="tea-details__body" id={panelId} hidden={!open}><slot /></div>
+</tea-article-details>
+
+<script>
+	class TeaArticleDetails extends HTMLElement {
+		private lifecycle?: AbortController;
+
+		connectedCallback() {
+			this.lifecycle?.abort();
+			this.lifecycle = new AbortController();
+			this.addEventListener("click", (event) => {
+				if (!(event.target instanceof Element)) return;
+				const button = event.target.closest<HTMLButtonElement>("[data-tea-toggle]");
+				const panel = this.querySelector<HTMLElement>(".tea-details__body");
+				if (!button || !this.contains(button) || !panel) return;
+				const expanded = button.getAttribute("aria-expanded") !== "true";
+				button.setAttribute("aria-expanded", String(expanded));
+				this.dataset.open = String(expanded);
+				panel.hidden = !expanded;
+			}, { signal: this.lifecycle.signal });
+		}
+
+		disconnectedCallback() {
+			this.lifecycle?.abort();
+		}
+	}
+	if (!customElements.get("tea-article-details")) {
+		customElements.define("tea-article-details", TeaArticleDetails);
+	}
+</script>

@@ -1,0 +1,153 @@
+.december-essay {
+	--mail-blue: var(--article-accent, #38679b);
+	--mail-red: color-mix(in srgb, #e77f55 68%, currentColor);
+	--mail-line: color-mix(in srgb, var(--mail-blue) 21%, transparent);
+	--mail-paper: color-mix(in srgb, #ffcc79 6%, var(--card-bg, #fff));
+}
+
+.december-essay > p:first-of-type > em:only-child {
+	display: flex;
+	align-items: center;
+	gap: 1em;
+	color: var(--mail-blue);
+	font-size: .85em;
+	font-style: normal;
+	font-weight: 600;
+	letter-spacing: .08em;
+}
+.december-essay > p:first-of-type > em:only-child::after {
+	content: "";
+	height: .36em;
+	flex: 1;
+	border-block: 1px solid var(--mail-line);
+}
+.december-essay p > strong {
+	background: linear-gradient(transparent 67%, #ffc57757 67% 94%, transparent 94%);
+	box-decoration-break: clone;
+}
+.december-essay del {
+	text-decoration-color: var(--mail-red);
+	text-decoration-thickness: .11em;
+}
+.december-essay h3 {
+	display: flex;
+	align-items: center;
+	gap: .56em;
+	font-size: 1.19em;
+}
+.december-essay h3::before {
+	content: "";
+	flex: none;
+	width: .57em;
+	height: .57em;
+	border-radius: 62% 4% 62% 62%;
+	transform: rotate(-45deg);
+	background: linear-gradient(45deg, #80c7e4, var(--mail-blue));
+}
+
+/* Leave the first question in blue and set the family quotes in warm ink. */
+#swup-container #post-container .december-essay blockquote:not(.admonition),
+.december-essay blockquote {
+	position: relative;
+	margin: 1.7em 0;
+	border: none;
+	border-radius: 0;
+	padding: 1em 1em 1em 3.35em;
+	font-weight: 550;
+	font-style: normal;
+	background: linear-gradient(100deg, #f7a9521c, transparent 94%);
+}
+#swup-container #post-container .december-essay blockquote:not(.admonition)::before,
+.december-essay blockquote::before {
+	content: "“";
+	position: absolute;
+	inset: .12em auto auto .18em;
+	width: auto;
+	height: auto;
+	background: none;
+	font: 4.1em/1 Georgia, serif;
+	color: var(--mail-red);
+	opacity: .8;
+}
+#swup-container #post-container .december-essay blockquote:not(.admonition):has(strong) {
+	background: linear-gradient(100deg, var(--article-wash), transparent 94%);
+}
+#swup-container #post-container .december-essay blockquote:not(.admonition):has(strong)::before {
+	color: var(--mail-blue);
+}
+.december-essay blockquote p::before,
+.december-essay blockquote p::after { content: none; }
+.december-essay blockquote p > strong { background: none; }
+.december-essay figure > figcaption {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: .7em;
+	color: var(--article-muted, #556982);
+	font-size: .86em;
+}
+.december-essay figure > figcaption::before,
+.december-essay figure > figcaption::after {
+	content: "";
+	width: min(8%, 3em);
+	border-top: 1px solid var(--mail-line);
+}
+
+/* A folded letter with an airmail edge and a dated cancellation. */
+.december-essay .september-letter {
+	position: relative;
+	margin: 2.1em 0 2.6em;
+	padding: clamp(1.1em, 4vw, 2.65em);
+	line-height: 1.96;
+	background:
+		repeating-linear-gradient(119deg, #5587ae 0 1em, transparent 1em 2em, #d9795c 2em 3em, transparent 3em 4em)
+			top left / 100% .27em no-repeat,
+		linear-gradient(143deg, transparent 74%, #f8c9971a),
+		var(--mail-paper);
+	border: 1px solid var(--mail-line);
+	border-radius: .4em;
+	box-shadow: 0 .7em 2em -.9em #45351e26;
+}
+.december-essay .letter-postmark {
+	display: flex;
+	align-items: center;
+	gap: .8em;
+	margin-bottom: 1.35em;
+	color: var(--mail-blue);
+	font-size: 1.18em;
+	font-weight: 650;
+	letter-spacing: .08em;
+}
+.december-essay .letter-postmark::after {
+	content: "";
+	order: 1;
+	flex: 1;
+	border-top: 1px dashed var(--mail-line);
+}
+.december-essay .letter-postmark time {
+	order: 2;
+	padding: .4em .65em;
+	transform: rotate(-5deg);
+	border: 3px double currentColor;
+	border-radius: .2em;
+	color: var(--mail-red);
+	font: 650 .7em/1.35 ui-monospace, monospace;
+	letter-spacing: .025em;
+}
+.december-essay .september-letter p { margin-block: .88em; }
+.december-essay .september-letter p:last-child {
+	margin-bottom: 0;
+	text-align: right;
+	font-size: 1.26em;
+	letter-spacing: .1em;
+}
+.december-essay .september-letter p:last-child strong {
+	display: inline-block;
+	transform: rotate(-5deg);
+	color: var(--mail-blue);
+}
+@media (max-width: 520px) {
+	.december-essay .letter-postmark { font-size: 1em; gap: .25em; }
+	.december-essay .letter-postmark time { padding-inline: .32em; }
+	.december-essay .september-letter { padding-inline: 1em; }
+}

@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import DropdownItem from "@/components/common/DropdownItem.astro";
 import DropdownPanel from "@/components/common/DropdownPanel.astro";
 import type { NavBarLink } from "@/types/config";
@@ -244,12 +244,10 @@ const activePaths = [
 		pointer-events: none;
 	}
 
-	.navbar-link:hover::after,
 	.navbar-link.nav-link-active::after {
 		width: 42%;
 	}
 
-	.navbar-link:hover,
 	.navbar-link.nav-link-active {
 		color: var(--primary);
 		background: color-mix(in oklab, var(--primary) 12%, transparent);
@@ -310,16 +308,21 @@ const activePaths = [
 
 <script>
 	// 键盘导航支持
-	document.addEventListener('DOMContentLoaded', function() {
+	// Swup can execute this module again after DOMContentLoaded.
+	if (document.readyState !== "complete") {
+		document.addEventListener("DOMContentLoaded", initDropdowns, { once: true });
+	}
+
+	function initDropdowns() {
 		const dropdowns = document.querySelectorAll('[data-dropdown]');
-		
+
 		dropdowns.forEach(dropdown => {
 			const trigger = dropdown.querySelector('[data-dropdown-trigger]') as HTMLElement | null;
 			const menu = dropdown.querySelector('[data-dropdown-menu]');
 			const items = dropdown.querySelectorAll('.dropdown-item') as NodeListOf<HTMLElement>;
-			
+
 			if (!trigger || !menu) return;
-			
+
 			// 键盘事件处理
 			trigger.addEventListener('keydown', function(e: KeyboardEvent) {
 				if (e.key === 'Enter' || e.key === ' ') {
@@ -335,7 +338,7 @@ const activePaths = [
 					closeDropdown(dropdown, trigger, menu);
 				}
 			});
-			
+
 			// 菜单项键盘导航
 			items.forEach((item, index) => {
 				item.addEventListener('keydown', function(e: KeyboardEvent) {
@@ -354,7 +357,7 @@ const activePaths = [
 				});
 			});
 		});
-		
+
 		// 点击外部关闭下拉菜单
 		document.addEventListener('click', function(e) {
 			dropdowns.forEach(dropdown => {
@@ -367,8 +370,8 @@ const activePaths = [
 				}
 			});
 		});
-	});
-	
+	}
+
 	function toggleDropdown(_dropdown: Element, trigger: Element, menu: Element) {
 		const isOpen = trigger.getAttribute('aria-expanded') === 'true';
 		if (isOpen) {
@@ -377,13 +380,13 @@ const activePaths = [
 			openDropdown(_dropdown, trigger, menu);
 		}
 	}
-	
+
 	function openDropdown(_dropdown: Element, trigger: Element, menu: Element) {
 		trigger.setAttribute('aria-expanded', 'true');
 		menu.classList.remove('opacity-0', 'invisible', 'pointer-events-none', 'translate-y-[-8px]');
 		menu.classList.add('opacity-100', 'visible', 'pointer-events-auto', 'translate-y-0');
 	}
-	
+
 	function closeDropdown(_dropdown: Element, trigger: Element, menu: Element) {
 		trigger.setAttribute('aria-expanded', 'false');
 		menu.classList.add('opacity-0', 'invisible', 'pointer-events-none', 'translate-y-[-8px]');

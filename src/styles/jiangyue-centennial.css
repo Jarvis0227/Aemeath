@@ -9,7 +9,7 @@
 	background-color: #061521;
 	background-image:
 		linear-gradient(90deg, rgb(3 15 27 / 20%), rgb(3 15 27 / 8%) 58%, transparent 80%),
-		url("../content/posts/jiangyue-renjian-yicheng/moonlit-river.webp");
+		url("/assets/images/wallpaper/wallpaper-08.webp");
 	background-size: cover;
 	background-position: center;
 	color: oklch(0.96 0.018 var(--hue));
@@ -144,18 +144,18 @@
 }
 
 .jiangyue-centennial-post .jiangyue-daybook__entry--morning {
-	--daybook-art: url("../content/posts/jiangyue-renjian-yicheng/daybook-morning.webp");
+	--daybook-art: url("/assets/images/wallpaper/wallpaper-03.webp");
 }
 
 .jiangyue-centennial-post .jiangyue-daybook__entry--afternoon {
-	--daybook-art: url("../content/posts/jiangyue-renjian-yicheng/daybook-afternoon.webp");
+	--daybook-art: url("/assets/images/wallpaper/wallpaper-10.webp");
 	--daybook-wash: oklch(0.95 0.019 78);
 	--daybook-ink: oklch(0.32 0.025 65);
 	--daybook-muted: oklch(0.43 0.025 65);
 }
 
 .jiangyue-centennial-post .jiangyue-daybook__entry--night {
-	--daybook-art: url("../content/posts/jiangyue-renjian-yicheng/daybook-night.webp");
+	--daybook-art: url("/assets/images/wallpaper/wallpaper-06.webp");
 	--daybook-wash: oklch(0.25 0.045 250);
 	--daybook-ink: oklch(0.94 0.025 88);
 	--daybook-muted: oklch(0.84 0.04 88);
@@ -220,15 +220,15 @@
 }
 
 .jiangyue-poem-art--river {
-	--poem-art: url("../content/posts/jiangyue-renjian-yicheng/poem-yellow-river.webp");
+	--poem-art: url("/assets/images/wallpaper/wallpaper-17.webp");
 }
 
 .jiangyue-poem-art--moon {
-	--poem-art: url("../content/posts/jiangyue-renjian-yicheng/poem-river-moon.webp");
+	--poem-art: url("/assets/images/wallpaper/wallpaper-15.webp");
 }
 
 .jiangyue-poem-art--wine {
-	--poem-art: url("../content/posts/jiangyue-renjian-yicheng/poem-wine-toast.webp");
+	--poem-art: url("/assets/images/wallpaper/wallpaper-09.webp");
 	--poem-wash: oklch(0.95 0.024 82);
 	--poem-ink: oklch(0.32 0.035 52);
 }
@@ -282,7 +282,7 @@
 	background-color: var(--card-bg);
 	background-image:
 		linear-gradient(90deg, color-mix(in oklab, var(--card-bg) 98%, transparent) 0%, color-mix(in oklab, var(--card-bg) 96%, transparent) 43%, color-mix(in oklab, var(--card-bg) 82%, transparent) 68%, color-mix(in oklab, var(--card-bg) 45%, transparent) 100%),
-		url("../content/posts/jiangyue-renjian-yicheng/memory-shared.webp");
+		url("/assets/images/wallpaper/wallpaper-19.webp");
 	background-position: center;
 	background-size: cover;
 	color: var(--text-color);
@@ -328,7 +328,7 @@
 	background-color: #fbf3e3;
 	background-image:
 		linear-gradient(0deg, rgb(255 248 235 / 96%), rgb(255 248 235 / 92%) 26%, rgb(255 248 235 / 78%) 46%, rgb(255 248 235 / 15%) 70%, transparent 90%),
-		url("../content/posts/jiangyue-renjian-yicheng/homecoming-letter.webp");
+		url("/assets/images/wallpaper/wallpaper-24.webp");
 	background-size: cover;
 	background-position: center;
 }
@@ -441,7 +441,7 @@
 		padding: 1.4rem 1.25rem;
 		background-image:
 			linear-gradient(90deg, rgb(3 15 27 / 78%), rgb(3 15 27 / 42%)),
-			url("../content/posts/jiangyue-renjian-yicheng/moonlit-river.webp");
+			url("/assets/images/wallpaper/wallpaper-08.webp");
 		background-position: 86% center;
 	}
 
@@ -516,7 +516,7 @@
 	.jiangyue-centennial-post blockquote.jiangyue-memory-line {
 		background-image:
 			linear-gradient(90deg, color-mix(in oklab, var(--card-bg) 98%, transparent), color-mix(in oklab, var(--card-bg) 91%, transparent) 58%, color-mix(in oklab, var(--card-bg) 62%, transparent)),
-			url("../content/posts/jiangyue-renjian-yicheng/memory-shared.webp");
+			url("/assets/images/wallpaper/wallpaper-19.webp");
 		background-position: 72% center;
 	}
 
@@ -524,7 +524,7 @@
 		background-image:
 			linear-gradient(0deg, rgb(255 248 235 / 98%), rgb(255 248 235 / 88%) 30%, transparent 80%),
 			linear-gradient(90deg, rgb(255 248 235 / 86%), rgb(255 248 235 / 52%)),
-			url("../content/posts/jiangyue-renjian-yicheng/homecoming-letter.webp");
+			url("/assets/images/wallpaper/wallpaper-24.webp");
 		background-position: 85% center;
 	}
 }

@@ -1,0 +1,66 @@
+---
+import "./peace-article.css";
+---
+
+<peace-article>
+	<slot />
+</peace-article>
+
+<script>
+	class PeaceArticle extends HTMLElement {
+		private lifecycle?: AbortController;
+		private observer?: IntersectionObserver;
+
+		connectedCallback() {
+			this.lifecycle?.abort();
+			this.observer?.disconnect();
+			this.lifecycle = new AbortController();
+			const { signal } = this.lifecycle;
+			const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+			const panels = [...this.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+			const selectTab = (index: number, focus = false) => {
+				tabs.forEach((tab, tabIndex) => {
+					tab.setAttribute("aria-selected", String(tabIndex === index));
+					tab.tabIndex = tabIndex === index ? 0 : -1;
+				});
+				panels.forEach((panel, panelIndex) => {
+					panel.hidden = panelIndex !== index;
+				});
+				if (focus) tabs[index]?.focus();
+			};
+			if (tabs.length) selectTab(0);
+			tabs.forEach((tab, index) => {
+				tab.addEventListener("click", () => selectTab(index), { signal });
+				tab.addEventListener("keydown", (event) => {
+					const next = event.key === "ArrowRight" ? (index + 1) % tabs.length
+						: event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
+						: event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+					if (next < 0) return;
+					event.preventDefault();
+					selectTab(next, true);
+				}, { signal });
+			});
+
+			const underlines = [...this.querySelectorAll<HTMLElement>(".peace-underline")];
+			if ("IntersectionObserver" in window) {
+				this.observer = new IntersectionObserver((entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						if (entry.target.matches(".peace-underline")) {
+							entry.target.classList.add("peace-underline--seen");
+							this.observer?.unobserve(entry.target);
+						}
+					}
+				}, { threshold: 0, rootMargin: "0px 0px -15% 0px" });
+				underlines.forEach((element) => this.observer?.observe(element));
+			} else underlines.forEach((line) => line.classList.add("peace-underline--seen"));
+
+		}
+
+		disconnectedCallback() {
+			this.lifecycle?.abort();
+			this.observer?.disconnect();
+		}
+	}
+	if (!customElements.get("peace-article")) customElements.define("peace-article", PeaceArticle);
+</script>

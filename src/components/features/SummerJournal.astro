@@ -1,0 +1,93 @@
+---
+import { chatConfig, siteConfig } from "@/config";
+import JournalRibbons from "./JournalRibbons.astro";
+import { url } from "@/utils/url-utils";
+import "@/styles/summer-journal.css";
+
+interface Props {
+	links: { name: string; url: string; icon: string }[];
+}
+const { links } = Astro.props;
+const useCustomTitle = siteConfig.title !== "朝朝听雨";
+const pages = [
+	["文章", "/archive/", "M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h5M9 12h6m-6 4h4"],
+	["友链", "/friends/", "M9 15l6-6m-2.5-1.7 2.2-2.2a4.4 4.4 0 0 1 6.2 6.2l-3 3a4.4 4.4 0 0 1-5.6.5m-.8 1.9-2.2 2.2a4.4 4.4 0 0 1-6.2-6.2l3-3a4.4 4.4 0 0 1 5.6-.5"],
+	chatConfig.enabled ? [chatConfig.title, "/chat/", "M4 10h13v3a6.5 6.5 0 0 1-13 0Zm13 1h2a2.6 2.6 0 0 1 0 5h-2.6M2 21h18M8 7C10 5 6 5 8 3m5 4c2-2-2-2 0-4"] : ["朋友圈", "/moments/", "M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14M5 19h.01"],
+	["关于", "/about/", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-1v5m0-9v.5"],
+];
+---
+
+<summer-journal>
+	<article class="summer-card">
+		<h1>
+			<img src={url("/images/summer/journal.webp")} width="1536" height="1024"
+				alt={useCustomTitle ? "" : siteConfig.title} draggable="false" fetchpriority="high" />
+			{useCustomTitle && <span class="journal-custom-title">{siteConfig.title}</span>}
+		</h1>
+		<p>{siteConfig.subtitle}</p>
+		<nav aria-label="首页快捷导航">
+			{pages.map(([label, path, drawing]) => (
+				<a href={url(path)} data-no-swup={path === "/chat/" || undefined}>
+					<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+						<path d={drawing} />
+					</svg>
+					<span>{label}</span>
+				</a>
+			))}
+		</nav>
+		<JournalRibbons links={links} />
+		<div class="home-wallpaper-copy-toast" data-home-wallpaper-copy-toast role="status"></div>
+	</article>
+	{["coder", "witch", "reader", "music", "bunny", "camera"].map((key) => (
+		<div class={`summer-friend ${key}`} data-home-wallpaper-sticker aria-hidden="true"></div>
+	))}
+	<button type="button" class="summer-focus" aria-pressed="false" aria-label="纯享模式">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M4 9V5Q4 4 5 4H9" />
+			<path d="M15 4H19Q20 4 20 5V9" />
+			<path d="M20 15V19Q20 20 19 20H15" />
+			<path d="M9 20H5Q4 20 4 19V15" />
+		</svg>
+		<span aria-hidden="true"><span>纯享模式</span><span>退出纯享</span></span>
+	</button>
+</summer-journal>
+
+<script>
+	class SummerJournal extends HTMLElement {
+		private lifecycle?: AbortController;
+
+		connectedCallback() {
+			this.lifecycle?.abort();
+			this.lifecycle = new AbortController();
+			const { signal } = this.lifecycle;
+			const root = document.documentElement;
+			const focusButton = this.querySelector<HTMLButtonElement>(".summer-focus")!;
+
+			const setFocusMode = (enabled: boolean) => {
+				root.classList.toggle("summer-focus-mode", enabled);
+				focusButton.setAttribute("aria-pressed", String(enabled));
+			};
+			const reset = () => {
+				if (root.classList.contains("summer-focus-mode")) setFocusMode(false);
+			};
+			focusButton.addEventListener("click", () => {
+				setFocusMode(!root.classList.contains("summer-focus-mode"));
+			}, { signal });
+			window.addEventListener("keydown", (event) => {
+				if (event.key === "Escape") reset();
+			}, { signal });
+			window.addEventListener("scroll", () => {
+				if (window.scrollY > 60) reset();
+			}, { passive: true, signal });
+			window.addEventListener("wallpaperModeChange", reset, { signal });
+			window.addEventListener("nationalDayThemeChange", reset, { signal });
+			document.addEventListener("swup:visit:start", reset, { signal });
+		}
+
+		disconnectedCallback() {
+			this.lifecycle?.abort();
+			document.documentElement.classList.remove("summer-focus-mode");
+		}
+	}
+	if (!customElements.get("summer-journal")) customElements.define("summer-journal", SummerJournal);
+</script>

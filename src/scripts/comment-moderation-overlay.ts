@@ -1,3 +1,8 @@
+import {
+	blurWalineInlineEditor,
+	focusWalineInlineEditor,
+} from "./waline-inline-images";
+
 type ReviewState = "reviewing" | "rejected" | "publishing";
 
 type ReviewCopy = {
@@ -7,7 +12,8 @@ type ReviewCopy = {
 	category?: string;
 };
 
-const COMMENT_ENDPOINT = /\/api\/comment\/?$/u;
+const COMMENT_ENDPOINT = /\/api\/comment(?:\/[a-zA-Z0-9_-]+)?\/?$/u;
+const REVIEW_UNAVAILABLE = "AI 审核暂时不可用，本次评论尚未发布，请稍后重试。";
 const SUCCESS_FADE_MS = 760;
 const CLOSE_FADE_MS = 220;
 
@@ -63,6 +69,7 @@ const parseReviewCopy = (message: string): ReviewCopy => {
 
 export const setupCommentModerationOverlay = (
 	root: HTMLElement,
+	expandComment?: (comment: string) => Promise<string>,
 ): (() => void) => {
 	const controller = new AbortController();
 	const originalFetch = window.fetch;
@@ -191,7 +198,9 @@ export const setupCommentModerationOverlay = (
 				"click",
 				() => {
 					hide();
-					composer.querySelector<HTMLTextAreaElement>(".wl-editor")?.focus();
+					focusWalineInlineEditor(
+						composer.querySelector<HTMLTextAreaElement>("textarea.wl-editor"),
+					);
 				},
 				{ signal: controller.signal },
 			);
@@ -235,6 +244,9 @@ export const setupCommentModerationOverlay = (
 		activeOverlay.dataset.state = copy.state;
 		panel.dataset.walineReviewState = copy.state;
 		panel.setAttribute("aria-busy", "true");
+		blurWalineInlineEditor(
+			composer.querySelector<HTMLTextAreaElement>("textarea.wl-editor"),
+		);
 		if (!inertChildren.has(panel)) {
 			inertChildren.set(
 				panel,
@@ -269,6 +281,7 @@ export const setupCommentModerationOverlay = (
 			copy.state === "rejected" ? "assertive" : "polite",
 		);
 		requestAnimationFrame(() => {
+			if (panel.dataset.walineReviewState !== copy.state) return;
 			updateOverlaySizes.get(composer)?.();
 			activeOverlay.setAttribute("data-open", "true");
 		});
@@ -283,6 +296,19 @@ export const setupCommentModerationOverlay = (
 			publishTimers.set(composer, publishTimer);
 		}
 		return overlays.get(composer);
+	};
+
+	// A failed pre-save check leaves Waline's draft intact. Keep it editable
+	// and let the original submit button handle a deliberate retry.
+	const showUnavailable = (composer: HTMLElement) => {
+		overlays.get(composer)?.();
+		const panel = composer.querySelector<HTMLElement>(":scope > .wl-panel");
+		if (!panel) return;
+		const notice = document.createElement("div");
+		notice.className = "waline-review-notice";
+		notice.setAttribute("role", "alert");
+		notice.textContent = "审核服务暂时不可用，内容仍在输入框里。请稍后再寄出。";
+		panel.insertBefore(notice, panel.querySelector(":scope > .wl-footer"));
 	};
 
 	const rememberComposer = (target: EventTarget | null) => {
@@ -313,7 +339,7 @@ export const setupCommentModerationOverlay = (
 		const { method, pathname } = readRequestDetails(input, init);
 		const composer = activeComposer;
 		if (
-			method !== "POST" ||
+			(method !== "POST" && method !== "PUT") ||
 			!COMMENT_ENDPOINT.test(pathname) ||
 			!composer ||
 			!root.contains(composer)
@@ -321,13 +347,22 @@ export const setupCommentModerationOverlay = (
 			return originalFetch.call(window, input, init);
 
 		activeComposer = undefined;
+		composer.querySelector(".waline-review-notice")?.remove();
 		showOverlay(composer, {
 			state: "reviewing",
 			title: "AI 审核中",
 			detail: "正在检查昵称与评论内容，请稍候。",
 		});
 		try {
-			const response = await originalFetch.call(window, input, init);
+			let requestInit = init;
+			if (expandComment && typeof init?.body === "string") {
+				const body = JSON.parse(init.body) as { comment?: unknown };
+				if (typeof body.comment === "string") {
+					body.comment = await expandComment(body.comment);
+					requestInit = { ...init, body: JSON.stringify(body) };
+				}
+			}
+			const response = await originalFetch.call(window, input, requestInit);
 			let payload: unknown;
 			try {
 				payload = await response.clone().json();
@@ -337,7 +372,8 @@ export const setupCommentModerationOverlay = (
 			const message = getResponseError(payload);
 			if (message) {
 				markAlertForSuppression(message);
-				showOverlay(composer, parseReviewCopy(message));
+				if (message === REVIEW_UNAVAILABLE) showUnavailable(composer);
+				else showOverlay(composer, parseReviewCopy(message));
 			} else if (!response.ok) {
 				const fallback = "评论暂时无法发布，请检查网络后重试。";
 				markAlertForSuppression(fallback);
@@ -362,7 +398,10 @@ export const setupCommentModerationOverlay = (
 			showOverlay(composer, {
 				state: "rejected",
 				title: "审核服务暂时不可用",
-				detail: "评论尚未发布，请检查网络后重试。",
+				detail:
+					message.startsWith("评论图片") || message.startsWith("图片仍在")
+						? message
+						: "评论尚未发布，请检查网络后重试。",
 			});
 			throw error;
 		}
@@ -380,6 +419,7 @@ export const setupCommentModerationOverlay = (
 		});
 		sizeFrames.clear();
 		root.querySelectorAll<HTMLElement>(".wl-comment").forEach((composer) => {
+			composer.querySelector(".waline-review-notice")?.remove();
 			composer
 				.querySelector<HTMLElement>(":scope > .wl-panel")
 				?.style.removeProperty("--waline-review-min-height");

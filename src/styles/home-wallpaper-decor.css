@@ -36,7 +36,7 @@ html[data-banner-title-enabled="false"]
 	display: none !important;
 }
 
-html.is-page-transitioning .home-wallpaper-decor {
+html.is-page-transitioning:not(.route-inner-to-home) .home-wallpaper-decor {
 	opacity: 0;
 }
 
@@ -134,7 +134,7 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 .home-wallpaper-decor.is-ready .home-wallpaper-card {
 	animation: home-wallpaper-card-enter 760ms var(--home-wallpaper-motion-ease)
 		both;
-	animation-delay: 80ms;
+	animation-delay: calc(var(--glass-delay, 0ms) + 80ms);
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card__avatar-wrap,
@@ -148,27 +148,27 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card__avatar-wrap {
-	animation-delay: 210ms;
+	animation-delay: calc(var(--glass-delay, 0ms) + 210ms);
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card__identity {
-	animation-delay: 300ms;
+	animation-delay: calc(var(--glass-delay, 0ms) + 300ms);
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card h1 {
-	animation-delay: 360ms;
+	animation-delay: calc(var(--glass-delay, 0ms) + 360ms);
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card__subtitle {
-	animation-delay: 490ms;
+	animation-delay: calc(var(--glass-delay, 0ms) + 490ms);
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card__nav {
-	animation-delay: 550ms;
+	animation-delay: calc(var(--glass-delay, 0ms) + 550ms);
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card__celebration {
-	animation-delay: 430ms;
+	animation-delay: calc(var(--glass-delay, 0ms) + 430ms);
 }
 
 .home-wallpaper-decor.is-ready .home-wallpaper-card__social-link {
@@ -407,7 +407,7 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 .home-wallpaper-card h1 {
 	display: inline-block;
 	margin: 0;
-	font-family: var(--font-lxgw-wenkai, inherit);
+	font-family: var(--font-active-sans);
 	font-size: clamp(2.1rem, 4vw, 2.9rem);
 	font-weight: 800;
 	line-height: 1;
@@ -432,7 +432,7 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 	position: relative;
 	max-width: 34rem;
 	margin: 0.55rem 0 0;
-	font-family: var(--font-lxgw-wenkai, inherit);
+	font-family: var(--font-active-sans);
 	font-size: 0.92rem;
 	line-height: 1.6;
 	color: rgba(255, 247, 236, 0.92);
@@ -1257,8 +1257,13 @@ html[data-national-day-theme="false"] .home-wallpaper-card__subtitle--national-d
 	display: none;
 }
 
+html[data-national-day-theme="false"] .home-wallpaper-decor {
+	--home-card-width: min(calc(100vw - 2rem), 520px);
+	--glass-delay: max(0ms, var(--journal-delay, 0ms) - 80ms);
+}
+
 html[data-national-day-theme="false"] .home-wallpaper-card {
-	width: min(calc(100vw - 2rem), 520px);
+	width: var(--home-card-width);
 	padding: 2.2rem 2.15rem 0;
 }
 
@@ -1293,8 +1298,11 @@ html[data-national-day-theme="false"] .home-wallpaper-card__subtitle {
 }
 
 @media (min-width: 768px) and (max-width: 1199px) {
+	html[data-national-day-theme="false"] .home-wallpaper-decor {
+		--home-card-width: 440px;
+	}
+
 	html[data-national-day-theme="false"] .home-wallpaper-card {
-		width: min(calc(100vw - 1.5rem), 440px);
 		padding: 1.65rem 1.45rem 0;
 	}
 
@@ -1308,8 +1316,11 @@ html[data-national-day-theme="false"] .home-wallpaper-card__subtitle {
 }
 
 @media (max-width: 767px) {
+	html[data-national-day-theme="false"] .home-wallpaper-decor {
+		--home-card-width: min(calc(100vw - 2rem), 360px);
+	}
+
 	html[data-national-day-theme="false"] .home-wallpaper-card {
-		width: min(calc(100vw - 2rem), 360px);
 		padding: 1.7rem 1rem 0;
 	}
 

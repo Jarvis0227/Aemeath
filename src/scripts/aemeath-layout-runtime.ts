@@ -1,5 +1,6 @@
 // Swup swaps page content without running the changelog page's bundled script.
 import "@/scripts/blog-changelog";
+import { installRouteStyles } from "@/scripts/route-styles";
 import {
 	backgroundWallpaper,
 	expressiveCodeConfig,
@@ -106,11 +107,6 @@ setClickOutsideToClose("display-setting", [
 	"display-settings-switch",
 ]);
 setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"]);
-setClickOutsideToClose("search-panel", [
-	"search-panel",
-	"search-bar",
-	"search-switch",
-]);
 setClickOutsideToClose("wallpaper-mode-panel", [
 	"wallpaper-mode-panel",
 	"wallpaper-mode-switch",
@@ -120,15 +116,15 @@ setClickOutsideToClose("theme-mode-panel", [
 	"scheme-switch",
 ]);
 
-function initCustomScrollbar() {
+function initCustomScrollbar(root: ParentNode) {
 	// 只处理katex元素的滚动条，使用浏览器原生滚动条
-	const katexElements = document.querySelectorAll(
+	const katexElements = root.querySelectorAll(
 		".katex-display:not([data-scrollbar-initialized])",
 	) as NodeListOf<HTMLElement>;
 	katexElements.forEach((element) => {
 		if (!element.parentNode) return;
 
-		const container = document.createElement("div");
+		const container = element.ownerDocument.createElement("div");
 		container.className = "katex-display-container";
 		element.parentNode.insertBefore(container, element);
 		container.appendChild(element);
@@ -142,8 +138,8 @@ function initCustomScrollbar() {
 	});
 }
 
-function initHorizontalOverflowContainers() {
-	const markdownTables = document.querySelectorAll(
+function initHorizontalOverflowContainers(root: ParentNode) {
+	const markdownTables = root.querySelectorAll(
 		".custom-md table:not([data-horizontal-scroll-ready])",
 	) as NodeListOf<HTMLElement>;
 
@@ -155,7 +151,7 @@ function initHorizontalOverflowContainers() {
 			return;
 		}
 
-		const container = document.createElement("div");
+		const container = table.ownerDocument.createElement("div");
 		container.className = "horizontal-scroll-container";
 		table.parentNode?.insertBefore(container, table);
 		container.appendChild(table);
@@ -163,19 +159,20 @@ function initHorizontalOverflowContainers() {
 	});
 }
 
-function initContentOverflowEnhancements() {
-	initCustomScrollbar();
-	initHorizontalOverflowContainers();
+function initContentOverflowEnhancements(root: ParentNode) {
+	initCustomScrollbar(root);
+	initHorizontalOverflowContainers(root);
 }
 
+let overflowTimer = 0;
 function scheduleContentOverflowEnhancements() {
-	initContentOverflowEnhancements();
-	requestAnimationFrame(() => {
-		initContentOverflowEnhancements();
-	});
-	setTimeout(() => {
-		initContentOverflowEnhancements();
-	}, 100);
+	// Static markup was wrapped in the detached document. Only retry for
+	// late-rendered Markdown and math, after the main entrance has finished.
+	window.clearTimeout(overflowTimer);
+	overflowTimer = window.setTimeout(() => {
+		const content = document.getElementById("swup-container");
+		if (content) initContentOverflowEnhancements(content);
+	}, 320);
 }
 
 function showBanner() {
@@ -261,55 +258,90 @@ const scrollToPage = (
 	window.scrollTo({ top: pageOneTop, left: 0, behavior });
 };
 
-// Swup 和页面组件都可能在不同时间触发滚动恢复。用短时间的多次校正，
-// 确保异步组件完成后仍遵守同一套页面 0/页面 1 规则。
-let pageScrollScheduleId = 0;
+// Coalesce Swup's scroll hooks. Most pages start at zero and have no
+// layout-dependent destination, so repeated corrections only fight user input.
+let scrollFrame = 0;
+let settleTimer = 0;
+let scrollObserver: ResizeObserver | undefined;
 let smoothRouteScrollPath: string | null = null;
 let smoothRouteScrollUntil = 0;
+let userScrolled = false;
+
+function cancelScrollCorrection() {
+	cancelAnimationFrame(scrollFrame);
+	window.clearTimeout(settleTimer);
+	scrollObserver?.disconnect();
+	scrollObserver = undefined;
+}
+
+function takeOverScroll() {
+	userScrolled = true;
+	cancelScrollCorrection();
+}
+window.addEventListener("wheel", takeOverScroll, { passive: true });
+window.addEventListener("touchmove", takeOverScroll, { passive: true });
+window.addEventListener("keydown", (event) => {
+	if (
+		["PageUp", "PageDown", "Home", "End", "ArrowDown", "ArrowUp", " "].includes(
+			event.key,
+		)
+	)
+		takeOverScroll();
+});
+
 const scheduleScrollToPage = (
 	pathname: string,
 	behavior: ScrollBehavior = "instant",
 	onlyIfAtTop = false,
 ) => {
-	const scheduleId = ++pageScrollScheduleId;
-	const delays = [0, 80, 220, 500, 900];
-
-	delays.forEach((delay, index) => {
-		window.setTimeout(() => {
-			if (scheduleId !== pageScrollScheduleId) return;
-			if (
-				!pathsEqual(window.location.pathname, pathname) ||
-				window.location.hash
-			)
-				return;
-			if (onlyIfAtTop && window.scrollY > 1) return;
-			// Let the viewport carry the persistent sidebars into place. The later
-			// correction still settles any layout shift after the smooth scroll.
-			if (
-				smoothRouteScrollPath &&
-				pathsEqual(smoothRouteScrollPath, pathname) &&
-				performance.now() < smoothRouteScrollUntil
-			) {
-				if (index === delays.length - 1) {
-					window.setTimeout(
-						() => {
-							if (scheduleId !== pageScrollScheduleId) return;
-							if (
-								!pathsEqual(window.location.pathname, pathname) ||
-								window.location.hash
-							)
-								return;
-							smoothRouteScrollPath = null;
-							scrollToPage(pathname);
-						},
-						smoothRouteScrollUntil - performance.now() + 80,
-					);
-				}
-				return;
-			}
-			scrollToPage(pathname, index === 0 ? behavior : "instant");
-		}, delay);
-	});
+	cancelScrollCorrection();
+	if (userScrolled) return;
+	const correct = () => {
+		if (
+			userScrolled ||
+			!pathsEqual(window.location.pathname, pathname) ||
+			window.location.hash ||
+			(onlyIfAtTop && window.scrollY > 1)
+		)
+			return;
+		const main = document.querySelector(".w-full.z-30.pointer-events-none");
+		if (
+			isPageZeroPath(pathname) ||
+			main?.classList.contains("non-home-main-layout")
+		) {
+			if (window.scrollY || window.scrollX) scrollToPage(pathname, behavior);
+			return;
+		}
+		scrollToPage(pathname, behavior);
+		if (!main || !window.ResizeObserver) return;
+		scrollObserver = new ResizeObserver(() => {
+			cancelAnimationFrame(scrollFrame);
+			scrollFrame = requestAnimationFrame(() => {
+				if (
+					!userScrolled &&
+					!window.location.hash &&
+					pathsEqual(window.location.pathname, pathname)
+				)
+					scrollToPage(pathname);
+			});
+		});
+		scrollObserver.observe(main);
+		const navbar = document.getElementById("navbar-wrapper");
+		if (navbar) scrollObserver.observe(navbar);
+		settleTimer = window.setTimeout(cancelScrollCorrection, 900);
+	};
+	const remaining =
+		smoothRouteScrollPath && pathsEqual(smoothRouteScrollPath, pathname)
+			? smoothRouteScrollUntil - performance.now()
+			: 0;
+	if (remaining > 0) {
+		settleTimer = window.setTimeout(() => {
+			smoothRouteScrollPath = null;
+			scrollFrame = requestAnimationFrame(correct);
+		}, remaining + 80);
+	} else {
+		scrollFrame = requestAnimationFrame(correct);
+	}
 };
 
 const syncWallpaperWrapperClasses = (pathname = window.location.pathname) => {
@@ -337,7 +369,23 @@ const syncWallpaperWrapperClasses = (pathname = window.location.pathname) => {
 			!isHome || wallpaperMode !== "banner",
 		);
 
-		if (!isHome) {
+		if (isHome) {
+			// Animated returns skip the visit:start repositioning. Restore the
+			// mobile layout here too, before the first uncovered homepage frame.
+			wallpaperWrapper.classList.remove("mobile-hide-banner");
+			mainContentWrapper.classList.remove("mobile-main-no-banner");
+			if (window.innerWidth < 1024 && wallpaperMode === "fullscreen") {
+				mainContentWrapper.style.position = "relative";
+				mainContentWrapper.style.zIndex = "30";
+				mainContentWrapper.style.setProperty("top", "0", "important");
+				mainContentWrapper.style.setProperty("margin-top", "1rem", "important");
+			} else if (window.innerWidth < 1024 && wallpaperMode === "banner") {
+				mainContentWrapper.style.removeProperty("top");
+				mainContentWrapper.style.position = "";
+				mainContentWrapper.style.zIndex = "";
+				mainContentWrapper.style.setProperty("margin-top", "0", "important");
+			}
+		} else {
 			mainContentWrapper.style.setProperty("top", "5.5rem", "important");
 			mainContentWrapper.style.position = "";
 			mainContentWrapper.style.zIndex = "";
@@ -379,8 +427,9 @@ const syncWallpaperWrapperClasses = (pathname = window.location.pathname) => {
 // 记录本次切页目标，等 Swup 完成内容替换后再按目标页面重新校准一次滚动位置。
 // visit:start 阶段使用旧 DOM，直接定位主网格会在替换后被新布局覆盖。
 let pendingScrollPath: string | null = null;
+let stationaryVisit = false;
+let finishTimer = 0;
 let routeTransitionCleanup: number | undefined;
-let routeWhiteCleanup: number | undefined;
 let homeToInnerScrollPath: string | null = null;
 let returnHomeExitActive = false;
 let homePageOneTop = 0;
@@ -422,8 +471,40 @@ const watchHomeToInnerScroll = () => {
 	requestAnimationFrame(check);
 };
 
+// Swup clones the containers. In Chromium, pending media queries and media
+// elements can keep the entire detached parser document alive after a visit.
+function releaseVisitMedia(visit: { to: { document?: Document } }) {
+	const parsed = visit.to.document;
+	if (!parsed || parsed === document || parsed.defaultView) return;
+	// Let the other hooks finish reading the parsed page first.
+	window.setTimeout(() => {
+		parsed.querySelectorAll("picture source[media], video, audio").forEach((node) => {
+			node.remove();
+		});
+	}, 0);
+}
+
 const setup = () => {
+	installRouteStyles();
+	const releaseSource = () =>
+		document
+			.getElementById("swup-container")
+			?.classList.remove("route-scroll-source");
+	// Let CSS finish the entrance without holding Swup's navigation queue.
+	// The next exit can then pick up the current opacity and translation.
+	window.swup.hooks.before(
+		"animation:in:await",
+		(_visit: unknown, args: { skip: boolean }) => {
+			args.skip = true;
+		},
+	);
+	window.swup.hooks.on("visit:abort", releaseVisitMedia);
+	window.swup.hooks.on("visit:end", releaseVisitMedia);
 	window.swup.hooks.on("visit:abort", () => {
+		releaseSource();
+		stationaryVisit = false;
+		document.documentElement.classList.remove("is-page-transitioning");
+		cancelScrollCorrection();
 		if (homeToInnerScrollPath) {
 			document.body.style.minHeight = previousRouteBodyMinHeight;
 		}
@@ -432,7 +513,6 @@ const setup = () => {
 		document.documentElement.classList.remove(
 			"route-home-scroll-active",
 			"route-white-cover",
-			"route-white-reveal",
 			"route-home-to-inner",
 			"route-home-to-post",
 			"route-sidebar-reflow",
@@ -442,20 +522,22 @@ const setup = () => {
 		syncWallpaperWrapperClasses(window.location.pathname);
 	});
 
-	window.swup.hooks.on("animation:out:await", async () => {
-		if (returnHomeExitActive) {
-			// Swup's selector can finish before the three persistent columns do.
-			await new Promise<void>((resolve) => window.setTimeout(resolve, 340));
-			return;
-		}
+	window.swup.hooks.on("animation:out:await", async (visit: { done: boolean }) => {
 		if (!homeToInnerScrollPath) return;
 		const started = performance.now();
 		const enteringPost =
 			document.documentElement.classList.contains("route-home-to-post");
+		const source = document.querySelector(
+			"#swup-container.route-scroll-source",
+		);
 		await new Promise<void>((resolve) => {
 			const check = () => {
+				if (visit.done || (source && !source.isConnected)) return resolve();
 				const distance = Math.abs(homePageOneTop - homeScrollStart);
 				const remaining = Math.abs(homePageOneTop - window.scrollY);
+				if (source && remaining <= Math.max(6, distance * 0.06)) {
+					source.classList.remove("route-scroll-source");
+				}
 				const scrollReady = enteringPost
 					? remaining <= distance * 0.72 || performance.now() - started > 260
 					: remaining <= 4 || performance.now() - started > 1200;
@@ -467,16 +549,37 @@ const setup = () => {
 			};
 			check();
 		});
+		if (!visit.done) source?.classList.remove("route-scroll-source");
 	});
 
-	window.swup.hooks.on("animation:out:end", async () => {
-		if (!returnHomeExitActive) return;
+	// Read the old, settled layout before the head and the article are swapped.
+	// During a scroll we must instead sample the position at the actual swap.
+	const sidebarOrigins = new WeakMap<object, Map<HTMLElement, number>>();
+	window.swup.hooks.on("animation:out:end", (visit: { done: boolean }) => {
+		if (
+			!visit.done &&
+			!smoothRouteScrollPath &&
+			!document.documentElement.classList.contains("route-home-to-inner") &&
+			document.documentElement.classList.contains("route-sidebar-reflow") &&
+			window.scrollY === 0
+		) {
+			sidebarOrigins.set(visit, measureSidebarOrigins());
+		}
+	});
+
+	// The wallpaper lives outside Swup's containers. Present it while the old
+	// columns are still faded out, before the incoming page runs its scripts.
+	window.swup.hooks.on("animation:out:end", async (visit: { done: boolean }) => {
+		if (visit.done || !returnHomeExitActive) return;
+		const needsReset = window.scrollY !== 0 || window.scrollX !== 0;
 		document.documentElement.classList.add("route-white-cover");
-		await new Promise<void>((resolve) => {
-			requestAnimationFrame(() =>
-				requestAnimationFrame(() => window.setTimeout(resolve, 90)),
-			);
-		});
+		syncWallpaperWrapperClasses(url("/"));
+		if (needsReset) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+		if (!document.hidden) {
+			await new Promise<void>((resolve) => {
+				requestAnimationFrame(() => window.setTimeout(resolve, 0));
+			});
+		}
 	});
 
 	// 由目标页面决定进入页面 0 还是页面 1。
@@ -492,10 +595,28 @@ const setup = () => {
 		return true;
 	});
 
+	// Async panels may shrink above a deep link while their data loads.
+	// Keep headings clear of the sticky bar. Article anchors use their
+	// existing scroll margins and same-page links keep native alignment.
+	window.swup.hooks.before("scroll:anchor", (
+		visit: { from: { url: string }; to: { url: string; hash?: string } },
+		{ hash, options }: { hash: string; options: ScrollIntoViewOptions },
+	) => {
+		if (!visit.to.hash || visit.from.url === visit.to.url) return;
+		const anchor = window.swup.getAnchorElement(hash);
+		if (anchor?.matches("h1,h2,h3,h4,h5,h6") && !anchor.closest(".custom-md")) {
+			options.block = "center";
+		}
+	});
+
 	// Swup 的默认 content:scroll 会在内容替换后恢复缓存位置，
 	// 这会把没有首屏装饰的页面重新拉回页面 0。由目标路径统一决定页面 0/页面 1，
 	// 让“朋友圈”等页面在切换完成后稳定落到主内容区。
-	window.swup.hooks.replace("content:scroll", (visit: any) => {
+	window.swup.hooks.replace("content:scroll", (
+		visit: any,
+		args: undefined,
+		scrollToTarget: (visit: unknown, args: undefined) => boolean | Promise<boolean>,
+	) => {
 		const targetUrl = (() => {
 			try {
 				return new URL(visit.to.url, window.location.href);
@@ -504,38 +625,22 @@ const setup = () => {
 			}
 		})();
 
-		if (
-			visit.history?.popstate ||
-			visit.scroll?.target ||
-			targetUrl.hash ||
-			visit.scroll?.reset === false
-		) {
-			return true;
+		if (visit.history?.popstate) return true;
+		// Swup stores the fragment separately from to.url. Preserve its
+		// native anchor handling instead of applying a top correction.
+		if (visit.scroll?.target || visit.to.hash || targetUrl.hash) {
+			return scrollToTarget(visit, args);
 		}
+		if (visit.scroll?.reset === false) return true;
 
-		scheduleScrollToPage(targetUrl.pathname);
+		if (!stationaryVisit) scheduleScrollToPage(targetUrl.pathname);
 		if (visit.scroll) visit.scroll.scrolledToContent = true;
 		return true;
 	});
 
-	// TODO: temp solution to change the height of the banner
-	/*
-	window.swup.hooks.on('animation:out:start', () => {
-		const path = window.location.pathname
-		const body = document.querySelector('body')
-		if (path[path.length - 1] === '/' && !body.classList.contains('is-home')) {
-			body.classList.add('is-home')
-		} else if (path[path.length - 1] !== '/' && body.classList.contains('is-home')) {
-			body.classList.remove('is-home')
-		}
-	})
-*/
 	window.swup.hooks.on(
 		"link:click",
 		(_visit: any, { el }: { el: HTMLAnchorElement }) => {
-			// Remove the delay for the first time page load
-			document.documentElement.style.setProperty("--content-delay", "0ms");
-
 			// 同页链接点击不需要过渡保护
 			const targetHref = el.getAttribute("href") || "";
 			const targetPathname = (() => {
@@ -549,10 +654,6 @@ const setup = () => {
 			if (isSamePage) {
 				document.documentElement.classList.remove("is-page-transitioning");
 			}
-			if (!isSamePage) {
-				// 添加页面切换保护，防止导航栏闪烁
-				document.documentElement.classList.add("is-page-transitioning");
-			}
 
 			const navbar = document.getElementById("navbar-wrapper");
 			if (navbar && stickyNavbar) {
@@ -565,7 +666,23 @@ const setup = () => {
 			}
 		},
 	);
-	window.swup.hooks.on("content:replace", () => {
+	window.swup.hooks.before("content:replace", (visit: { to: { document?: Document }; animation: { animate: boolean } }) => {
+		// Set up the incoming tree before Swup clones it. This avoids starting
+		// the initial-load animation and invalidating it again after insertion.
+		const incoming = visit.to.document?.getElementById("swup-container");
+		incoming?.classList.add("route-motion-handled");
+		incoming?.classList.toggle("route-enter", visit.animation.animate);
+		if (incoming) initContentOverflowEnhancements(incoming);
+		// Settle the old wallpaper and the new page origin in the same task.
+		// Waiting for the next frame here would lay out the entire list twice.
+		if (
+			homeToInnerScrollPath &&
+			Math.abs(window.scrollY - homePageOneTop) <= 4
+		) {
+			finishHomeToInnerScroll();
+		}
+	});
+	window.swup.hooks.on("content:replace", (visit: object) => {
 		syncPostListPageClass();
 		if (returnHomeExitActive) {
 			document.body.classList.add("is-home", "lg:is-home");
@@ -629,30 +746,19 @@ const setup = () => {
 		if (!homeToInnerScrollPath) {
 			syncWallpaperWrapperClasses(window.location.pathname);
 		}
-		if (returnHomeExitActive) {
-			scrollToPage(window.location.pathname);
-		}
-		if (
-			document.documentElement.matches(
-				".route-home-to-inner, .route-inner-to-home",
-			)
-		) {
-			document
-				.getElementById("content-wrapper")
-				?.classList.add("route-motion-handled");
-		}
 		document.documentElement.classList.add("route-content-ready");
+		returnHomeExitActive = false;
 
-		// 更新侧边栏组件的可见性（根据新页面的 URL）
-		updateSidebarComponentsVisibility();
+		// Only the overlay is replaced. The theme and wallpaper bootstrap
+		// belongs to the persistent document and must not run on every visit.
+		document.querySelector(".banner-home-text-overlay")?.classList.toggle(
+			"hidden",
+			!isHome || currentMode !== "banner",
+		);
 
-		// 只处理katex元素的容器，使用浏览器原生滚动条
-		scheduleContentOverflowEnhancements();
-
-		// 重新初始化图标加载器
-		import("@/utils/icon-loader").then(({ initIconLoader }) => {
-			initIconLoader();
-		});
+		// Apply the new grid before measuring the sidebar animation once.
+		updateMainGridCols();
+		updateSidebarComponentsVisibility(userScrolled ? undefined : sidebarOrigins.get(visit));
 
 		// 检查当前页面是否为文章页面（有TOC元素）
 		const tocWrapper = document.getElementById("toc-wrapper");
@@ -667,25 +773,21 @@ const setup = () => {
 				}, 100);
 			}
 		}
-
-		// 重新初始化semifull模式的滚动检测
-		const navbar = document.getElementById("navbar");
-		if (navbar) {
-			const transparentMode = navbar.getAttribute("data-transparent-mode");
-
-			if (transparentMode === "semifull") {
-				// 重新调用初始化函数来重新绑定滚动事件
-				if (typeof (window as any).initSemifullScrollDetection === "function") {
-					(window as any).initSemifullScrollDetection();
-				}
-			}
-		}
 	});
 	window.swup.hooks.on(
 		"visit:start",
-		(visit: { to: { url: string }; history?: { popstate?: boolean } }) => {
-			// Keep the floating reading progress indicator in sync during navigation.
-			syncScrollProgress(true);
+		(visit: {
+			to: { url: string; hash?: string };
+			history?: { popstate?: boolean };
+			animation: { animate: boolean; selector: string | false };
+		}) => {
+			cancelScrollCorrection();
+			window.clearTimeout(finishTimer);
+			userScrolled = !!visit.history?.popstate;
+			// Read once before changing route classes or starting any scroll.
+			const startY = window.scrollY;
+			const atOrigin = startY === 0 && window.scrollX === 0;
+			syncScrollProgress(true, startY);
 
 			// change banner height immediately when a link is clicked
 			const bodyElement = document.querySelector("body");
@@ -698,10 +800,14 @@ const setup = () => {
 			})();
 			const isHomePage = pathsEqual(targetPathname, url("/"));
 			const wasHomePage = bodyElement?.classList.contains("is-home") ?? false;
+			const hasAnchor = !!visit.to.hash || visit.to.url.includes("#");
+			const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+			if (reducedMotion) visit.animation.animate = false;
+			// Only the full-width wallpaper reveal needs a completed exit.
+			// For normal visits keep the old page intact until the swap.
+			visit.animation.selector = isHomePage && !wasHomePage ? "#swup-container" : false;
 			const canAnimateBoundary =
-				!visit.history?.popstate &&
-				!visit.to.url.includes("#") &&
-				!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+				visit.animation.animate && !visit.history?.popstate && !hasAnchor;
 			const isHomeToInner = wasHomePage && !isHomePage;
 			const isReturningHome = !wasHomePage && isHomePage;
 			const isTargetPost =
@@ -709,7 +815,28 @@ const setup = () => {
 			const isCurrentPost =
 				window.location.pathname.includes("/posts/") ||
 				window.location.pathname.includes("/post/");
-			if (isHomeToInner) {
+			let pageOneTop = 0;
+			if (isHomeToInner && canAnimateBoundary) {
+				const homeMain = document.querySelector(
+					".w-full.z-30.pointer-events-none",
+				);
+				const innerTop =
+					Number.parseFloat(
+						getComputedStyle(document.documentElement).fontSize,
+					) * 5.5;
+				const mainTop = homeMain
+					? homeMain.getBoundingClientRect().top + startY
+					: 0;
+				pageOneTop = Math.min(
+					Math.max(
+						0,
+						document.documentElement.scrollHeight - window.innerHeight,
+					),
+					Math.max(0, mainTop - innerTop),
+				);
+			}
+			document.documentElement.classList.add("is-page-transitioning");
+			if (isHomeToInner || isReturningHome) {
 				// These columns persist across Swup visits. Their first-load animation
 				// must not replay when a post-only widget becomes visible later.
 				document
@@ -718,32 +845,15 @@ const setup = () => {
 					)
 					.forEach((element) => element.classList.remove("onload-animation"));
 			}
-			const homeMain = document.querySelector(
-				".w-full.z-30.pointer-events-none",
-			) as HTMLElement | null;
-			const innerTop =
-				Number.parseFloat(getComputedStyle(document.documentElement).fontSize) *
-				5.5;
-			const mainTop = homeMain
-				? homeMain.getBoundingClientRect().top + window.scrollY
-				: 0;
-			const maxScrollTop = Math.max(
-				0,
-				document.documentElement.scrollHeight - window.innerHeight,
-			);
-			const pageOneTop = Math.min(
-				maxScrollTop,
-				Math.max(0, mainTop - innerTop),
-			);
 			const shouldScrollHomePageOne =
 				canAnimateBoundary &&
 				isHomeToInner &&
-				Math.abs(pageOneTop - window.scrollY) > 24;
+				Math.abs(pageOneTop - startY) > 24;
 			const shouldSmoothScroll =
 				!visit.history?.popstate &&
-				!visit.to.url.includes("#") &&
+				!hasAnchor &&
 				!pathsEqual(targetPathname, window.location.pathname) &&
-				window.scrollY > 24 &&
+				startY > 24 &&
 				!isHomeToInner &&
 				!isReturningHome &&
 				!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -756,11 +866,9 @@ const setup = () => {
 			returnHomeExitActive = false;
 			pendingScrollPath = targetPathname;
 			window.clearTimeout(routeTransitionCleanup);
-			window.clearTimeout(routeWhiteCleanup);
 			document.documentElement.classList.remove("route-content-ready");
 			document.documentElement.classList.remove(
 				"route-white-cover",
-				"route-white-reveal",
 				"route-home-scroll-active",
 			);
 			document.documentElement.classList.toggle(
@@ -773,18 +881,53 @@ const setup = () => {
 			);
 			document.documentElement.classList.toggle(
 				"route-sidebar-reflow",
-				canAnimateBoundary && !isCurrentPost && isTargetPost,
+				canAnimateBoundary && isCurrentPost !== isTargetPost && !isReturningHome,
 			);
 			document.documentElement.classList.toggle(
 				"route-inner-to-home",
 				isReturningHome,
 			);
+			// With both pages at the same origin the persistent shell already
+			// has the correct geometry. Avoid measuring the new tree before paint.
+			stationaryVisit =
+				atOrigin &&
+				!wasHomePage &&
+				!isHomePage &&
+				!visit.history?.popstate &&
+				!hasAnchor &&
+				!document.getElementById("navbar")?.classList.contains("navbar-sticky-shadow") &&
+				!!document.querySelector(".non-home-main-layout");
+			if (stationaryVisit) {
+				pendingScrollPath = null;
+				return;
+			}
 			if (canAnimateBoundary && isReturningHome) {
 				// Keep the inner-page layout in place until all three columns leave.
 				returnHomeExitActive = true;
+				// Fullscreen wallpaper participates in normal layout. Decode the
+				// existing image without unhiding it or moving the outgoing columns.
+				const device = window.matchMedia("(min-width: 1024px)").matches
+					? "desktop"
+					: "mobile";
+				const image = document.querySelector<HTMLImageElement>(
+					`#wallpaper-wrapper :is(.slide-item.active[data-wallpaper-device="${device}"], .banner-image-slot-${device}) img`,
+				);
+				if (image && document.documentElement.dataset.wallpaperMode !== "none" &&
+					document.documentElement.dataset.siteTheme !== "pure" &&
+					image.dataset.src && !image.getAttribute("src")) {
+					image.src = image.dataset.src;
+					delete image.dataset.src;
+				}
+				if (image?.getAttribute("src") && typeof image.decode === "function")
+					void image.decode().catch(() => {});
 				return;
 			}
 			if (shouldScrollHomePageOne) {
+				if (!isTargetPost) {
+					document
+						.getElementById("swup-container")
+						?.classList.add("route-scroll-source");
+				}
 				document.documentElement.classList.add("route-home-scroll-active");
 				homeToInnerScrollPath = targetPathname;
 				homePageOneTop = pageOneTop;
@@ -803,14 +946,14 @@ const setup = () => {
 					?.style.setProperty("display", "block", "important");
 			}
 			syncWallpaperWrapperClasses(targetPathname);
-			if (!visit.to.url.includes("#")) {
+			if (!hasAnchor && (!atOrigin || isHomeToInner || isReturningHome)) {
 				scrollToPage(targetPathname, shouldSmoothScroll ? "smooth" : "instant");
 			}
 			syncPostListPageClass(targetPathname);
 
 			// 禁用 #main-grid 的过渡动画，防止 lg:is-home 切换时 transform 产生 700ms 动画
 			const mainGrid = document.getElementById("main-grid");
-			if (mainGrid) {
+			if (mainGrid && isHomePage !== wasHomePage) {
 				mainGrid.style.setProperty("transition", "none", "important");
 			}
 
@@ -822,12 +965,7 @@ const setup = () => {
 				bodyElement!.classList.remove("is-home");
 			}
 
-			// 强制回流，确保 transform 立即生效，然后恢复过渡动画
-			if (mainGrid) {
-				void mainGrid.offsetWidth;
-				mainGrid.style.removeProperty("transition");
-			}
-
+			// Restore in page:view after the new layout has been installed.
 			// 同步壁纸模式的 body 类（防止 enable-banner 从初始加载残留到全屏/overlay/none 模式）
 			const currentWallpaperMode = document.documentElement.getAttribute(
 				"data-wallpaper-mode",
@@ -846,17 +984,7 @@ const setup = () => {
 			const navbar = document.getElementById("navbar");
 			if (navbar) {
 				navbar.setAttribute("data-is-home", isHomePage.toString());
-
-				// 重新初始化semifull模式的滚动检测
-				const transparentMode = navbar.getAttribute("data-transparent-mode");
-				if (transparentMode === "semifull") {
-					// 重新调用初始化函数来重新绑定滚动事件
-					if (
-						typeof (window as any).initSemifullScrollDetection === "function"
-					) {
-						(window as any).initSemifullScrollDetection();
-					}
-				}
+				window.initSemifullScrollDetection?.();
 			}
 
 			// Control mobile banner visibility based on page with improved staging animation
@@ -1009,7 +1137,7 @@ const setup = () => {
 
 			// 桌面端先同步进入目标页面的页面 0/页面 1，避免切换动画期间保留旧页面滚动位置。
 			// 移动端交给 scroll:top 钩子处理，避免主内容定位尚未完成时出现闪烁。
-			if (window.innerWidth >= 768) {
+			if (!hasAnchor && window.innerWidth >= 768) {
 				scheduleScrollToPage(targetPathname);
 			}
 		},
@@ -1022,13 +1150,9 @@ const setup = () => {
 			mainGrid.style.removeProperty("transition");
 		}
 
-		// 更新网格列数和侧边栏组件可见性
-		updateMainGridCols();
-		updateSidebarComponentsVisibility();
-
 		// hide the temp high element when the transition is done
 		const heightExtend = document.getElementById("page-height-extend");
-		if (heightExtend) {
+		if (heightExtend && !stationaryVisit) {
 			heightExtend.classList.remove("hidden");
 		}
 
@@ -1103,25 +1227,6 @@ const setup = () => {
 
 		if (!homeToInnerScrollPath) {
 			syncWallpaperWrapperClasses(window.location.pathname);
-		}
-
-		if (returnHomeExitActive) {
-			requestAnimationFrame(() =>
-				requestAnimationFrame(() => {
-					if (!returnHomeExitActive) return;
-					window.setTimeout(() => {
-						if (!returnHomeExitActive) return;
-						document.documentElement.classList.add("route-white-reveal");
-						routeWhiteCleanup = window.setTimeout(() => {
-							document.documentElement.classList.remove(
-								"route-white-cover",
-								"route-white-reveal",
-							);
-							returnHomeExitActive = false;
-						}, 340);
-					}, 90);
-				}),
-			);
 		}
 
 		const targetPathAfterReplace = pendingScrollPath;
@@ -1200,10 +1305,11 @@ const setup = () => {
 		});
 	});
 	window.swup.hooks.on("visit:end", (_visit: { to: { url: string } }) => {
-		requestAnimationFrame(() => syncScrollProgress(true));
+		releaseSource();
+		if (!stationaryVisit) requestAnimationFrame(() => syncScrollProgress(true));
 
 		const clearRouteMotion = () => {
-			if (homeToInnerScrollPath) {
+			if (homeToInnerScrollPath || returnHomeExitActive) {
 				routeTransitionCleanup = window.setTimeout(clearRouteMotion, 80);
 				return;
 			}
@@ -1212,17 +1318,18 @@ const setup = () => {
 				"route-home-to-post",
 				"route-sidebar-reflow",
 				"route-inner-to-home",
+				"route-white-cover",
 				"route-content-ready",
 			);
 			syncWallpaperWrapperClasses(window.location.pathname);
 		};
 		routeTransitionCleanup = window.setTimeout(clearRouteMotion, 520);
 
-		if (!window.location.hash) {
+		if (!stationaryVisit && !window.location.hash) {
 			scheduleScrollToPage(window.location.pathname);
 		}
 
-		setTimeout(() => {
+		finishTimer = window.setTimeout(() => {
 			const heightExtend = document.getElementById("page-height-extend");
 			if (heightExtend) {
 				heightExtend.classList.add("hidden");
@@ -1236,7 +1343,7 @@ const setup = () => {
 
 			// 移除页面切换保护，恢复过渡动画
 			document.documentElement.classList.remove("is-page-transitioning");
-			scrollFunction();
+			if (!stationaryVisit || userScrolled) scrollFunction();
 		}, 200);
 	});
 
@@ -1253,7 +1360,7 @@ const setup = () => {
 if (window?.swup?.hooks) {
 	setup();
 } else {
-	document.addEventListener("swup:enable", setup);
+	document.addEventListener("swup:enable", setup, { once: true });
 }
 document.addEventListener("wallpaperModeChange", () => {
 	syncWallpaperWrapperClasses();
@@ -1264,7 +1371,8 @@ document.addEventListener(
 	scheduleContentOverflowEnhancements,
 );
 document.addEventListener("password:decrypted", () => {
-	setTimeout(scheduleContentOverflowEnhancements, 200);
+	initContentOverflowEnhancements(document);
+	scheduleContentOverflowEnhancements();
 });
 const backToTopBtn = document.getElementById("back-to-top-btn");
 const toc = document.getElementById("toc-wrapper");
@@ -1282,13 +1390,13 @@ let lastScrollProgressUpdateAt = Number.NEGATIVE_INFINITY;
 let lastSidebarScrolled: boolean | null = null;
 const sidebarStickyState: Record<
 	"left" | "right",
-	{ topClass: "top-0" | "top-4"; hasVisibleTop: boolean }
+	{ topClass: "top-0" | "top-4" }
 > = {
-	left: { topClass: "top-0", hasVisibleTop: false },
-	right: { topClass: "top-0", hasVisibleTop: false },
+	left: { topClass: "top-0" },
+	right: { topClass: "top-0" },
 };
 
-function syncScrollProgress(force = false) {
+function syncScrollProgress(force = false, measuredY?: number) {
 	// Reading document height and painting the SVG on every scroll frame is
 	// expensive on long articles. The small indicator only needs ~12 updates/s.
 	const now = performance.now();
@@ -1305,14 +1413,11 @@ function syncScrollProgress(force = false) {
 
 	const scrollingElement =
 		document.scrollingElement || document.documentElement;
-	const maxScroll = Math.max(
-		0,
-		scrollingElement.scrollHeight - window.innerHeight,
-	);
-	const scrollTop = Math.max(
-		0,
-		window.scrollY || scrollingElement.scrollTop || 0,
-	);
+	const scrollTop = Math.max(0, measuredY ?? window.scrollY);
+	// At the top the progress is always zero, independent of page height.
+	const maxScroll = scrollTop > 0
+		? Math.max(0, scrollingElement.scrollHeight - window.innerHeight)
+		: 0;
 	const nextProgress = maxScroll > 0 ? Math.min(1, scrollTop / maxScroll) : 0;
 
 	// Avoid a style write on every scroll event when rounding leaves the visual state unchanged.
@@ -1392,7 +1497,7 @@ window.addEventListener(
 	() => {
 		if (document.documentElement.dataset.siteTheme === "aemeath") {
 			const root = document.documentElement;
-			root.classList.add("is-aemeath-scrolling");
+			if (!ambientScrollIdleTimer) root.classList.add("is-aemeath-scrolling");
 			window.clearTimeout(ambientScrollIdleTimer);
 			ambientScrollIdleTimer = window.setTimeout(() => {
 				root.classList.remove("is-aemeath-scrolling");
@@ -1402,6 +1507,7 @@ window.addEventListener(
 		if (scrollTimeout) {
 			cancelAnimationFrame(scrollTimeout);
 		}
+		stationaryVisit = false;
 		scrollTimeout = requestAnimationFrame(scrollFunction);
 	},
 	{ passive: true },
@@ -1426,10 +1532,12 @@ window.onresize = () => {
 if (document.readyState === "loading") {
 	document.addEventListener("DOMContentLoaded", () => {
 		showBanner();
+		initContentOverflowEnhancements(document);
 		scheduleContentOverflowEnhancements();
 	});
 } else {
 	showBanner();
+	initContentOverflowEnhancements(document);
 	scheduleContentOverflowEnhancements();
 }
 
@@ -1520,9 +1628,10 @@ function updateMainGridCols() {
 		newGridClasses = "grid-cols-1 md:grid-cols-[17.5rem_1fr]";
 	}
 
-	for (const cls of GRID_COL_CLASSES) mainGrid.classList.remove(cls);
-	for (const cls of newGridClasses.split(" "))
-		if (cls) mainGrid.classList.add(cls);
+	const columns = newGridClasses.split(" ");
+	for (const cls of GRID_COL_CLASSES) {
+		mainGrid.classList.toggle(cls, columns.includes(cls));
+	}
 
 	// position为right时，swup导航不会替换静态元素的class，需手动更新列定位
 	if (sidebarPosition === "right") {
@@ -1554,29 +1663,42 @@ function updateMainGridCols() {
 }
 
 // 更新侧边栏组件的可见性
-function updateSidebarComponentsVisibility() {
+const sidebarMotion = new WeakMap<HTMLElement, Animation>();
+let sidebarLayout: {
+	post: boolean;
+	left: HTMLElement | null;
+	right: HTMLElement | null;
+} | undefined;
+
+function measureSidebarOrigins() {
+	const origins = new Map<HTMLElement, number>();
+	const sections = document.querySelectorAll<HTMLElement>(
+		"#left-sidebar > div:not([id]) > .card-base, #right-sidebar > div:not([id]) > .card-base, #left-sidebar-sticky, #right-sidebar-sticky",
+	);
+	for (const section of sections) {
+		if (
+			section.classList.contains("widget-hide-on-post") ||
+			section.classList.contains("widget-hide-on-non-post")
+		) continue;
+		const rect = section.getBoundingClientRect();
+		if (rect.width || rect.height) origins.set(section, rect.top);
+	}
+	return origins;
+}
+
+function updateSidebarComponentsVisibility(origins?: Map<HTMLElement, number>) {
 	const isPostPage = isCurrentPagePost();
 	const animateReflow = document.documentElement.classList.contains(
 		"route-sidebar-reflow",
 	);
-	const movingSections = animateReflow
-		? Array.from(
-				document.querySelectorAll<HTMLElement>(
-					"#left-sidebar > div:not([id]) > .card-base, #right-sidebar > div:not([id]) > .card-base, #left-sidebar-sticky, #right-sidebar-sticky",
-				),
-			).filter(
-				(card) =>
-					!card.classList.contains("widget-hide-on-post") &&
-					!card.classList.contains("widget-hide-on-non-post") &&
-					card.getClientRects().length > 0,
-			)
+	const previousTops = animateReflow ? (origins ?? measureSidebarOrigins()) : undefined;
+	const movingSections = previousTops
+		? Array.from(previousTops.keys()).filter((node) => node.isConnected)
 		: [];
-	const previousTops = new Map(
-		movingSections.map((section) => [
-			section,
-			section.getBoundingClientRect().top,
-		]),
-	);
+
+	// Capture the current visual position first, then measure the untransformed
+	// destination even if a previous sidebar slide is still running.
+	for (const section of movingSections) sidebarMotion.get(section)?.cancel();
 
 	// 移动端文章页：若底部组件均配置为不在文章页显示，则隐藏整个容器，
 	// 避免空容器保留间距，也防止任何子组件样式意外突破隐藏状态。
@@ -1619,21 +1741,35 @@ function updateSidebarComponentsVisibility() {
 			: widget.classList.remove("hidden");
 	});
 
-	// 组件可见性变化后，立即重算 sticky 间距，避免 swup 切页后残留旧间距
-	updateSidebarStickySpacing(true);
-	for (const section of movingSections) {
-		const offset =
-			previousTops.get(section)! - section.getBoundingClientRect().top;
+	// Static sidebars keep their layout across ordinary inner-page swaps.
+	// Dynamic sidebars receive new nodes and must be measured on first use.
+	const left = document.getElementById("left-sidebar-sticky");
+	const right = document.getElementById("right-sidebar-sticky");
+	if (
+		sidebarLayout?.post !== isPostPage ||
+		sidebarLayout.left !== left ||
+		sidebarLayout.right !== right
+	) {
+		sidebarLayout = { post: isPostPage, left, right };
+		updateSidebarStickySpacing(true);
+	}
+	// Measure all final positions before starting any Web Animations.
+	const offsets = movingSections.map(
+		(section) => (previousTops?.get(section) ?? 0) - section.getBoundingClientRect().top,
+	);
+	movingSections.forEach((section, index) => {
+		const offset = offsets[index];
 		if (Math.abs(offset) > 1) {
-			section.animate(
+			const slide = section.animate(
 				[
 					{ transform: `translateY(${offset}px)` },
 					{ transform: "translateY(0)" },
 				],
-				{ duration: 420, easing: "ease-in-out" },
+				{ duration: 280, easing: "cubic-bezier(.2, .84, .24, 1)" },
 			);
+			sidebarMotion.set(section, slide);
 		}
-	}
+	});
 	if (animateReflow) {
 		document.documentElement.classList.remove("route-sidebar-reflow");
 	}
@@ -1641,31 +1777,20 @@ function updateSidebarComponentsVisibility() {
 
 // 根据当前页面实际可见的顶部组件与滚动位置，动态更新侧边栏 sticky 间距
 function updateSidebarStickySpacing(force = false) {
-	const scrollTop = document.documentElement.scrollTop || window.scrollY || 0;
-	const isScrolled = scrollTop > 2;
+	const isScrolled = window.scrollY > 2;
 	if (!force && lastSidebarScrolled === isScrolled) return;
 	lastSidebarScrolled = isScrolled;
 
-	(["left", "right"] as const).forEach((side) => {
+	// Read both heights before writing either margin.
+	const sides = (["left", "right"] as const).map((side) => {
 		const sticky = document.getElementById(`${side}-sidebar-sticky`);
-		if (!sticky) return;
-
-		// 结构为：sidebar -> top 容器（可选） + sticky 容器
-		const topContainer = sticky.previousElementSibling as HTMLElement | null;
+		const topContainer = sticky?.previousElementSibling as HTMLElement | null;
 		const hasVisibleTop = !!topContainer && topContainer.offsetHeight > 1;
-
-		// swup 从非文章页切换到文章页时，top 容器可能残留 mb-4，需要按可见性动态修正
-		if (topContainer) {
-			if (hasVisibleTop !== sidebarStickyState[side].hasVisibleTop) {
-				sidebarStickyState[side].hasVisibleTop = hasVisibleTop;
-			}
-
-			if (hasVisibleTop) {
-				topContainer.classList.add("mb-4");
-			} else {
-				topContainer.classList.remove("mb-4");
-			}
-		}
+		return { side, sticky, topContainer, hasVisibleTop };
+	});
+	sides.forEach(({ side, sticky, topContainer, hasVisibleTop }) => {
+		if (!sticky) return;
+		topContainer?.classList.toggle("mb-4", hasVisibleTop);
 
 		// 仅切换顶部偏移；组件间距由容器常驻 gap-4 保持
 		const nextTopClass: "top-0" | "top-4" =
@@ -1704,14 +1829,16 @@ if (document.readyState === "loading") {
 }
 
 // LQIP fade-in：图片加载完成后淡出占位渐变
-function initImageLoadFadeIn() {
+const fadeTargets = new WeakMap<HTMLImageElement, HTMLElement>();
+function initImageLoadFadeIn(root: ParentNode = document) {
 	const placeholders =
-		document.querySelectorAll<HTMLElement>(".lqip-placeholder");
+		root.querySelectorAll<HTMLElement>(".lqip-placeholder");
 	placeholders.forEach((placeholder) => {
 		const container = placeholder.parentElement;
 		if (!container) return;
 		const img = container.querySelector<HTMLImageElement>("img, picture img");
-		if (!img) return;
+		if (!img || fadeTargets.get(img) === placeholder) return;
+		fadeTargets.set(img, placeholder);
 
 		if (img.complete && img.naturalWidth > 0) {
 			img.style.opacity = "1";
@@ -1739,8 +1866,13 @@ function initImageLoadFadeIn() {
 initImageLoadFadeIn();
 applyStoredSelectedWallpaper();
 document.addEventListener("astro:page-load", () => {
-	initImageLoadFadeIn();
-	applyStoredSelectedWallpaper();
+	// Only these containers were swapped. The wallpaper stays mounted and its
+	// own controls handle changes; restore selection on return to the homepage.
+	for (const id of ["swup-container", "left-sidebar-dynamic", "right-sidebar-dynamic", "banner-overlay-container"]) {
+		const root = document.getElementById(id);
+		if (root) initImageLoadFadeIn(root);
+	}
+	if (pathsEqual(window.location.pathname, url("/"))) applyStoredSelectedWallpaper();
 });
 document.addEventListener("swup:contentReplaced", () => {
 	requestAnimationFrame(() => {

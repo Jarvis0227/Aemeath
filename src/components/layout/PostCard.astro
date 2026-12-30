@@ -1,13 +1,16 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import CoverImage from "@/components/common/CoverImage.astro";
+import FriendRecommendationStar from "@/components/friends/FriendRecommendationStar.astro";
 import PostMetadata from "@/components/layout/PostMeta.astro";
 import PostStats from "@/components/layout/PostStats.astro";
 import { siteConfig } from "@/config";
+import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 import { getApiUrlList, processCoverImageSync } from "@/utils/image-utils";
 import { getFileDirFromPath } from "@/utils/url-utils";
+import "@/styles/post-cards.css";
 
 interface Props {
 	class?: string;
@@ -173,6 +176,7 @@ const fallbackDecors = [
 const decorOverrides: Record<string, (typeof fallbackDecors)[number]> = {
 	"auto-listing-system": "parcel",
 	"agent-ecommerce-automation": "constellation",
+	"monthly-2026-12": "paper-plane",
 };
 const decorHash = Array.from(entry.id).reduce(
 	(total, character) => (total * 31 + (character.codePointAt(0) ?? 0)) >>> 0,
@@ -187,7 +191,6 @@ const cardDecor =
 const forcePostTitleBreak =
 	entry.id === "others/youth-most-expensive/youth-most-expensive";
 
-const coverWidth = "30%";
 const updateBadgeDate =
 	entry.id === "auto-listing-system" && updated
 		? new Intl.DateTimeFormat("zh-CN", {
@@ -200,7 +203,8 @@ const updateBadgeDate =
 const updateBadgeLabel = updateBadgeDate
 	? `已于${updateBadgeDate}更新`
 	: undefined;
-const isNewSystemPost = entry.id === "in-grandmas-white-hair-i-saw-time";
+const isAnnualReview = entry.id === "monthly-2026-12";
+const isNewSystemPost = isAnnualReview || entry.id === "in-grandmas-white-hair-i-saw-time";
 const isMonthlyPost = entry.id.startsWith("monthly-");
 const monthlyBadgeLabel = `${Number(entry.id.slice(-2))}月月刊`;
 
@@ -213,7 +217,6 @@ const descriptionLines = Math.max(
 	0,
 	Math.trunc(siteConfig.postListLayout.descriptionLines ?? 2),
 );
-const descriptionClampLines = String(descriptionLines);
 const shouldClampDescription = descriptionLines > 0;
 
 const { remarkPluginFrontmatter } = await render(entry);
@@ -221,69 +224,60 @@ const descriptionText = description || remarkPluginFrontmatter.excerpt || "";
 const words = remarkPluginFrontmatter.words;
 const minutes = remarkPluginFrontmatter.minutes;
 ---
-
 <div
   class:list={[
-    "post-card-wrapper",
+    "post-card-wrapper card-base relative w-full",
     hasCover ? "has-cover" : "no-cover",
-    hasCover ? "post-card-full-preview" : "",
-    pinned ? "pinned" : "",
-    isNewSystemPost ? "has-new-system-badge" : "",
-    isMonthlyPost ? "has-monthly-badge" : "",
-    "card-base flex flex-col-reverse w-full rounded-(--radius-large) overflow-hidden relative",
+    { pinned, "has-new-system-badge": isNewSystemPost, "has-monthly-badge": isMonthlyPost, "is-annual-review": isAnnualReview },
     className,
   ]}
   data-card-decor={cardDecor}
-  style={style}
+  style={`${style} --descriptionClampLines: ${descriptionLines};`}
 >
-  {
-    isMonthlyPost && (
-      <span class="post-card-system-badge post-card-monthly-badge" role="note">
-        <Icon is:inline name="material-symbols:calendar-month-rounded" aria-hidden="true" />
-        <span>{monthlyBadgeLabel}</span>
-      </span>
-    )
-  }
-  {
-    isNewSystemPost && (
-      <span class="post-card-system-badge" role="note">
-        <Icon is:inline name="material-symbols:auto-awesome-rounded" aria-hidden="true" />
-        <span>全新体系文章</span>
-      </span>
-    )
-  }
-  <!-- pinned icon -->
-  <div
-    class:list={[
-      "post-card-content",
-      "pl-4 md:pl-9 pr-4 md:pr-2 pt-4 md:pt-7 pb-4 md:pb-7 relative flex flex-col h-full",
-      {
-        "w-full md:w-[calc(100%-52px-12px)]": !hasCover,
-        "w-full md:w-[calc(100%-var(--coverWidth)-1.5rem)]": hasCover,
-      },
-    ]}
-  >
-    <a
-      href={url}
-      class:list={[
-        "post-card-title transition group w-full block font-bold mb-3 text-3xl text-90 hover:text-(--primary) dark:hover:text-(--primary) active:text-(--title-active) dark:active:text-(--title-active) before:w-1 before:h-5 before:rounded-md before:bg-(--primary) before:absolute before:top-[35px] before:left-[18px] before:hidden md:before:block",
-        forcePostTitleBreak && "post-title-force-break",
-      ]}
-    >
-      {title}
+  {hasCover && (
+    <div class="post-card-image">
+      <CoverImage
+        src={processedImage}
+        basePath={getFileDirFromPath(entry.filePath || "")}
+        alt=""
+        class="w-full h-full"
+        preview={true}
+        preserveAspectRatio={true}
+        loading={loading}
+        apiUrls={apiUrls}
+      />
+      {updateBadgeLabel && updated && (
+        <a
+          class="post-card-badge post-card-update-badge"
+          href="/changelog/"
+          aria-label={`${updateBadgeLabel}，查看更新日志`}
+          title={updateBadgeLabel}
+        >
+          <Icon name="material-symbols:update-rounded" />
+          <span>{formatDateToYYYYMMDD(updated)} 更新</span>
+        </a>
+      )}
+    </div>
+  )}
 
-      {
-        password && (
-          <Icon
-            is:inline
-            name="material-symbols:lock-outline"
-            class="inline text-2xl align-middle -translate-y-px"
-          />
-        )
-      }
-    </a>
+  {(isMonthlyPost || isNewSystemPost) && (
+    <div class="post-card-badges">
+      {isNewSystemPost && (
+        <span class="post-card-badge post-card-system-badge" role="note">
+          {isAnnualReview ? <FriendRecommendationStar /> : <Icon name="material-symbols:auto-awesome-rounded" />}
+          <span>全新体系文章</span>
+        </span>
+      )}
+      {isMonthlyPost && (
+        <span class="post-card-badge post-card-monthly-badge" role="note">
+          <Icon name="material-symbols:calendar-month-rounded" />
+          <span>{monthlyBadgeLabel}</span>
+        </span>
+      )}
+    </div>
+  )}
 
-    <!-- metadata -->
+  <div class="post-card-content">
     <PostMetadata
       published={published}
       tags={tags}
@@ -295,471 +289,31 @@ const minutes = remarkPluginFrontmatter.minutes;
       category={category || undefined}
       pinned={pinned}
       password={password}
-      className={`mb-4 post-meta card-header-meta ${isNewSystemPost ? "post-meta-new-system" : ""}`}
+      className="post-meta card-header-meta"
     />
 
-    <!-- description -->
-    <div
-      class:list={[
-        "transition text-75 md:pr-4 description grow",
-        { "description-clamped": shouldClampDescription },
-      ]}
-      title={descriptionText}
-    >
-      {descriptionText}
+    <div class="post-card-copy">
+      <a href={url} class:list={["post-card-title", { "post-title-force-break": forcePostTitleBreak }]}>
+        {title}
+        {password && (
+          <Icon name="material-symbols:lock-outline" class="inline text-lg align-middle -translate-y-px" />
+        )}
+      </a>
+
+      <div
+        class:list={["description", { "description-clamped": shouldClampDescription }]}
+        title={descriptionText}
+      >
+        <span>{descriptionText}</span>
+      </div>
     </div>
 
-    <!-- stats -->
     <PostStats
       published={published}
       words={words}
       minutes={minutes}
       showIcons={siteConfig.postListLayout.showStatsIcons}
-      className="stats mt-auto pt-3 text-black/30 dark:text-white/30 gap-x-2"
+      className="stats"
     />
   </div>
-  {
-    hasCover && (
-      <div
-        class:list={[
-          "post-card-image",
-          "w-full md:w-(--coverWidth)",
-          "aspect-2/1 md:aspect-auto",
-          "relative md:absolute md:top-4 md:bottom-4 md:right-4",
-        ]}
-      >
-        <a
-          href={url}
-          aria-label={title}
-          class="post-card-image-link group block w-full h-full rounded-(--radius-large) md:rounded-xl overflow-hidden"
-        >
-          <div class="absolute pointer-events-none z-10 w-full h-full group-hover:bg-black/30 group-active:bg-black/50 transition" />
-          <div class="absolute pointer-events-none z-20 w-full h-full flex items-center justify-center ">
-            <Icon
-              is:inline
-              name="material-symbols:chevron-right-rounded"
-              class="transition opacity-0 group-hover:opacity-100 scale-50 group-hover:scale-100 text-white text-5xl"
-            />
-          </div>
-          <CoverImage
-            src={processedImage}
-            basePath={getFileDirFromPath(entry.filePath || "")}
-            alt="Cover Image of the Post"
-            class="w-full h-full"
-            preview={true}
-            preserveAspectRatio={true}
-            loading={loading}
-            apiUrls={apiUrls}
-          />
-        </a>
-        {
-          updateBadgeLabel && (
-            <a
-              href="/changelog/"
-              class="post-card-update-badge"
-              aria-label={`${updateBadgeLabel}，查看更新日志`}
-            >
-              <Icon is:inline name="material-symbols:update-rounded" />
-              <span>{updateBadgeLabel}</span>
-            </a>
-          )
-        }
-      </div>
-    )
-  }
-
-  {
-    !hasCover && (
-      <a
-        href={url}
-        aria-label={title}
-        class:list={[
-          "post-card-enter-btn",
-          "flex btn-regular w-13",
-          "absolute right-3 top-3 bottom-3 rounded-xl bg-(--enter-btn-bg)",
-          "hover:bg-(--enter-btn-bg-hover) active:bg-(--enter-btn-bg-active) active:scale-95",
-        ]}
-      >
-        <Icon
-          is:inline
-          name="material-symbols:chevron-right-rounded"
-          class="transition text-(--primary) text-4xl mx-auto"
-        />
-      </a>
-    )
-  }
 </div>
-
-<style define:vars={{ coverWidth, descriptionClampLines }}>
-  .post-card-wrapper.has-new-system-badge {
-    overflow: visible;
-  }
-
-  .post-card-wrapper.has-monthly-badge {
-    overflow: visible;
-  }
-
-  .post-card-system-badge {
-    position: absolute !important;
-    top: -0.74rem;
-    left: 0.72rem;
-    z-index: 40 !important;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.24rem;
-    min-height: 1.62rem;
-    padding: 0.23rem 0.62rem 0.25rem 0.5rem;
-    color: #9b650b;
-    font-size: 0.64rem;
-    font-weight: 750;
-    letter-spacing: 0.02em;
-    line-height: 1;
-    white-space: nowrap;
-    pointer-events: none;
-    isolation: isolate;
-    transform: rotate(-2deg);
-    transform-origin: 50% 100%;
-  }
-
-  .post-card-system-badge::before {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    content: "";
-    border: 1px dashed color-mix(in srgb, #e0a322 52%, rgba(255, 246, 219, 0.42));
-    border-radius: 10px 7px 12px 8px;
-    background: color-mix(in srgb, #fff0b3 36%, var(--card-bg));
-    box-shadow:
-      0 0.3rem 0.5rem rgba(17, 17, 25, 0.13),
-      0 0.08rem 0.24rem rgba(17, 17, 25, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.38);
-    -webkit-backdrop-filter: blur(2px) saturate(1.04);
-    backdrop-filter: blur(2px) saturate(1.04);
-  }
-
-  .post-card-system-badge > * {
-    position: relative;
-    z-index: 1;
-  }
-
-  .post-card-system-badge :global(svg) {
-    width: 0.82rem;
-    height: 0.82rem;
-    flex: 0 0 auto;
-    color: #e09d13;
-    filter: drop-shadow(0 0 0.12rem rgba(224, 157, 19, 0.25));
-  }
-
-  .post-card-monthly-badge {
-    color: #5f579d;
-  }
-
-  .post-card-monthly-badge::before {
-    border-color: color-mix(in srgb, #8f82d8 58%, rgba(240, 238, 255, 0.5));
-    background: color-mix(in srgb, #e8e4ff 54%, var(--card-bg));
-  }
-
-  .post-card-monthly-badge :global(svg) {
-    color: #7568c8;
-    filter: drop-shadow(0 0 0.12rem rgba(117, 104, 200, 0.26));
-  }
-
-  :global(html.dark) .post-card-monthly-badge {
-    color: #dcd7ff;
-  }
-
-  :global(html.dark) .post-card-monthly-badge::before {
-    border-color: color-mix(in srgb, #a99be8 58%, rgba(39, 34, 76, 0.34));
-    background: color-mix(in srgb, #4b4385 48%, var(--card-bg));
-  }
-
-  :global(html.dark) .post-card-monthly-badge :global(svg) {
-    color: #b6aaf2;
-    filter: drop-shadow(0 0 0.12rem rgba(182, 170, 242, 0.28));
-  }
-
-  .post-card-wrapper.has-new-system-badge :global(.post-meta-new-system .meta-icon) {
-    background: transparent;
-    color: var(--primary);
-  }
-
-  .post-card-wrapper.has-new-system-badge > .post-card-content {
-    background-color: color-mix(in srgb, #fff0b3 36%, transparent);
-    border-radius: 0 0 var(--radius-large) var(--radius-large);
-  }
-
-  :global(html.dark) .post-card-wrapper.has-new-system-badge :global(.post-meta-new-system .meta-icon) {
-    background: transparent;
-    color: var(--primary);
-  }
-
-  :global(html.dark) .post-card-wrapper.has-new-system-badge > .post-card-content {
-    background-color: color-mix(in srgb, #8b641b 34%, transparent);
-  }
-
-  :global(html.dark) .post-card-system-badge {
-    color: #ffe39a;
-  }
-
-  :global(html.dark) .post-card-system-badge::before {
-    border-color: color-mix(in srgb, #e9bd51 52%, rgba(255, 246, 219, 0.26));
-    background: color-mix(in srgb, #8b641b 36%, var(--card-bg));
-    box-shadow:
-      0 0.3rem 0.5rem rgba(0, 0, 0, 0.16),
-      0 0.08rem 0.24rem rgba(0, 0, 0, 0.12),
-      inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  }
-
-  .post-card-update-badge {
-    position: absolute;
-    top: 0.6rem;
-    right: 0.6rem;
-    z-index: 30;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.28rem;
-    min-height: 1.8rem;
-    max-width: calc(100% - 1.2rem);
-    padding: 0.32rem 0.58rem;
-    border-radius: 0.58rem;
-    color: white;
-    background: linear-gradient(135deg, #14c5ff, #1778ff);
-    box-shadow: 0 0.25rem 0.5rem rgb(23 120 255 / 0.26);
-    font-size: 0.72rem;
-    font-weight: 900;
-    line-height: 1.2;
-    letter-spacing: 0;
-    white-space: nowrap;
-    text-decoration: none;
-    cursor: pointer;
-    transition:
-      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-      box-shadow 220ms ease,
-      filter 220ms ease;
-  }
-
-  .post-card-update-badge:hover,
-  .post-card-update-badge:focus-visible {
-    transform: translateY(-0.12rem) scale(1.035);
-    box-shadow: 0 0.38rem 0.7rem rgb(23 120 255 / 0.34);
-    filter: brightness(1.06) saturate(1.08);
-  }
-
-  .post-card-update-badge:focus-visible {
-    outline: 2px solid rgb(255 255 255 / 0.94);
-    outline-offset: 2px;
-  }
-
-  .post-card-update-badge :global(svg) {
-    width: 0.95rem;
-    height: 0.95rem;
-    flex: 0 0 auto;
-    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .post-card-update-badge:hover :global(svg),
-  .post-card-update-badge:focus-visible :global(svg) {
-    transform: rotate(-16deg) scale(1.08);
-  }
-
-  :global(.grid-mode) .post-card-update-badge {
-    top: 0.5rem;
-    right: 0.5rem;
-  }
-
-  @media (max-width: 767px) {
-    .post-card-system-badge {
-      top: -0.66rem;
-      left: 0.58rem;
-      min-height: 1.5rem;
-      padding: 0.21rem 0.52rem 0.23rem 0.44rem;
-      font-size: 0.6rem;
-    }
-
-    .post-card-system-badge :global(svg) {
-      width: 0.76rem;
-      height: 0.76rem;
-    }
-
-    .post-card-update-badge {
-      top: 0.45rem;
-      right: 0.45rem;
-      min-height: 1.65rem;
-      padding: 0.28rem 0.48rem;
-      font-size: 0.66rem;
-    }
-
-    .post-card-update-badge :global(svg) {
-      width: 0.86rem;
-      height: 0.86rem;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .post-card-update-badge,
-    .post-card-update-badge :global(svg) {
-      transition: none;
-    }
-  }
-
-  .description-clamped {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    -webkit-line-clamp: var(--descriptionClampLines);
-    line-clamp: var(--descriptionClampLines);
-  }
-
-  .post-title-force-break {
-    white-space: pre-line;
-  }
-
-  /* === List Mode Mobile Styles === */
-  /* 移动端列表模式：封面在右侧，内容缩小 */
-  :global(.list-mode) .post-card-wrapper {
-    flex-direction: row !important;
-  }
-
-  :global(.list-mode) .has-cover .post-card-content {
-    width: calc(100% - 9rem - 0.75rem) !important;
-    padding: 0.75rem 0.5rem 0.75rem 0.75rem !important;
-  }
-
-  :global(.list-mode) .has-cover .post-card-image {
-    position: absolute !important;
-    top: 0.5rem !important;
-    bottom: 0.5rem !important;
-    right: 0.5rem !important;
-    width: 9rem !important;
-    aspect-ratio: auto !important;
-    border-radius: 0.75rem !important;
-  }
-
-  :global(.list-mode) .post-card-title {
-    font-size: 1.125rem !important;
-    line-height: 1.75rem !important;
-    margin-bottom: 0.5rem !important;
-  }
-
-  :global(.list-mode) .post-card-title::before {
-    display: none !important;
-  }
-
-  :global(.list-mode) .stats {
-    gap: 0.25rem !important;
-  }
-
-  :global(.list-mode) .no-cover .post-card-content {
-    width: calc(100% - 52px - 12px) !important;
-  }
-
-  :global(.list-mode) .post-card-enter-btn {
-    display: flex !important;
-  }
-
-  /* 移动端列表模式 - 隐藏tags，只在有空间时显示 */
-  :global(.list-mode) .stats a {
-    font-size: 0.65rem !important;
-    padding: 0.125rem 0.375rem !important;
-    height: 1.25rem !important;
-  }
-
-  /* === Desktop List Mode overrides === */
-  @media (min-width: 768px) {
-    :global(.list-mode) .post-card-wrapper {
-      flex-direction: row !important;
-    }
-
-    :global(.list-mode) .has-cover .post-card-content {
-      width: calc(100% - var(--coverWidth) - 1.5rem) !important;
-      padding: 1.75rem 0.5rem 1.75rem 2.25rem !important;
-    }
-
-    :global(.list-mode) .has-cover .post-card-image {
-      top: 1rem !important;
-      bottom: 1rem !important;
-      right: 1rem !important;
-      width: var(--coverWidth) !important;
-      border-radius: 0.75rem !important;
-    }
-
-    :global(.list-mode) .post-card-title {
-      font-size: 1.5rem !important;
-      line-height: 2rem !important;
-      margin-bottom: 0.75rem !important;
-    }
-
-    :global(.list-mode) .post-card-title::before {
-      display: block !important;
-      top: 2.25rem !important;
-      height: 1rem !important;
-    }
-
-    :global(.list-mode) .description {
-      font-size: inherit !important;
-    }
-
-    :global(.list-mode) .stats a {
-      font-size: 0.75rem !important;
-      padding: 0.25rem 0.5rem !important;
-      height: 1.5rem !important;
-    }
-
-    :global(.list-mode) .no-cover .post-card-content {
-      width: calc(100% - 52px - 12px) !important;
-    }
-
-    :global(.list-mode) .post-card-enter-btn {
-      display: flex !important;
-    }
-  }
-
-  /* === Grid Mode Styles === */
-  /* 网格模式：封面在顶部（移动端和桌面端一致） */
-  :global(.grid-mode) .post-card-wrapper {
-    flex-direction: column-reverse !important;
-    height: 100% !important;
-    justify-content: flex-end !important;
-  }
-
-  :global(.grid-mode) .post-card-content {
-    width: 100% !important;
-    height: auto !important;
-    flex-grow: 1 !important;
-  }
-
-  :global(.grid-mode) .post-card-image {
-    position: relative !important;
-    top: auto !important;
-    bottom: auto !important;
-    right: auto !important;
-    width: 100% !important;
-    margin: 0 !important;
-    border-radius: var(--radius-large) var(--radius-large) 0 0 !important;
-    max-height: none !important;
-    aspect-ratio: 2/1 !important;
-  }
-
-  :global(.grid-mode) .description {
-    flex-grow: 0 !important;
-  }
-
-  :global(.grid-mode) .stats {
-    margin-top: auto !important;
-  }
-
-  :global(.grid-mode) .has-cover .post-card-content {
-    padding-top: 0.8rem !important;
-  }
-  :global(.grid-mode) .has-cover .post-card-title::before {
-    top: 1.3rem !important;
-  }
-
-  :global(.grid-mode) .no-cover .post-card-content {
-    width: calc(100% - 52px - 12px) !important;
-  }
-
-  :global(.grid-mode) .post-card-enter-btn {
-    display: flex !important;
-  }
-</style>

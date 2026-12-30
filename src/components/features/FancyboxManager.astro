@@ -7,7 +7,8 @@ import "@/styles/fancybox-custom.css";
 <script>
   let Fancybox: any;
   const IMG_SELECTOR = ".custom-md img, #post-cover img, .moment-images img";
-  const FRIEND_REVIEW_IMG_SELECTOR = "#waline .waline-friend-review img";
+  const COMMENT_GROUP_SELECTOR = "#waline .wl-card";
+  const COMMENT_IMG_SELECTOR = ".wl-content img:not(.wl-emoji)";
   const LINK_SELECTOR = ".moment-images a[data-fancybox], [data-fancybox]:not(.moment-images a)";
   const svgBlobUrlCache = new Map<string, string>();
 
@@ -150,7 +151,7 @@ import "@/styles/fancybox-custom.css";
   async function setup() {
     if (
       !document.querySelector(IMG_SELECTOR) &&
-      !document.querySelector(FRIEND_REVIEW_IMG_SELECTOR) &&
+      !document.querySelector("#waline") &&
       !document.querySelector(LINK_SELECTOR)
     ) return;
 
@@ -174,21 +175,18 @@ import "@/styles/fancybox-custom.css";
       source: (el: any) => el.getAttribute("data-src") || el.getAttribute("href"),
     });
 
-    await bindFriendReviewImages();
-  }
-
-  async function bindFriendReviewImages() {
-    if (!document.querySelector(FRIEND_REVIEW_IMG_SELECTOR)) return;
-    await loadFancybox();
-    Fancybox.unbind(FRIEND_REVIEW_IMG_SELECTOR);
-    Fancybox.bind(FRIEND_REVIEW_IMG_SELECTOR, {
-      ...getCommonOptions(),
+    // Delegate before Waline renders: pagination and expanded replies need no rebinding.
+    // Group by comment so unrelated visitors' images do not share the same gallery.
+    Fancybox.unbind(COMMENT_GROUP_SELECTOR, COMMENT_IMG_SELECTOR);
+    Fancybox.bind(COMMENT_GROUP_SELECTOR, COMMENT_IMG_SELECTOR, {
+      ...commonOptions,
       groupAll: true,
       Carousel: {
         transition: "slide",
         preload: 2,
       },
     });
+
   }
 
   function cleanupFancybox() {
@@ -221,8 +219,4 @@ import "@/styles/fancybox-custom.css";
     setTimeout(setup, 200);
   });
 
-  // Waline renders this image asynchronously after its first setup pass.
-  document.addEventListener("waline:friend-review-ready", () => {
-    void bindFriendReviewImages();
-  });
 </script>

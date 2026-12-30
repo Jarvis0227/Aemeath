@@ -6,53 +6,53 @@
    1. Swup Page Transitions
    -------------------------------------------------------------------------- */
 
-/* Main Content Transition */
-.transition-main {
-    transition:
-        opacity 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
-        transform 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+/* Paint the incoming column immediately. A transition tied to Swup's
+   is-animating class would freeze the first frame until its next two RAFs. */
+@keyframes route-column-enter {
+    from { opacity: .72; transform: translateY(9px); }
+    to { opacity: 1; transform: none; }
 }
 
-/* Leaving Animation */
-.transition-leaving {
-    transition:
-        transform 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19),
-        opacity 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19);
+@media (prefers-reduced-motion: no-preference) {
+    #swup-container.route-enter {
+        animation: route-column-enter 240ms cubic-bezier(.2, .84, .24, 1);
+    }
 }
 
-/* State: Changing (Swup) */
-html.is-changing .transition-main {
-    transition:
-        opacity 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
-        transform 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+/* Retain the stagger of cards without adding another full-height slide. */
+#swup-container.route-motion-handled {
+    --content-delay: 0ms;
+    --load-offset: 3px;
+    --load-opacity: .65;
+    --load-duration: 220ms;
 }
 
-html.is-leaving .transition-main {
-    transition:
-        opacity 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19),
-        transform 120ms cubic-bezier(0.55, 0.055, 0.675, 0.19);
+#swup-container.route-motion-handled .onload-animation {
+    animation-fill-mode: both;
 }
 
-/* State: Animating (Entering) */
-html.is-animating .transition-main {
-    opacity: 0;
-    transform: translateY(2rem);
+#swup-container.route-motion-handled > #content-wrapper {
+    animation: none;
+    opacity: 1;
 }
 
-/* State: Leaving */
-html.is-animating.is-leaving .transition-leaving {
-    transform: translateY(-2rem);
-    opacity: 0;
-}
-
-/* Swup Fade Fallback */
-html.is-changing .transition-swup-fade {
-    transition: all 120ms ease-out;
+.transition-swup-fade {
+    transition: opacity 220ms cubic-bezier(.2, .84, .24, 1);
 }
 
 html.is-animating .transition-swup-fade {
     opacity: 0;
-    transform: translateY(1rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .transition-main, .transition-swup-fade {
+        transition: none !important;
+    }
+
+    #swup-container.route-motion-handled .onload-animation {
+        animation: none !important;
+        opacity: 1;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -61,8 +61,8 @@ html.is-animating .transition-swup-fade {
 
 @keyframes fade-in-up {
     from {
-        opacity: 0;
-        transform: translateY(2rem);
+        opacity: var(--load-opacity, 0);
+        transform: translateY(var(--load-offset, 2rem));
     }
     to {
         opacity: 1;
@@ -76,7 +76,7 @@ html.is-animating .transition-swup-fade {
 
 .onload-animation {
     opacity: 0;
-    animation: fade-in-up 120ms ease-out forwards;
+    animation: fade-in-up var(--load-duration, 120ms) ease-out forwards;
 }
 
 /* 渐进式动画延迟 */

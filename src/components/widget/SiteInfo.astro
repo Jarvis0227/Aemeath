@@ -1,7 +1,7 @@
 ---
 import { createRequire } from "node:module";
-import { Icon } from "astro-icon/components";
 import ci from "ci-info";
+import Icon from "@/components/common/SiteIcon.astro";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
 import { licenseConfig, siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
@@ -166,31 +166,29 @@ const detailItems: {
 >
   <div class="flex flex-col gap-2">
     {/* 始终显示的项目（列表卡片） */}
-    <div class="flex flex-col gap-2">
+    <div class="site-info-list">
       {
         mainItems.map((item: { icon: string; label: string; value: string; href?: string }) => (
-          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-neutral-100/60 dark:bg-neutral-800/50">
-            <div class="flex items-center gap-2.5">
-              <div class="text-(--primary) text-lg">
-                <Icon is:inline name={item.icon} />
-              </div>
-              <span class="text-neutral-700 dark:text-neutral-300 font-medium text-sm">
-                {item.label}
+          <div class="widget-row">
+            <div class="widget-row-label">
+              <span class="widget-row-icon">
+                <Icon name={item.icon} aria-hidden="true" />
               </span>
+              {item.label}
             </div>
             {item.href ? (
               <a
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-xs font-bold text-neutral-900 dark:text-neutral-100 text-right max-w-[55%] truncate hover:text-(--primary) transition-colors"
+                class="text-xs font-semibold text-right max-w-[55%] truncate hover:text-(--primary) transition-colors"
                 title={item.value}
               >
                 {item.value}
               </a>
             ) : (
               <span
-                class="text-xs font-bold text-neutral-900 dark:text-neutral-100 text-right max-w-[55%] truncate"
+                class="text-xs font-semibold text-right max-w-[55%] truncate"
                 title={item.value}
               >
                 {item.value}
@@ -212,18 +210,18 @@ const detailItems: {
             detailItems.map(
               (item: { icon: string; label: string; value: string; fullWidth?: boolean }) => (
                 <div class:list={[
-                  "flex flex-col items-center gap-1 py-2 px-1 rounded-lg bg-neutral-100/60 dark:bg-neutral-800/50",
+                  "flex flex-col items-center gap-1 py-2 px-1",
                   { "col-span-2": item.fullWidth }
                 ]}>
-                  <div class="text-(--primary) text-lg">
-                    <Icon is:inline name={item.icon} />
-                  </div>
-                  <span class="text-xs text-neutral-500 dark:text-neutral-400">
+                  <span class="site-info-detail-icon text-lg">
+                    <Icon name={item.icon} aria-hidden="true" />
+                  </span>
+                  <span class="text-xs text-(--widget-muted)">
                     {item.label}
                   </span>
                   <span
                     class:list={[
-                      "text-sm font-bold text-neutral-900 dark:text-neutral-100 text-center truncate w-full",
+                      "text-sm font-semibold text-(--widget-ink) text-center truncate w-full",
                       { "text-xs": item.fullWidth }
                     ]}
                     title={item.value}
@@ -240,8 +238,9 @@ const detailItems: {
         class="site-info-toggle-btn btn-plain rounded-lg w-full h-8 flex items-center justify-center gap-1.5 mt-1 text-(--primary) text-sm cursor-pointer"
       >
         <Icon
-          name="material-symbols:keyboard-arrow-down-rounded" is:inline
-          class="site-info-toggle-icon w-6 h-6 transition-transform duration-200"
+          name="material-symbols:keyboard-arrow-down-rounded"
+          class="site-info-toggle-icon w-5 h-5 transition-transform duration-200"
+          aria-hidden="true"
         />
         <span class="site-info-toggle-text"></span>
       </button>
@@ -250,6 +249,20 @@ const detailItems: {
 </WidgetLayout>
 
 <style>
+  .site-info-list {
+    --icon-accent: var(--widget-violet);
+  }
+
+  .site-info-detail > div {
+    border-radius: .75rem;
+    background: color-mix(in oklab, var(--widget-violet) 7%, transparent);
+  }
+
+  .site-info-detail-icon,
+  .site-info-toggle-btn {
+    color: color-mix(in oklab, var(--primary) 57%, var(--text-color));
+  }
+
   site-info-collapse .collapsed {
     height: 0;
   }

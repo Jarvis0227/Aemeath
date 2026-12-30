@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Runtime databases, previews and release copies are not UI source files. */
+@source not '../../.artifacts';
 @import './layout-styles.css';
 @import './navbar.css';
 @import './banner-title.css';
@@ -189,8 +191,8 @@ body {
     .is-theme-transitioning.legacy-disable-all body.wallpaper-transparent #navbar[data-transparent-mode].scrolled > div,
     .is-theme-transitioning.legacy-disable-all #wallpaper-wrapper ~ * #navbar > div,
     .is-theme-transitioning.legacy-disable-all #wallpaper-wrapper ~ * #navbar[data-transparent-mode] > div,
-    .is-theme-transitioning.legacy-disable-all body:has(#wallpaper-wrapper) #navbar > div,
-    .is-theme-transitioning.legacy-disable-all body:has(#wallpaper-wrapper) #navbar[data-transparent-mode] > div {
+    .is-theme-transitioning.legacy-disable-all body #aemeath-shell:where([data-has-wallpaper]) #navbar > div,
+    .is-theme-transitioning.legacy-disable-all body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode] > div {
         transition: none !important;
         backdrop-filter: none !important;
     }
@@ -669,6 +671,28 @@ html[data-card-decoration="flat"] :is(
 .tag-item,
 .tag-item .tag-count-badge {
   color: var(--primary);
+}
+
+.post-meta-root .meta-icon,
+.post-meta-root .pinned-btn {
+  border: none;
+  color: color-mix(in oklab, var(--primary) 66%, #233a56);
+}
+
+.post-meta-root .meta-icon {
+  width: 1.25rem;
+  height: 1.5rem;
+  margin-right: .35rem;
+}
+
+.post-meta-root .pinned-btn {
+  background: color-mix(in oklab, var(--primary) 11%, transparent);
+  border-radius: .5rem;
+  padding: .2rem .45rem;
+}
+
+html.dark .post-meta-root :is(.meta-icon, .pinned-btn) {
+  color: color-mix(in oklab, var(--primary) 65%, white);
 }
 
 button.btn-play.btn-play {

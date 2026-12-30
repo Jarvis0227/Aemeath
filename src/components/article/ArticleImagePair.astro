@@ -1,0 +1,63 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+	images: { src: ImageMetadata; caption: string }[];
+}
+
+const { images } = Astro.props;
+---
+
+<div class="article-image-pair not-prose">
+	{images.map(({ src, caption }) => (
+		<figure>
+			<Image src={src} alt={caption} loading="lazy" />
+			<figcaption>{caption}</figcaption>
+		</figure>
+	))}
+</div>
+
+<style>
+	.article-image-pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		align-items: start;
+		gap: clamp(0.75rem, 3vw, 1.5rem);
+		max-width: 48rem;
+		margin: 2rem auto;
+	}
+	.article-image-pair figure {
+		min-width: 0;
+		margin: 0;
+		text-align: center;
+	}
+	.article-image-pair img {
+		display: block;
+		width: auto;
+		max-width: 100%;
+		height: auto;
+		margin: 0 auto;
+		border-radius: 0.75rem;
+	}
+	.article-image-pair figcaption {
+		margin: 0.65rem 0 0;
+		color: var(--content-meta);
+		font-size: 0.8rem;
+		line-height: 1.6;
+	}
+	@media (min-width: 641px) {
+		.article-image-pair {
+			align-items: stretch;
+			row-gap: 0;
+		}
+		.article-image-pair figure {
+			display: grid;
+			grid-template-rows: subgrid;
+			grid-row: span 2;
+		}
+		.article-image-pair img {
+			align-self: start;
+		}
+	}
+</style>

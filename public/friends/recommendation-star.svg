@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="outline" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#f4b22c"/>
+      <stop offset=".55" stop-color="#ffce4a"/>
+      <stop offset="1" stop-color="#eea915"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".2" y1="0" x2=".65" y2="1">
+      <stop stop-color="#fff5a8"/>
+      <stop offset=".55" stop-color="#ffda54"/>
+      <stop offset="1" stop-color="#ffae29"/>
+    </linearGradient>
+    <!-- The compact badge references this filled star directly. -->
+    <g id="star" transform="rotate(9 57 41)">
+      <path fill="url(#gold)" stroke="#ee9d12" stroke-width="3" stroke-linejoin="round"
+        d="M51 12Q57 1 63 12L70 26 86 29Q98 31 89 41L78 52 80 67Q81 78 70 73L57 66 44 73Q33 78 34 67L36 52 25 41Q16 31 28 29L44 26Z"/>
+      <path d="M29 37Q28 35 32 35L45 32Q48 32 50 28L56 16" fill="none" stroke="#fffce7" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M40 68 55 60Q57 59 60 60L75 69 57 63Z" fill="#ffbf30"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="url(#outline)" stroke-linejoin="round">
+    <path stroke-width="5.2" transform="rotate(-9 60 63)"
+      d="M52.1 19.9Q60 6 67.9 19.9L75.7 33.6Q78.2 37.9 83.1 38.9
+         L98.5 42.1Q114.2 45.4 103.4 57.2L92.8 68.9Q89.5 72.6 90 77.5
+         L91.8 93.2Q93.5 109.1 78.9 102.5L64.6 96.1Q60 94 55.4 96.1
+         L41.1 102.5Q26.5 109.1 28.2 93.2L30 77.5Q30.5 72.6 27.2 68.9
+         L16.6 57.2Q5.8 45.4 21.5 42.1L36.9 38.9Q41.8 37.9 44.3 33.6Z"/>
+    <path stroke-width="2.8" d="M21 19q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9Z"/>
+  </g>
+</svg>

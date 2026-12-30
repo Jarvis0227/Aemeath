@@ -2,9 +2,10 @@
 // Adapted from Astro Theme Pure's blog/[...page] layout (Apache-2.0).
 import type { Page } from "astro";
 import type { CollectionEntry } from "astro:content";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import Pagination from "@/components/common/Pagination.astro";
 import Profile from "@/components/widget/Profile.astro";
+import { commentConfig } from "@/config";
 import PureRecentComments from "@/components/themes/pure/PureRecentComments.astro";
 import PurePostPreview from "@/components/themes/pure/PurePostPreview.astro";
 import { getTagList } from "@/utils/content-utils";
@@ -30,7 +31,7 @@ const tags = allTags.slice(0, 50);
 		</section>
 		<aside class="pure-blog__rail" aria-label="个人信息、最近评论与文章标签">
 			<Profile class="pure-blog__profile" />
-			<PureRecentComments />
+			{commentConfig.type === "waline" && commentConfig.waline?.serverURL && <PureRecentComments />}
 			{tags.length > 0 && <section class="pure-blog__tags" aria-labelledby="pure-home-tags-title">
 				<h2 id="pure-home-tags-title"><Icon is:inline name="material-symbols:tag-rounded" />标签</h2>
 				<ul class="pure-tags pure-tags--preview">{tags.map((tag) => <li><a href={getTagUrl(tag.name)}>{tag.name}<span>{tag.count}</span></a></li>)}</ul>

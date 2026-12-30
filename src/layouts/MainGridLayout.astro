@@ -6,7 +6,7 @@ import Footer from "@components/layout/Footer.astro";
 import Navbar from "@components/layout/Navbar.astro";
 import SideBar from "@components/layout/SideBar.astro";
 import type { MarkdownHeading } from "astro";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import AiRecommendationNote from "@/components/common/AiRecommendationNote.astro";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import FloatingControls from "@/components/controls/FloatingControls.astro";
@@ -26,6 +26,7 @@ import {
 } from "@/config";
 import {
 	alternateHomepageWallpaper,
+	defaultMobileWallpaper,
 	homepageWallpaper,
 	mobileHomepageWallpaper,
 } from "@/config/backgroundWallpaper";
@@ -56,6 +57,8 @@ import "@/styles/home-card-decor.css";
 import "@/styles/home-wallpaper-decor.css";
 
 interface Props {
+	appPage?: boolean;
+	hideSidebars?: boolean;
 	title?: string;
 	banner?: string;
 	description?: string;
@@ -73,7 +76,6 @@ interface Props {
 		words?: number;
 		minutes?: number;
 	};
-	bannerPostAiSummary?: string;
 	bannerPageAiRecommendation?: {
 		text: string;
 		segments?: Array<{
@@ -91,8 +93,9 @@ const isNationalDayWallpaper = (src: string) =>
 	src === mobileHomepageWallpaper;
 const fallbackNormalDesktop =
 	backgroundImages.desktop.find((src) => !isNationalDayWallpaper(src)) ?? "";
-const fallbackNormalMobile =
-	backgroundImages.mobile.find((src) => !isNationalDayWallpaper(src)) ?? "";
+const fallbackNormalMobile = backgroundImages.mobile.includes(defaultMobileWallpaper)
+	? defaultMobileWallpaper
+	: backgroundImages.mobile.find((src) => !isNationalDayWallpaper(src)) ?? "";
 const fallbackNationalDesktop =
 	backgroundImages.desktop.find(isNationalDayWallpaper) ?? "";
 const fallbackNationalMobile =
@@ -121,6 +124,8 @@ const wallpaperFallbackVars = [
 const wallpaperOverlayVars = `--overlay-opacity: ${backgroundWallpaper.overlay?.opacity ?? 0.8}; --overlay-z-index: ${backgroundWallpaper.overlay?.zIndex ?? -1}; --overlay-blur: ${backgroundWallpaper.overlay?.blur ?? 0}px;`;
 
 const {
+	appPage = false,
+	hideSidebars = false,
 	title,
 	banner,
 	description,
@@ -132,7 +137,6 @@ const {
 	postCategory,
 	headings = [],
 	bannerPostMeta,
-	bannerPostAiSummary,
 	bannerPageAiRecommendation,
 } = Astro.props;
 
@@ -142,6 +146,8 @@ const isFullscreenMode = backgroundWallpaper.mode === "fullscreen";
 const isOverlayMode = backgroundWallpaper.mode === "overlay";
 const isBackgroundEnabled = backgroundWallpaper.mode !== "none";
 const isWallpaperSwitchable = backgroundWallpaper.switchable ?? true;
+const hasWallpaperWrapper =
+	isWallpaperSwitchable || isBannerMode || isFullscreenMode || isOverlayMode;
 
 // 检查是否启用水波纹动画效果
 const wavesConfig = backgroundWallpaper.common?.waves?.enable;
@@ -211,9 +217,6 @@ const showBannerPostMeta =
 	!isHomePageCheck &&
 	isPostPage &&
 	!!bannerPostMeta;
-const resolvedPostAiSummary =
-	bannerPostAiSummary?.trim() || description?.trim() || "";
-const showPostAiSummary = isPostPage && !!resolvedPostAiSummary;
 
 const showBannerDim = (isBannerMode || isFullscreenMode) && isBackgroundEnabled;
 const dimOpacity = backgroundWallpaper.common?.dimOpacity ?? 0.15;
@@ -242,7 +245,13 @@ const initialMainPanelTop =
 	isHomePageCheck && isFullscreenMode ? "0" : finalMainPanelTop;
 
 // 获取响应式侧边栏配置
-const sidebarConfig = getResponsiveSidebarConfig();
+const configuredSidebar = getResponsiveSidebarConfig();
+const sidebarConfig = hideSidebars ? {
+	...configuredSidebar,
+	isBothSidebars: false,
+	hasLeftComponents: false,
+	hasRightComponents: false,
+} : configuredSidebar;
 
 // 侧边栏是否在文章详情页显示（默认 true）
 const hideSidebarOnPostPage =
@@ -388,7 +397,7 @@ const hasMultipleImages =
 	})();
 </script>
 
-<div id="aemeath-shell">
+<div id="aemeath-shell" data-has-wallpaper={hasWallpaperWrapper ? "" : undefined}>
 
 <!-- 为全屏壁纸模式添加body类 -->
 {shouldEnableTransparency && (
@@ -437,7 +446,7 @@ const hasMultipleImages =
 <!-- Wallpaper - 如果允许切换则始终渲染，否则只渲染当前模式 -->
 <HomePortfolioIntro initialHome={isHomePageCheck} />
 
-{(isWallpaperSwitchable || isBannerMode || isFullscreenMode || isOverlayMode) && (
+{hasWallpaperWrapper && (
 <div id="wallpaper-wrapper" data-original-wallpaper-active={String(homepageWallpaperActiveByDefault)} class:list={[
 	[
 		"absolute z-10 w-full transition duration-700",
@@ -752,7 +761,7 @@ const hasMultipleImages =
 )}
 
 {/* 当壁纸未渲染时，添加空的 Swup 占位容器，避免 Swup 找不到容器而回退为整页加载 */}
-{!(isWallpaperSwitchable || isBannerMode || isFullscreenMode || isOverlayMode) && (
+{!hasWallpaperWrapper && (
 <>
     <div id="banner-overlay-container" class="hidden"></div>
     <div id="banner-dim-container" class="hidden"></div>
@@ -765,7 +774,7 @@ const hasMultipleImages =
     <div class="relative w-full xl:w-[92vw] max-w-(--page-width) mx-auto pointer-events-auto">
         <div id="main-grid"
           class={`transition duration-700 w-full left-0 right-0 grid ${gridCols} grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-2 md:px-4 ${!sidebarConfig.mobileShowSidebar ? 'mobile-no-sidebar' : ''}`}
-          data-sidebar-enable={sidebarLayoutConfig.enable ? "true" : "false"}
+          data-sidebar-enable={!hideSidebars && sidebarLayoutConfig.enable ? "true" : "false"}
           data-grid-hide-sidebar-on-post={hideSidebarOnPostPage ? "true" : "false"}
           data-sidebar-position={sidebarLayoutConfig.position}
           data-tablet-sidebar={sidebarLayoutConfig.tabletSidebar ?? "left"}
@@ -815,29 +824,8 @@ const hasMultipleImages =
                 {shouldRenderCategoryBar && <div id="category-bar-wrapper"><CategoryBar currentPostCategory={postCategory} /></div>}
                 {/* 携带网格布局类名，用于JS更新父容器 */}
                 <div id="grid-class-carrier" data-grid-class={gridCols} class="hidden"></div>
-                {/* 为每个页面提供一个隐藏的h1标题，用于SEO和可访问性 */}
-                <h1 class="sr-only" data-theme-only="aemeath">{title || siteConfig.title}</h1>
-                <div id="content-wrapper" class="onload-animation transition-leaving">
-                    {showPostAiSummary && (
-                        <div class="post-ai-summary-shell" data-theme-only="aemeath">
-                            <div class="banner-post-ai-summary post-ai-summary-inline mobile-post-ai-summary" role="note" aria-label="AI摘要，由 ChatGPT Sol 5.6 Max 提供">
-                                <div class="banner-post-ai-summary__label">
-                                    <Icon is:inline name="material-symbols:auto-awesome-rounded" class="text-[1.05em]" />
-                                    <span>AI摘要</span>
-                                    <span class="banner-post-ai-summary__provider">由 ChatGPT Sol 5.6 Max 提供</span>
-                                </div>
-                                <p aria-live="polite" aria-label={resolvedPostAiSummary}>
-                                    <TypewriterText
-                                        text={resolvedPostAiSummary}
-                                        speed={20}
-                                        class="banner-post-ai-summary__typewriter"
-                                    />
-                                    <noscript>{resolvedPostAiSummary}</noscript>
-                                </p>
-                                <div class="banner-post-ai-summary__disclaimer">本文已使用Ai进行辅助创作，注意甄别</div>
-                            </div>
-                        </div>
-                    )}
+                {!isPostPage && <h1 class="sr-only" data-theme-only="aemeath">{title || siteConfig.title}</h1>}
+                <div id="content-wrapper" class="onload-animation">
                     <slot></slot>
                 </div>
             </main>
@@ -872,7 +860,7 @@ const hasMultipleImages =
             )}
 
             {/* 移动端底部组件 - 768px及以下显示 */}
-            {enabledMobileBottomComponents.length > 0 && (
+            {!hideSidebars && enabledMobileBottomComponents.length > 0 && (
                 <div
                     id="mobile-bottom-sidebar"
                     class:list={[
@@ -887,19 +875,19 @@ const hasMultipleImages =
                 </div>
             )}
 
-            <div class={footerClassName}>
+            {!appPage && <div class={footerClassName}>
                 <Footer></Footer>
-            </div>
+            </div>}
         </div>
 
-        <SpineModel></SpineModel>
-        {live2dWidgetConfig.enable && <Live2DWidget config={live2dWidgetConfig} />}
+        {!appPage && <SpineModel></SpineModel>}
+        {!appPage && live2dWidgetConfig.enable && <Live2DWidget config={live2dWidgetConfig} />}
     </div>
 </div>
 
 </div>
-<PureShell title={title} postSlug={postSlug} postAiPolished={postAiPolished} postImageColor={postImageColor} headings={headings} />
-<FloatingControls headings={headings} />
+<PureShell title={title} postSlug={postSlug} postAiPolished={postAiPolished} postImageColor={postImageColor} headings={headings} hideFooter={appPage} />
+{!appPage && <FloatingControls headings={headings} />}
 <CodeInteractionManager />
 
 
@@ -910,14 +898,10 @@ const hasMultipleImages =
     display: none !important;
   }
 
-  /* Keep the original load animation from replaying when route classes clear. */
-  #content-wrapper.onload-animation.route-motion-handled {
-    animation: none;
+  /* Keep the old list anchored during the homepage scroll. */
+  html.is-leaving #swup-container.route-scroll-source {
     opacity: 1;
-  }
-
-  html:is(.route-home-to-inner, .route-inner-to-home).route-content-ready #content-wrapper {
-    animation: route-content-enter 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform: none;
   }
 
   html.route-home-to-inner :is(#left-sidebar, #right-sidebar) {
@@ -927,23 +911,29 @@ const hasMultipleImages =
     transition: none;
   }
 
-  html.route-inner-to-home.is-animating.is-leaving :is(#left-sidebar, #swup-container, #right-sidebar) {
-    animation: route-shell-exit 320ms cubic-bezier(0.55, 0.055, 0.675, 0.19) both !important;
+  html.route-inner-to-home :is(#left-sidebar, #right-sidebar) {
+    transition: opacity 240ms cubic-bezier(.2, .84, .24, 1),
+                transform 280ms cubic-bezier(.2, .84, .24, 1);
   }
 
-  @keyframes route-shell-exit {
-    from { opacity: 1; transform: translateY(0) scale(1); }
-    to { opacity: 0; transform: translateY(-20px) scale(0.985); }
+  html.route-inner-to-home.is-animating.is-leaving :is(#left-sidebar, #swup-container, #right-sidebar) {
+    opacity: 0;
+    transform: translateY(-12px) scale(.993);
+    transition: opacity 240ms ease-in-out, transform 240ms ease-in-out;
   }
 
   #route-white-screen {
     position: fixed;
-    inset: 4.5rem 0 0;
+    inset: 0;
     z-index: 70;
-    background: #fff;
+    background: rgb(255 255 255 / 14%);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+  }
+
+  html.dark #route-white-screen {
+    background: rgb(12 16 24 / 14%);
   }
 
   html.route-white-cover #route-white-screen {
@@ -956,39 +946,39 @@ const hasMultipleImages =
     z-index: 80;
   }
 
-  html.route-white-cover.route-white-reveal #route-white-screen {
-    opacity: 0;
-    transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Keyframes also work when the cover and new DOM arrive in one paint. */
+  html.route-inner-to-home.route-white-cover #route-white-screen {
+    animation: route-reveal-home 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    pointer-events: none;
   }
 
-  @keyframes route-content-enter {
-    from { opacity: 0.5; transform: translateY(14px) scale(0.99); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+  @keyframes route-reveal-home {
+    from { opacity: 1; }
+    to { opacity: 0; visibility: hidden; }
   }
 
   /* Restore the shared homepage wallpaper after an inner-page navigation. */
   html.route-inner-to-home #wallpaper-wrapper {
-    opacity: 0 !important;
+    opacity: 0.86 !important;
     transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1) !important;
   }
 
-  html.route-inner-to-home.route-content-ready #wallpaper-wrapper {
+  html.route-inner-to-home:is(.route-white-cover, .route-content-ready) #wallpaper-wrapper {
     opacity: 1 !important;
   }
 
+  html.route-white-cover:not(.route-content-ready) #banner-overlay-container {
+    visibility: hidden;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    html.route-inner-to-home.is-animating.is-leaving :is(#left-sidebar, #swup-container, #right-sidebar) {
-      animation: none !important;
+    html.route-inner-to-home :is(#left-sidebar, #right-sidebar) {
+      transition: none !important;
     }
 
-    html.route-white-cover.route-white-reveal #route-white-screen {
-      transition: none;
-    }
-
-    html:is(.route-home-to-inner, .route-inner-to-home).route-content-ready #content-wrapper {
+    html.route-inner-to-home.route-white-cover #route-white-screen {
       animation: none;
-      opacity: 1;
-      transform: none;
+      visibility: hidden;
     }
 
     html.route-inner-to-home #wallpaper-wrapper {

@@ -1,0 +1,243 @@
+---
+import { DECEMBER_READ_KEY } from "@/constants/constants";
+import { url } from "@/utils/url-utils";
+import "../../styles/december-essay.css";
+---
+
+<div id="december-replay" class="welcome-toast site-island" data-state="idle" aria-live="polite" data-pagefind-ignore inert>
+	<button class="island-content island-issue" type="button" aria-label="回看本文动画">
+		<span class="issue-book" aria-hidden="true">
+			<img src={url("/assets/images/wallpaper/thumbs/wallpaper-06.webp")} width="92" height="108" alt="" />
+		</span>
+		<span class="island-copy">
+			<strong class="island-title">
+				本文有动画
+				<span class="island-badge">
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5Z" /></svg>
+					回看
+				</span>
+			</strong>
+			<span class="island-detail"><span>十二月刊序章 · 过去、最近、未来</span></span>
+		</span>
+	</button>
+	<button class="island-close" type="button" aria-label="关闭动画提示">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+	</button>
+</div>
+<dialog id="december-opening" aria-label="十二月刊序章" data-read-key={DECEMBER_READ_KEY} data-pagefind-ignore>
+	<iframe
+		title="过去、最近、未来。向下滚动，翻阅六月到十二月的手记"
+		data-src={url("/monthly-2026-12/opening.html?v=reader")}
+	></iframe>
+	<button type="button" class="read-essay" hidden>
+		<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M12 6C9 4 6 4 2 4.5V19c4-.5 7-.5 10 1 3-1.5 6-1.5 10-1V4.5C18 4 15 4 12 6Zm0 0v14" />
+		</svg>
+		返回正文
+	</button>
+</dialog>
+
+<script is:inline data-astro-rerun>
+	(() => {
+		const template = document.getElementById("december-opening");
+		const island = document.getElementById("december-replay");
+		if (!template?.showModal || !island || template.open) return;
+		template.remove();
+		// Leave deep links (including Waline reply IDs) to their own scroll handlers.
+		if (location.hash) {
+			island.remove();
+			return;
+		}
+		const { readKey } = template.dataset;
+		const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+		let returning = false;
+		try {
+			returning = localStorage.getItem(readKey) === "1";
+		} catch { /* Reading still works without storage. */ }
+		const controller = new AbortController();
+		const { signal } = controller;
+		const dispose = () => controller.abort();
+		signal.addEventListener("abort", () => island.remove(), { once: true });
+		addEventListener("hashchange", dispose, { signal });
+		document.addEventListener("astro:before-swap", dispose, { signal });
+		document.addEventListener("swup:content:replace", dispose, { signal });
+		const positionArticle = (offset = 90) => {
+			const article = document.querySelector("#post-container .december-essay") ?? document.getElementById("post-container");
+			if (!article) return;
+			window.scrollTo({
+				top: Math.max(0, article.getBoundingClientRect().top + scrollY - offset),
+				behavior: "instant",
+			});
+			return article;
+		};
+		let playing = false;
+		// Recreate the frame for each viewing and release it as soon as it ends.
+		const play = (replay) => {
+			if (playing || signal.aborted) return;
+			playing = true;
+			island.inert = true;
+			island.dataset.state = "idle";
+			const intro = template.cloneNode(true);
+			const frame = intro.querySelector("iframe");
+			const skip = intro.querySelector(".read-essay");
+			skip.hidden = !replay;
+			const close = () => {
+				if (!playing || !intro.isConnected) return;
+				playing = false;
+				clearTimeout(startup);
+				removeEventListener("message", receive);
+				signal.removeEventListener("abort", close);
+				intro.close();
+				intro.remove();
+				if (signal.aborted) return;
+				const article = positionArticle();
+				if (article) {
+					article.tabIndex = -1;
+					article.addEventListener("blur", () => article.removeAttribute("tabindex"), { once: true });
+					article.focus({ preventScroll: true });
+				}
+			};
+			const receive = (event) => {
+				if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
+				if (event.data === "december:ready") {
+					clearTimeout(startup);
+					if (document.activeElement !== skip) frame.focus({ preventScroll: true });
+				} else if (event.data === "december:article") {
+					clearTimeout(startup);
+					// Escape also opens the essay. Only the last spread counts as read.
+					if (frame.contentWindow.issue?.active === 10) {
+						try {
+							localStorage.setItem(readKey, "1");
+						} catch { /* Never block the essay on a storage failure. */ }
+					}
+					positionArticle();
+					if (reduced.matches || !intro.animate) return close();
+					const dissolve = intro.animate([{ opacity: 1 }, { opacity: 0 }], {
+						duration: 680, easing: "ease-in-out", fill: "forwards",
+					});
+					dissolve.finished.then(close, close);
+				} else if (event.data === "december:error") close();
+			};
+			const startup = setTimeout(close, 25000);
+			signal.addEventListener("abort", close, { once: true });
+			addEventListener("message", receive);
+			skip.addEventListener("click", close);
+			intro.addEventListener("close", close, { once: true });
+			frame.addEventListener("load", () => {
+				// A missing or blocked frame must never lock readers out of the post.
+				if (!frame.contentDocument?.getElementById("stage") || !frame.contentWindow.issue) return close();
+				if (document.activeElement !== skip) frame.focus({ preventScroll: true });
+			}, { once: true });
+			frame.src = frame.dataset.src;
+			document.body.append(intro);
+			intro.showModal();
+		};
+		const autoplay = !returning && !reduced.matches;
+		if (autoplay) play(false);
+
+		// The essay follows this component in the HTML.
+		const enterEssay = () => {
+			if (signal.aborted || location.hash || !island.isConnected) return;
+			document.body.append(island);
+			const article = document.querySelector("#post-container .december-essay");
+			if (!article) return dispose();
+			if (!autoplay) {
+				const alignStart = () => positionArticle(island.offsetTop + island.offsetHeight + 22);
+				alignStart();
+				// A reload can restore the old scroll offset after DOMContentLoaded.
+				// Only correct the opening gap, leaving later reading positions alone.
+				if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+					addEventListener("pageshow", () => requestAnimationFrame(() => {
+						if (signal.aborted || playing || location.hash) return;
+						const top = article.getBoundingClientRect().top;
+						if (top >= 0 && top <= island.offsetTop + island.offsetHeight) alignStart();
+						syncIsland();
+					}), { once: true, signal });
+				}
+			}
+			island.querySelector(".island-issue").addEventListener("click", () => play(true), { signal });
+			island.querySelector(".island-close").addEventListener("click", dispose, { signal });
+			island.addEventListener("keydown", (event) => {
+				if (event.key === "Escape") dispose();
+			}, { signal });
+			// Keep the invitation over the cover, never over the text. It can be
+			// found again by scrolling back up to the cover.
+			const syncIsland = () => {
+				if (playing) return;
+				const visible = article.getBoundingClientRect().top >= island.offsetTop + island.offsetHeight;
+				if (visible === !island.inert) return;
+				island.inert = !visible;
+				island.dataset.state = visible ? "visible" : "idle";
+			};
+			syncIsland();
+			addEventListener("scroll", syncIsland, { passive: true, signal });
+			addEventListener("resize", syncIsland, { signal });
+		};
+		if (document.readyState === "loading") {
+			document.addEventListener("DOMContentLoaded", enterEssay, { once: true, signal });
+		} else {
+			enterEssay();
+		}
+	})();
+</script>
+
+<style>
+	:global(#post-container[tabindex="-1"]:focus),
+	:global(#post-container .december-essay[tabindex="-1"]:focus) { outline: none; }
+	:global(html:has(#december-opening[open])),
+	:global(body:has(#december-opening[open])) {
+		overflow: hidden !important;
+		overscroll-behavior: none;
+	}
+	#december-opening {
+		position: fixed;
+		inset: 0;
+		margin: 0;
+		padding: 0;
+		border: none;
+		border-radius: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		max-height: none;
+		background: white;
+		overflow: hidden;
+	}
+	#december-opening::backdrop { background: transparent; }
+	#december-opening:not([open]) { display: none; }
+	#december-replay .island-content {
+		background: none;
+		border: 0;
+		padding: 0;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.read-essay[hidden] { display: none; }
+	.read-essay {
+		position: absolute;
+		top: max(env(safe-area-inset-top, 0px), 3.325vh - 20px, 3px);
+		left: max(env(safe-area-inset-left, 0px), 2.55vw);
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		min-height: 40px;
+		padding: 0 14px;
+		border: 1px solid #284b7029;
+		border-radius: 24px;
+		background: rgb(255 255 255 / 92%);
+		color: #214665;
+		font: 600 clamp(13px, .94vw, 16px)/1.3 system-ui, sans-serif;
+		letter-spacing: .045em;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	.read-essay:hover { background: #edf6ff; }
+	.read-essay:focus-visible { outline: 2px solid #286da8; outline-offset: 2px; }
+	#december-opening iframe {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border: none;
+	}
+</style>

@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import FontSwitch from "@/components/controls/FontSwitch.svelte";
 import { siteThemeConfig } from "@/config/siteThemeConfig";
 
@@ -8,9 +8,10 @@ interface Props {
 	showFonts?: boolean;
 	inline?: boolean;
 	navigation?: boolean;
+	appearance?: boolean;
 }
-const { id, showFonts = false, inline = false, navigation = false } = Astro.props;
-const label = inline && showFonts ? "主题与字体" : "主题";
+const { id, showFonts = false, inline = false, navigation = false, appearance = false } = Astro.props;
+const label = appearance ? "外观" : inline && showFonts ? "主题与字体" : "主题";
 const choices = [
 	{ value: "aemeath", name: "Aemeath", detail: "壁纸 · 卡片 · 侧栏" },
 	{ value: "pure", name: "Pure", detail: "简洁导航 · 专注阅读" },
@@ -24,9 +25,9 @@ const choices = [
 		navigation && "site-theme-switch--navigation",
 		navigation && !inline && "dropdown-container",
 	]} id={id} data-pagefind-ignore="all">
-		<summary class:list={[navigation && !inline && "nav-link"]} aria-label={inline ? label : "切换站点主题"} title={inline ? label : "切换站点主题"}>
+		<summary class:list={[navigation && !inline && "nav-link"]} aria-label={appearance ? "外观设置" : inline ? label : "切换站点主题"} title={appearance ? "外观设置" : inline ? label : "切换站点主题"}>
 			<span class:list={["site-theme-switch__heading", navigation && !inline && "nav-link-inner"]}>
-				<Icon is:inline name="material-symbols:dashboard-customize-outline-rounded" class:list={[navigation && !inline && "nav-icon"]} />
+				<Icon is:inline name={appearance ? "material-symbols:palette-outline" : "material-symbols:dashboard-customize-outline-rounded"} class:list={[navigation && !inline && "nav-icon"]} />
 				<span class:list={["site-theme-switch__label", navigation && "nav-text"]}>{label}</span>
 			</span>
 			{navigation && <Icon is:inline name="material-symbols:keyboard-arrow-down-rounded" class:list={["site-theme-switch__arrow", !inline && "dropdown-arrow"]} />}
@@ -46,7 +47,7 @@ const choices = [
 
 <script>
 	import { siteThemeConfig } from "@/config/siteThemeConfig";
-	import type { SiteTheme } from "@/types/siteThemeConfig";
+	import { chooseSiteTheme } from "@/utils/site-theme";
 
 	function syncThemeChoices() {
 		const theme = document.documentElement.dataset.siteTheme ?? siteThemeConfig.defaultTheme;
@@ -55,26 +56,12 @@ const choices = [
 		});
 	}
 
-	function chooseTheme(theme: SiteTheme) {
-		if (document.documentElement.dataset.siteTheme === theme) return;
-		const destination = new URL(window.location.href);
-		try {
-			localStorage.setItem("rainzt.site-theme.v1", theme);
-			// A URL override must not defeat the visitor's new selection.
-			destination.searchParams.delete("siteTheme");
-		} catch {
-			destination.searchParams.set("siteTheme", theme);
-		}
-		// A document navigation releases the outgoing layout's islands and effects.
-		window.location.assign(destination.href);
-	}
-
 	document.addEventListener("click", (event) => {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
 		const button = target.closest<HTMLButtonElement>("[data-site-theme-choice]");
 		const choice = button?.dataset.siteThemeChoice;
-		if (choice === "aemeath" || choice === "pure") chooseTheme(choice);
+		if (choice === "aemeath" || choice === "pure") chooseSiteTheme(choice);
 		document.querySelectorAll<HTMLDetailsElement>(".site-theme-switch[open]").forEach((panel) => {
 			if (!panel.contains(target) || button) panel.open = false;
 		});

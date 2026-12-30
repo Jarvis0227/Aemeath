@@ -57,15 +57,15 @@ const showTitle = widgetConfig?.showTitle !== false;
 
   async function initSidebarTOC() {
     const tocContent = document.getElementById("sidebar-toc-content");
-    if (!tocContent) return;
-
+    window.SidebarTOC.manager?.cleanup();
+    window.SidebarTOC.manager = null;
+    if (!tocContent || document.documentElement.dataset.siteTheme === "pure" ||
+        tocContent.closest(".widget-hide-on-non-post.hidden")) {
+      tocContent?.replaceChildren();
+      return;
+    }
 
     try {
-      // 清理旧实例
-      if (window.SidebarTOC.manager) {
-        window.SidebarTOC.manager.cleanup();
-      }
-
       // 创建新实例
       window.SidebarTOC.manager = new TOCManager({
         contentId: "sidebar-toc-content",

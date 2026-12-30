@@ -1,0 +1,70 @@
+---
+import ChatRoom from "@/components/chat/ChatRoom.svelte";
+import ChatMusicPanel from "@/components/chat/ChatMusicPanel.svelte";
+import { chatConfig, commentConfig } from "@/config";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+import initialTracks from "@/data/chat/music-defaults.json";
+import type { TeaTrack } from "@/types/chat-music";
+import { getChatShareCatalog } from "@/utils/chat-share-catalog";
+
+if (!chatConfig.enabled) return Astro.redirect("/404.html");
+const shareCatalog = await getChatShareCatalog();
+const musicEnabled = chatConfig.musicEnabled === true;
+---
+
+<MainGridLayout title={chatConfig.title} description={chatConfig.description} hideSidebars appPage>
+	<div class="chat-page" data-pagefind-ignore="all">
+		<div class:list={["chat-layout", { "room-only": !musicEnabled }]}>
+			<div class="chat-room-shell">
+				<ChatRoom client:load config={chatConfig} walineURL={commentConfig.waline?.serverURL || ""} emojiSources={commentConfig.waline?.emoji || []} {shareCatalog} musicEnabled={musicEnabled} synchronizedStartup={musicEnabled} />
+			</div>
+			{musicEnabled && <aside class="chat-music-sidebar"><ChatMusicPanel client:load apiBase={chatConfig.apiBase} initialTracks={initialTracks as TeaTrack[]} synchronizedStartup /></aside>}
+		</div>
+		<noscript><p class="card-base p-8">请启用 JavaScript 后进入听雨茶室。</p></noscript>
+	</div>
+<!-- Keep fullscreen rules in the swapped page, out of shared article CSS. -->
+<style is:inline>
+	.chat-page .tea-startup-content { opacity: 1; transition: opacity 240ms ease-out; }
+	.chat-page .tea-startup-content.tea-startup-hidden { opacity: 0; visibility: hidden; }
+	@media (prefers-reduced-motion: reduce) { .chat-page .tea-startup-content { transition: none; } }
+	html:has(.chat-page), body:has(.chat-page) { height: 100%; overflow: hidden !important; overscroll-behavior: none; }
+	html:has(.chat-page) { overflow: clip !important; }
+	body:has(.chat-page) { position: fixed; inset: 0; width: 100%; }
+	html:has(.chat-page) :is(#main-grid, #content-wrapper, #swup-container) { transform: none !important; animation: none !important; opacity: 1 !important; contain: none !important; }
+	html:has(.chat-page) .pure-toolbar { display: none; }
+	@media (min-width: 768px) {
+		html:has(.chat-page) :is(#navbar.firefly-navbar .nav-container, .pure-header) { anchor-name: --tea-navigation; }
+	}
+	@media (max-width: 767px) {
+		html:has(.chat-page) { --tea-mobile-nav-height: 64px; --tea-mobile-nav-inset: calc(var(--tea-mobile-nav-height) + env(safe-area-inset-top, 0px)); background: var(--card-bg) !important; }
+		html:has(.chat-page) body { background: var(--card-bg) !important; }
+		html:has(.chat-page) .chat-page .conversation { --tea-transcript-nav-inset: 0px; border: 0; border-radius: 0; box-shadow: none; }
+		/* The room controls now occupy their own row below the site header. */
+		html:has(.chat-page) .chat-page .tea-sidebar.expanded { top: calc(var(--tea-mobile-nav-inset) + 8px); max-height: calc(100% - var(--tea-mobile-nav-inset) - 16px); }
+		/* Keep the existing navigation controls on the same full-screen surface as the chat. */
+		html:has(.chat-page) #aemeath-shell #top-row { top: 0 !important; left: 0 !important; right: 0 !important; width: 100%; max-width: none; height: calc(var(--tea-mobile-nav-height) + env(safe-area-inset-top, 0px)) !important; padding: env(safe-area-inset-top, 0px) 12px 0; margin: 0; background: var(--card-bg); transform: none; transition: none; }
+		html:has(.chat-page) #navbar-wrapper { background: transparent; transition: none; }
+		html:has(.chat-page) #navbar.firefly-navbar > .firefly-nav-shell { display: flex; align-items: center; min-height: var(--tea-mobile-nav-height) !important; padding-block: 0 !important; }
+		html:has(.chat-page) .pure-header { inset: 0 0 auto; width: 100%; min-height: calc(var(--tea-mobile-nav-height) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 12px 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: var(--card-bg); transform: none; transition: none; }
+		html:has(.chat-page) .pure-header .pure-brand { margin-left: 0; }
+	}
+</style>
+</MainGridLayout>
+
+<style>
+	.chat-page { --tea-page-gap: 8px; position: fixed; top: calc(3.75rem + var(--tea-page-gap)); bottom: max(var(--tea-page-gap), env(safe-area-inset-bottom, 0px)); left: 24px; right: 24px; width: auto; margin-inline: auto; }
+	.chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 310px); gap: 16px; height: 100%; min-height: 0; }
+	.chat-layout.room-only { grid-template-columns: minmax(0, 1fr); }
+	.chat-room-shell, .chat-music-sidebar { min-width: 0; min-height: 0; }
+	.chat-room-shell { height: 100%; }
+	.chat-music-sidebar { overflow: hidden; }
+	@media (min-width: 1280px) { .chat-page { width: calc(min(92vw, var(--page-width, 112rem)) - 32px); } }
+	@media (max-width: 1180px) { .chat-layout { grid-template-columns: minmax(0, 1fr); } .chat-music-sidebar { display: contents; } }
+	@media (min-width: 768px) {
+		.chat-page { top: calc(anchor(--tea-navigation bottom, 3.75rem) + var(--tea-page-gap)); }
+	}
+	@media (max-width: 767px) {
+		.chat-page { inset: 0; box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--card-bg); }
+		.chat-layout { display: block; }
+	}
+</style>

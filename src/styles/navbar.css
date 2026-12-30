@@ -52,7 +52,7 @@
 
 /* semifull 模式的透明阶段不单独显示 sticky shadow，避免 8px 和 50px 两段跳变 */
 #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"]:not(.scrolled).navbar-sticky-shadow>div,
-body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scrolled).navbar-sticky-shadow>div {
+body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"]:not(.scrolled).navbar-sticky-shadow>div {
     box-shadow: none !important;
 }
 
@@ -65,7 +65,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semi" */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semi"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semi"]>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semi"]>div {
         backdrop-filter: blur(var(--navbar-glass-blur, 20px)) !important;
         background: rgba(255, 255, 255, var(--opacity-55)) !important;
         border-radius: 0 0 0.75rem 0.75rem !important;
@@ -74,7 +74,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "full" */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="full"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="full"]>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="full"]>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -84,7 +84,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (static) */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"]>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -94,7 +94,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (scrolled) */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"].scrolled>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"].scrolled>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"].scrolled>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -111,7 +111,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semi" */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semi"][data-is-home="true"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semi"][data-is-home="true"]>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semi"][data-is-home="true"]>div {
         backdrop-filter: blur(var(--navbar-glass-blur, 20px)) !important;
         background: rgba(255, 255, 255, var(--opacity-55)) !important;
         border-radius: 0 0 0.75rem 0.75rem !important;
@@ -120,7 +120,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "full" */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="full"][data-is-home="true"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="full"][data-is-home="true"]>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="full"][data-is-home="true"]>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -130,7 +130,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (static) */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -140,7 +140,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (scrolled) */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -156,14 +156,14 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semi" */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="semi"]>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semi"]>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semi"]>div {
         background: rgba(0, 0, 0, var(--opacity-55)) !important;
         box-shadow: var(--shadow-navbar-dark) !important;
     }
 
     /* "full" */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="full"]>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="full"]>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="full"]>div {
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -171,7 +171,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (static) */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"]>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"]>div {
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -179,7 +179,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (scrolled) */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"].scrolled>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"].scrolled>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"].scrolled>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -194,14 +194,14 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semi" */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="semi"][data-is-home="true"]>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semi"][data-is-home="true"]>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semi"][data-is-home="true"]>div {
         background: rgba(0, 0, 0, var(--opacity-55)) !important;
         box-shadow: var(--shadow-navbar-dark) !important;
     }
 
     /* "full" */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="full"][data-is-home="true"]>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="full"][data-is-home="true"]>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="full"][data-is-home="true"]>div {
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -209,7 +209,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (static) */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div {
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
@@ -217,7 +217,7 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* "semifull" (scrolled) */
     :root.dark #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div,
-    :root.dark body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div {
+    :root.dark body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div {
         backdrop-filter: blur(0) !important;
         background: transparent !important;
         border: none !important;
@@ -235,11 +235,11 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 
     /* 覆盖 banner 模式 semi / semifull 下的圆角 */
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semi"][data-is-home="true"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semi"][data-is-home="true"]>div,
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semi"][data-is-home="true"]>div,
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div,
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-is-home="true"]>div,
     #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div,
-    body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div {
+    body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>div {
         border-radius: 0 !important;
     }
 }
@@ -248,24 +248,24 @@ body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scro
 /* ============================================
  * 关闭毛玻璃模糊效果 - Banner模式
  * ============================================ */
-body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semi"][data-enable-blur="false"]>div,
-body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semi"][data-enable-blur="false"].scrolled>div {
+body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semi"][data-enable-blur="false"]>div,
+body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semi"][data-enable-blur="false"].scrolled>div {
     backdrop-filter: blur(0) !important;
 }
 
-body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="full"][data-enable-blur="false"]>div,
-body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="full"][data-enable-blur="false"].scrolled>div {
+body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="full"][data-enable-blur="false"]>div,
+body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="full"][data-enable-blur="false"].scrolled>div {
     backdrop-filter: blur(0) !important;
 }
 
-body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-enable-blur="false"]>div,
-body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"][data-enable-blur="false"].scrolled>div {
+body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-enable-blur="false"]>div,
+body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"][data-enable-blur="false"].scrolled>div {
     backdrop-filter: blur(0) !important;
 }
 
 /* 页面切换期间强制 semifull 保持透明，避免自动回顶时出现背景闪烁 */
 .is-page-transitioning #wallpaper-wrapper~* #navbar[data-transparent-mode="semifull"]:not(.scrolled)>div,
-.is-page-transitioning body:has(#wallpaper-wrapper) #navbar[data-transparent-mode="semifull"]:not(.scrolled)>div {
+.is-page-transitioning body #aemeath-shell:where([data-has-wallpaper]) #navbar[data-transparent-mode="semifull"]:not(.scrolled)>div {
     backdrop-filter: blur(0) !important;
     background: transparent !important;
     border: none !important;
@@ -299,7 +299,7 @@ body.wallpaper-transparent .float-panel {
  * 使用高优先级选择器确保覆盖原主题样式
  * ============================================ */
 #navbar-wrapper #navbar[data-full-width="true"] > div,
-body:has(#wallpaper-wrapper) #navbar-wrapper #navbar[data-full-width="true"] > div,
+body #aemeath-shell:where([data-has-wallpaper]) #navbar-wrapper #navbar[data-full-width="true"] > div,
 body.wallpaper-transparent #navbar-wrapper #navbar[data-full-width="true"] > div,
 #navbar-wrapper #navbar[data-full-width="true"].scrolled > div {
     border-radius: 0 !important;
@@ -337,7 +337,6 @@ body.wallpaper-transparent #navbar-wrapper #navbar[data-full-width="true"] > div
     --nav-fg-1: color-mix(in oklch, var(--nav-fg-0) 82%, transparent);
     --nav-fg-2: color-mix(in oklch, var(--nav-fg-0) 66%, transparent);
     --navbar-module-bg: color-mix(in oklch, var(--card-bg) 30%, transparent);
-    --navbar-pill-bg: color-mix(in oklch, var(--card-bg) 18%, transparent);
     --navbar-module-border: color-mix(in oklch, var(--primary) 16%, transparent);
     --navbar-module-shadow: 0 4px 14px rgb(15 35 60 / 0.045);
     --nav-active-bg: var(--btn-plain-bg-hover);
@@ -351,19 +350,19 @@ body.wallpaper-transparent #navbar-wrapper #navbar[data-full-width="true"] > div
     --nav-fg-1: rgb(255 255 255 / 0.86);
     --nav-fg-2: rgb(255 255 255 / 0.7);
     --navbar-module-bg: color-mix(in oklch, var(--card-bg) 34%, transparent);
-    --navbar-pill-bg: color-mix(in oklch, var(--card-bg) 22%, transparent);
     --navbar-module-border: color-mix(in oklch, var(--primary) 22%, transparent);
     --navbar-module-shadow: 0 5px 14px rgb(0 0 0 / 0.16);
     --nav-active-bg: var(--btn-plain-bg-hover);
     --nav-active-fg: var(--primary);
 }
 
+#aemeath-shell #navbar-wrapper #navbar.firefly-navbar > .firefly-nav-shell,
 #navbar.firefly-navbar > .firefly-nav-shell,
 #wallpaper-wrapper~* #navbar.firefly-navbar > .firefly-nav-shell,
-body:has(#wallpaper-wrapper) #navbar.firefly-navbar > .firefly-nav-shell,
+body #aemeath-shell:where([data-has-wallpaper]) #navbar.firefly-navbar > .firefly-nav-shell,
 body.wallpaper-transparent #navbar.firefly-navbar > .firefly-nav-shell,
 #wallpaper-wrapper~* #navbar.firefly-navbar.scrolled > .firefly-nav-shell,
-body:has(#wallpaper-wrapper) #navbar.firefly-navbar.scrolled > .firefly-nav-shell,
+body #aemeath-shell:where([data-has-wallpaper]) #navbar.firefly-navbar.scrolled > .firefly-nav-shell,
 body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell {
     box-sizing: border-box;
     width: 100%;
@@ -384,12 +383,6 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     max-width: none;
     padding-inline: 0;
     gap: clamp(0.5rem, 1vw, 1rem);
-}
-
-@media (min-width: 1441px) {
-    #navbar.firefly-navbar:not(.scrolled) .nav-container {
-        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    }
 }
 
 #navbar.firefly-navbar .nav-brand,
@@ -436,7 +429,20 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     letter-spacing: 0;
 }
 
+/* Share progress between the menu, the active label and its highlight.
+   The other links fade in place before the active label crosses them. */
+@property --nav-fold {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
 #navbar.firefly-navbar .nav-links {
+    --nav-fold: 0;
+    /* Reserve the first fifth for fading, then smoothstep the remaining
+       distance so the button starts and stops at rest in either direction. */
+    --nav-travel: clamp(0, (1 - var(--nav-fold)) * 1.25, 1);
+    --nav-spread: calc(var(--nav-travel) * var(--nav-travel) * (3 - 2 * var(--nav-travel)));
     display: flex;
     align-items: center;
     justify-self: center;
@@ -447,13 +453,7 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     padding: 0.24rem;
     overflow: visible;
     border-radius: 9999px;
-    transition:
-        width 320ms cubic-bezier(0.6, 0, 0.4, 1),
-        background-color 100ms ease var(--nav-item-reveal-delay, 200ms),
-        border-color 100ms ease var(--nav-item-reveal-delay, 200ms),
-        box-shadow 100ms ease var(--nav-item-reveal-delay, 200ms),
-        backdrop-filter 100ms ease var(--nav-item-reveal-delay, 200ms),
-        -webkit-backdrop-filter 100ms ease var(--nav-item-reveal-delay, 200ms);
+    transition: --nav-fold 320ms linear;
 }
 
 #navbar.firefly-navbar .nav-links > .dropdown-container {
@@ -472,6 +472,7 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     box-sizing: border-box;
     height: 50px;
     min-height: 50px;
+    width: calc(var(--nav-links-compact-width) + (var(--nav-links-expanded-width) - var(--nav-links-compact-width)) * var(--nav-spread));
     transform: translate(-50%, -50%);
 }
 
@@ -480,25 +481,16 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     top: 50%;
     left: calc(50% + var(--nav-item-expanded-offset, 0px));
     transform: translate(-50%, -50%);
-    transition:
-        left 320ms cubic-bezier(0.6, 0, 0.4, 1),
-        opacity 120ms ease var(--nav-item-reveal-delay, 200ms),
-        visibility 0s;
+    opacity: clamp(0, 1 - var(--nav-fold) * 5, 1);
 }
 
 #navbar.firefly-navbar .nav-links.is-layout-ready > .dropdown-container.nav-compact-active {
     z-index: 2;
-    /* Its position is driven by the module-fold animation. A second CSS left
-       transition keeps running while it waits for the other modules. */
-    transition: none !important;
+    left: calc(50% + var(--nav-item-expanded-offset) * var(--nav-spread));
+    opacity: 1;
 }
 
-#navbar.firefly-navbar .nav-links.is-module-folding > .dropdown-container.nav-compact-active {
-    will-change: transform;
-}
-
-#navbar.firefly-navbar.scrolled .nav-links.is-module-folding > .dropdown-container {
-    visibility: visible;
+#navbar.firefly-navbar .nav-links.is-module-folding > .dropdown-container {
     pointer-events: none;
 }
 
@@ -514,10 +506,8 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     border: 1px solid transparent;
     border-radius: 9999px;
     color: var(--nav-fg-1);
-    background: var(--navbar-pill-bg);
+    background: transparent;
     box-shadow: none;
-    -webkit-backdrop-filter: blur(18px) saturate(1.2);
-    backdrop-filter: blur(18px) saturate(1.2);
     overflow: visible;
     font-size: 1rem;
     font-weight: 600;
@@ -570,8 +560,6 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
 
 #navbar.firefly-navbar .nav-link:hover:not(.nav-link-active):not(.active) {
     color: var(--nav-accent-primary);
-    background: color-mix(in oklch, var(--primary) 13%, var(--navbar-module-bg));
-    border-color: color-mix(in oklch, var(--primary) 20%, transparent);
 }
 
 #navbar.firefly-navbar .nav-link.nav-link-active,
@@ -606,7 +594,6 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    transition: none !important;
 }
 
 #navbar.firefly-navbar .nav-actions > button,
@@ -798,118 +785,14 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     background: var(--nav-accent-primary);
 }
 
-/* Only the center menu collapses. The brand and tools keep their full size. */
-#navbar.firefly-navbar.scrolled .nav-links {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 30;
-    display: flex !important;
-    box-sizing: border-box;
-    height: 50px;
-    min-height: 50px;
-    width: var(--nav-links-compact-width, 6rem);
-    max-width: calc(100vw - 2rem);
-    justify-content: center;
-    padding: 0.24rem;
-    border: 1px solid transparent;
-    border-radius: 9999px;
-    background: transparent;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    transform: translate(-50%, -50%);
-    transition:
-        width 320ms cubic-bezier(0.6, 0, 0.4, 1),
-        background-color 180ms ease,
-        border-color 180ms ease,
-        box-shadow 180ms ease,
-        backdrop-filter 180ms ease,
-        -webkit-backdrop-filter 180ms ease;
+#navbar.firefly-navbar.scrolled .nav-links:not(.is-hover-expanded) {
+    --nav-fold: 1;
 }
 
-#navbar.firefly-navbar.scrolled .nav-links > .dropdown-container {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    display: flex !important;
-    opacity: 0;
+#navbar.firefly-navbar.scrolled .nav-links:not(.is-hover-expanded) > .dropdown-container:not(.nav-compact-active) {
     visibility: hidden;
     pointer-events: none;
-    transform: translate(-50%, -50%);
-    transition:
-        left 320ms cubic-bezier(0.6, 0, 0.4, 1),
-        opacity 120ms ease-out,
-        visibility 0s linear 120ms;
-}
-
-#navbar.firefly-navbar.scrolled .nav-links > .dropdown-container.nav-compact-active {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translate(-50%, -50%);
-}
-
-#navbar.firefly-navbar.scrolled .nav-links .nav-link {
-    height: 40px;
-    min-height: 40px;
-    padding-inline: 0.78rem;
-}
-
-#navbar.firefly-navbar.scrolled .nav-links.is-hover-expanded .nav-link {
-    padding-inline: 0.72rem;
-}
-
-#navbar.firefly-navbar.scrolled .nav-links .dropdown-arrow {
-    display: inline-flex;
-    width: 0;
-    height: 1rem;
-    margin-left: -0.32rem;
-    overflow: hidden;
-    opacity: 0;
-    transition:
-        width 180ms ease,
-        margin-left 180ms ease,
-        opacity 140ms ease;
-}
-
-/* Keep the selected button's footprint stable while its label travels. */
-#navbar.firefly-navbar.scrolled .nav-links > .nav-compact-active .nav-link {
-    padding-inline: 0.72rem;
-}
-
-#navbar.firefly-navbar.scrolled .nav-links > .nav-compact-active .dropdown-arrow {
-    width: 1rem;
-    margin-left: 0;
-    opacity: 1;
-}
-
-#navbar.firefly-navbar.scrolled .nav-links.is-hover-expanded {
-    width: min(var(--nav-links-expanded-width, 52rem), calc(100vw - 2rem));
-    background: var(--navbar-module-bg);
-    border-color: var(--navbar-module-border);
-    box-shadow: var(--navbar-module-shadow);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    backdrop-filter: blur(20px) saturate(1.2);
-    transition:
-        width 320ms cubic-bezier(0.6, 0, 0.4, 1),
-        background-color 100ms ease var(--nav-item-reveal-delay, 200ms),
-        border-color 100ms ease var(--nav-item-reveal-delay, 200ms),
-        box-shadow 100ms ease var(--nav-item-reveal-delay, 200ms),
-        backdrop-filter 100ms ease var(--nav-item-reveal-delay, 200ms),
-        -webkit-backdrop-filter 100ms ease var(--nav-item-reveal-delay, 200ms);
-}
-
-#navbar.firefly-navbar.scrolled .nav-links.is-hover-expanded > .dropdown-container {
-    left: calc(50% + var(--nav-item-expanded-offset, 0px));
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translate(-50%, -50%);
-    transition:
-        left 320ms cubic-bezier(0.6, 0, 0.4, 1),
-        opacity 120ms ease var(--nav-item-reveal-delay, 200ms),
-        visibility 0s;
+    transition: visibility 0s linear 64ms;
 }
 
 #navbar.firefly-navbar.scrolled .nav-links .dropdown-menu {
@@ -923,69 +806,25 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
         visibility 0s linear 160ms !important;
 }
 
-#navbar.firefly-navbar.scrolled .nav-links.is-active-submenu-open > .dropdown-container.nav-submenu-open .dropdown-menu {
+#navbar.firefly-navbar.scrolled .nav-links.is-active-submenu-open:not(.is-module-folding) > .dropdown-container.nav-submenu-open .dropdown-menu {
     opacity: 1 !important;
     visibility: visible !important;
     pointer-events: auto !important;
     translate: 0 0;
     transform: translateY(0) !important;
     transition:
-        opacity 140ms ease var(--nav-submenu-reveal-delay, 0ms),
-        translate 140ms ease var(--nav-submenu-reveal-delay, 0ms),
-        transform 140ms ease var(--nav-submenu-reveal-delay, 0ms),
-        visibility 0s linear var(--nav-submenu-reveal-delay, 0ms) !important;
+        opacity 140ms ease,
+        translate 140ms ease,
+        transform 140ms ease,
+        visibility 0s !important;
 }
 
 #navbar.firefly-navbar.scrolled .nav-links.is-active-submenu-open > .dropdown-container.nav-submenu-open .dropdown-trigger .dropdown-arrow {
     transform: rotate(180deg);
 }
 
-#navbar.firefly-navbar.scrolled .nav-links.is-hover-expanded .dropdown-arrow {
-    width: 1rem;
-    margin-left: 0;
-    opacity: 1;
-}
-
-/*
- * 紧凑笔记本导航
- *
- * 1920px 的笔记本在 Windows 缩放或浏览器缩放后，实际 CSS 视口常常只有
- * 1100～1400px。此时完整菜单、搜索框和六个工具按钮同时出现会挤占同一行，
- * 最终看起来像是文字被工具区遮住。菜单在真正放不下之前切换为抽屉入口，
- * 保留所有功能，同时让搜索改为图标触发的面板。
- */
+/* 笔记本先将搜索收为图标，空间更窄时再使用抽屉。 */
 @media (max-width: 1440px) {
-    #navbar.firefly-navbar .nav-container {
-        grid-template-columns: minmax(0, 1fr) auto;
-        padding-inline: 0;
-    }
-
-    #navbar.firefly-navbar:not(.scrolled) .nav-links {
-        display: none !important;
-    }
-
-    #navbar.firefly-navbar .nav-actions > .menu-btn {
-        display: flex !important;
-    }
-
-    #navbar.firefly-navbar .nav-actions {
-        flex: 0 0 auto;
-        gap: 0.35rem;
-    }
-
-    #navbar.firefly-navbar .nav-brand {
-        min-width: 0;
-        overflow: hidden;
-        padding-inline: 0.5rem;
-    }
-
-    #navbar.firefly-navbar .brand-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
     #navbar.firefly-navbar #search-bar {
         display: none !important;
     }
@@ -1415,43 +1254,18 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
 }
 
 @media (max-width: 1023px) {
-    #navbar.firefly-navbar .nav-container {
-        grid-template-columns: minmax(0, 1fr) auto;
-        padding: 0;
-    }
-
-    #navbar.firefly-navbar:not(.scrolled) .nav-links {
+    #navbar.firefly-navbar:not(.scrolled) .nav-links,
+    #navbar.firefly-navbar.scrolled .nav-links {
         display: none !important;
     }
 
-    #navbar.firefly-navbar .menu-btn {
+    #navbar.firefly-navbar .nav-actions > .menu-btn {
         display: flex !important;
     }
 
     #navbar.firefly-navbar .nav-brand {
         min-width: 0;
-        font-size: 1.08rem;
         overflow: hidden;
-        padding-left: 0.45rem;
-        padding-right: 0.45rem;
-    }
-
-    #navbar.firefly-navbar .brand-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    #navbar.firefly-navbar #search-bar {
-        display: none !important;
-    }
-}
-
-@media (max-width: 767px) {
-    #navbar.firefly-navbar.scrolled .nav-links,
-    #navbar.firefly-navbar.navbar-sticky-shadow .nav-links {
-        display: none !important;
     }
 }
 
@@ -1572,26 +1386,6 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
     padding-inline: clamp(1rem, 2vw, 2rem) !important;
 }
 
-@media (min-width: 1024px) and (max-width: 1180px) {
-    #navbar.firefly-navbar .nav-container {
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        padding-inline: 0;
-    }
-
-    #navbar.firefly-navbar .nav-brand {
-        font-size: 1.12rem;
-        padding-inline: 0.5rem;
-    }
-
-    #navbar.firefly-navbar .nav-link {
-        padding-inline: 0.6rem;
-    }
-
-    #navbar.firefly-navbar .nav-icon {
-        display: none !important;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     #navbar.firefly-navbar *,
     #navbar.firefly-navbar::before,
@@ -1600,16 +1394,5 @@ body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell 
         animation: none !important;
         transition-duration: 0.01ms !important;
         transition-delay: 0ms !important;
-    }
-}
-
-@media (max-width: 767px) {
-    /* A solid glass strip makes the pinned mobile controls readable over
-       article images without changing the transparent top-of-page treatment. */
-    #navbar.firefly-navbar.scrolled > .firefly-nav-shell {
-        background: color-mix(in oklab, var(--card-bg) 94%, transparent) !important;
-        border-bottom: 1px solid color-mix(in oklab, var(--line-divider) 78%, transparent) !important;
-        -webkit-backdrop-filter: blur(16px) saturate(1.1) !important;
-        backdrop-filter: blur(16px) saturate(1.1) !important;
     }
 }

@@ -1,4 +1,5 @@
 export const PAGE_SIZE = 8;
+export const DECEMBER_READ_KEY = "rain_monthly_2026_12_read";
 
 export const LIGHT_MODE = "light",
 	DARK_MODE = "dark",

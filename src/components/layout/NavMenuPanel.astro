@@ -1,7 +1,6 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
-import ThemeSwitch from "@/components/themes/ThemeSwitch.astro";
 import { profileConfig } from "@/config/profileConfig";
 import { siteConfig } from "@/config/siteConfig";
 import type { NavBarLink } from "@/types/config";
@@ -36,45 +35,52 @@ const normalizePath = (path: string) => {
 
 const currentPath = normalizePath(Astro.url.pathname);
 
-const isLinkActive = (item: NavBarLink) => {
-	if (item.external || !item.url || item.url === "#") return false;
-
-	const itemPath = normalizePath(item.url);
-	if (itemPath === "/") return currentPath === "/";
-	return currentPath === itemPath || currentPath.startsWith(`${itemPath}/`);
+const getActivePaths = (item: NavBarLink) => {
+	if (item.external) return [];
+	return [
+		...(item.url && item.url !== "#" ? [item.url] : []),
+		...(item.activePaths ?? []),
+	].map(normalizePath);
 };
 
-const mobileGroups = processedLinks.map((link) => ({
-	...link,
-	children:
-		link.children && link.children.length > 0 ? link.children : undefined,
-	activePaths: [
-		link.url && link.url !== "#" && !link.external
-			? normalizePath(link.url)
-			: null,
-		...(link.children
-			?.filter((child) => !child.external && child.url && child.url !== "#")
-			.map((child) => normalizePath(child.url)) ?? []),
-	].filter((path): path is string => Boolean(path)),
-}));
+const matchesPath = (path: string) =>
+	currentPath === path || (path !== "/" && currentPath.startsWith(`${path}/`));
+
+const mobileGroups = processedLinks.map((link) => {
+	const children = link.children?.map((child) => {
+		const activePaths = getActivePaths(child);
+		return { ...child, activePaths, active: activePaths.some(matchesPath) };
+	});
+	const activePaths = [
+		...getActivePaths(link),
+		...(children?.flatMap((child) => child.activePaths) ?? []),
+	];
+	return {
+		...link,
+		children: children?.length ? children : undefined,
+		activePaths,
+		active: activePaths.some(matchesPath),
+	};
+});
 
 const getLinkIcon = (item: NavBarLink, fallback: string) =>
 	item.icon || fallback;
 ---
 
 <div id="nav-menu-panel" class="mobile-nav float-panel-closed transition-all fixed" aria-hidden="true">
-	<button class="mobile-bg" type="button" aria-label="关闭导航菜单" data-mobile-menu-close></button>
+	<button class="mobile-bg" type="button" aria-label="关闭导航菜单" tabindex="-1" data-mobile-menu-close></button>
 	<aside class="mobile-content" role="dialog" aria-modal="true" aria-label="网站导航" tabindex="-1">
 		<header class="mobile-nav-header">
+			<div class="mobile-cover profile-cover" aria-hidden="true"></div>
 			<a class="mobile-profile" href={url("/about/")} aria-label={`${mobileProfileName}个人主页`} data-mobile-menu-close>
 				<ImageWrapper
 					src={profileConfig.avatar || ""}
 					alt={`${mobileProfileName}头像`}
-					class="mobile-profile-avatar"
+					class="mobile-profile-avatar avatar-surface"
 					loading="eager"
 					fetchpriority="high"
 					widths={[160]}
-					sizes="88px"
+					sizes="80px"
 				/>
 				<strong class="mobile-profile-name">{mobileProfileName}</strong>
 				{profileConfig.bio && <span class="mobile-profile-bio">{profileConfig.bio}</span>}
@@ -85,10 +91,11 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 		</header>
 
 		{profileConfig.links.length > 0 && (
-			<div class="mobile-profile-links" aria-label="个人社交链接">
+			<div class="mobile-profile-links" role="group" aria-label="个人社交链接">
 				<a
 					class="mobile-profile-social"
 					href={url("/rss.xml")}
+					data-mobile-menu-close
 					aria-label="RSS订阅"
 					title="RSS订阅"
 				>
@@ -119,6 +126,7 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 						</a>
 					),
 				)}
+				<span class="mobile-copy-notice" role="status" aria-live="polite"></span>
 			</div>
 		)}
 
@@ -128,17 +136,16 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 					<section
 						class:list={[
 							"mobile-nav-group",
-							group.children.some((child) => isLinkActive(child)) &&
-								"mobile-nav-group-active",
+							group.active && "mobile-nav-group-active",
 						]}
-						data-open={group.children.some((child) => isLinkActive(child)) ? "true" : "false"}
+						data-open={String(group.active)}
 						data-mobile-nav-item
 						data-active-paths={group.activePaths.join("|")}
 					>
 						<button
 							type="button"
 							class="mobile-group-title"
-							aria-expanded={group.children.some((child) => isLinkActive(child)) ? "true" : "false"}
+							aria-expanded={group.active ? "true" : "false"}
 							aria-controls={`mobile-nav-submenu-${groupIndex}`}
 						>
 							<Icon is:inline name={getLinkIcon(group, "material-symbols:folder-rounded")} class="mobile-group-icon" aria-hidden="true" />
@@ -148,8 +155,8 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 						<div
 							class="mobile-group-panel"
 							id={`mobile-nav-submenu-${groupIndex}`}
-							inert={!group.children.some((child) => isLinkActive(child))}
-							aria-hidden={!group.children.some((child) => isLinkActive(child)) ? "true" : undefined}
+							inert={!group.active}
+							aria-hidden={!group.active ? "true" : undefined}
 						>
 							<div class="mobile-group-links">
 								{group.children.map((child) => (
@@ -157,20 +164,21 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 										href={child.external ? child.url : url(child.url)}
 										class:list={[
 											"mobile-link mobile-sub-link",
-											isLinkActive(child) && "mobile-nav-active",
+											child.active && "mobile-nav-active",
 										]}
 										target={child.external ? "_blank" : null}
-					aria-current={isLinkActive(child) ? "page" : undefined}
-					data-mobile-nav-item
-					data-active-paths={!child.external ? normalizePath(child.url) : ""}
-					>
+										rel={child.external ? "noopener noreferrer" : null}
+										aria-current={child.active ? "page" : undefined}
+										data-mobile-nav-item
+										data-active-paths={child.activePaths.join("|")}
+									>
 										{child.external && child.iconImage ? (
 											<img src={child.iconImage} alt="" aria-hidden="true" class="mobile-nav-item-icon object-contain" loading="eager" decoding="async" />
 										) : (
 											<Icon is:inline name={getLinkIcon(child, "material-symbols:arrow-forward-rounded")} class="mobile-nav-item-icon" />
 										)}
-									<span class="mobile-nav-item-text">{child.name}</span>
-									{child.external && <Icon is:inline name="material-symbols:open-in-new-rounded" class="mobile-nav-external" />}
+										<span class="mobile-nav-item-text">{child.name}</span>
+										{child.external && <Icon is:inline name="material-symbols:open-in-new-rounded" class="mobile-nav-external" />}
 									</a>
 								))}
 							</div>
@@ -181,10 +189,11 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 						href={group.external ? group.url : url(group.url)}
 						class:list={[
 							"mobile-link",
-							isLinkActive(group) && "mobile-nav-active",
+							group.active && "mobile-nav-active",
 						]}
 						target={group.external ? "_blank" : null}
-						aria-current={isLinkActive(group) ? "page" : undefined}
+						rel={group.external ? "noopener noreferrer" : null}
+						aria-current={group.active ? "page" : undefined}
 						data-mobile-nav-item
 						data-active-paths={group.activePaths.join("|")}
 					>
@@ -198,13 +207,242 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 					</a>
 				)
 			)}
-			<ThemeSwitch id="aemeath-mobile-theme-switch" navigation inline />
 		</nav>
 		<div class="mobile-footer">
+			<svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true" fill="none">
+				<path d="M4 11 7 5m1 11 6-12m0 11 3-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+			</svg>
 			<span class="mobile-prompt">{siteConfig.title} · {siteConfig.subtitle}</span>
 		</div>
 	</aside>
 </div>
+
+<style>
+	/* Keep a single scroll area, including the profile on shorter screens. */
+	:global(#navbar-wrapper) :global(#navbar) #nav-menu-panel .mobile-content {
+		--drawer-pad: clamp(12px, 4vw, 20px);
+		--drawer-accent: color-mix(in oklab, var(--nav-accent-primary) 77%, #8abaff);
+		--icon-accent: var(--drawer-accent);
+		width: min(88vw, 370px);
+		display: flex;
+		flex-direction: column;
+		padding: 0 calc(var(--drawer-pad) + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) var(--drawer-pad);
+		scroll-padding-block: 12px;
+		scrollbar-width: thin;
+		scrollbar-color: var(--nav-rule) transparent;
+		background: linear-gradient(155deg, var(--nav-field), transparent 38%),
+			linear-gradient(350deg, rgb(152 140 222 / 6%), transparent 26%), var(--card-bg);
+		outline: none;
+	}
+
+	.mobile-content > * { flex: none; }
+
+	.mobile-content :is(a, button):focus-visible {
+		outline: 2px solid var(--drawer-accent);
+		outline-offset: -2px;
+	}
+
+	.mobile-nav-header {
+		display: block;
+		padding: 0;
+	}
+
+	.mobile-cover {
+		height: calc(clamp(78px, 14dvh, 134px) + env(safe-area-inset-top));
+		margin-inline: calc(-1 * var(--drawer-pad)) calc(-1 * var(--drawer-pad) - env(safe-area-inset-right));
+	}
+
+	@media (max-width: 1023px) {
+		.mobile-cover {
+			background-image: linear-gradient(to bottom, transparent 52%, var(--card-bg) 100%),
+				url("/assets/images/profile-covers/profile-cover-01.webp");
+			background-position: center, center top;
+			background-size: cover;
+		}
+	}
+
+	.mobile-profile {
+		position: relative;
+		--avatar-size: clamp(60px, 9dvh, 80px);
+		width: fit-content;
+		max-width: 100%;
+		margin: calc(var(--avatar-size) * -.55) auto 0;
+		padding-inline: 8px;
+		gap: 5px;
+		border-radius: 14px;
+	}
+
+	.mobile-profile :global(.mobile-profile-avatar) {
+		width: var(--avatar-size);
+		height: var(--avatar-size);
+		margin: 0 0 3px;
+		border: 4px solid var(--card-bg);
+		box-shadow: 0 4px 12px rgb(25 39 68 / 17%);
+	}
+
+	.mobile-profile-name {
+		font-size: max(18px, 1.18rem);
+		font-weight: 700;
+	}
+
+	.mobile-profile-bio {
+		color: var(--nav-fg-2);
+		font-size: max(13px, .85rem);
+		letter-spacing: .045em;
+		text-wrap: balance;
+	}
+
+	.mobile-nav-header .mobile-nav-close {
+		top: calc(6px + env(safe-area-inset-top));
+		right: calc(6px - var(--drawer-pad));
+		color: var(--nav-fg-0);
+		font-size: 22px;
+		background: radial-gradient(circle, var(--nav-panel) 50%, transparent 53%);
+		filter: drop-shadow(0 1px 3px rgb(20 44 71 / 15%));
+	}
+	.mobile-nav-header .mobile-nav-close:is(:hover, :focus-visible) {
+		color: var(--nav-accent-primary);
+		background: radial-gradient(circle, var(--card-bg) 53%, transparent 56%);
+	}
+
+	.mobile-profile-links {
+		position: relative;
+		flex-wrap: wrap;
+		gap: clamp(2px, 1.15vw, 8px);
+		margin: 7px 0 12px;
+	}
+
+	.mobile-profile-social {
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		color: var(--nav-fg-1);
+		font-size: 21px;
+	}
+
+	.mobile-profile-social:is(:hover, :focus-visible, [data-copied]) {
+		color: var(--nav-accent-primary);
+		background: var(--nav-tint);
+	}
+
+	.mobile-copy-notice:not(:empty) {
+		position: absolute;
+		bottom: 100%;
+		padding: 5px 12px;
+		border-radius: 10px;
+		color: var(--nav-fg-0);
+		background: var(--nav-panel);
+		box-shadow: var(--nav-lift);
+		font-size: 13px;
+		pointer-events: none;
+	}
+
+	.mobile-links {
+		display: grid;
+		gap: clamp(2px, .5dvh, 5px);
+		margin-top: 0;
+	}
+
+	.mobile-nav-group { margin: 0; padding: 0; }
+
+	.mobile-links :is(.mobile-link, .mobile-group-title) {
+		grid-template-columns: 24px minmax(0, 1fr) auto;
+		gap: 13px;
+		min-height: clamp(44px, 6dvh, 54px);
+		padding: 7px 16px;
+		border-radius: 13px;
+		color: var(--nav-fg-1);
+		font-size: max(16px, 1rem);
+		font-weight: 550;
+		line-height: 1.45;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.mobile-links :global(:is(.mobile-group-icon, .mobile-nav-item-icon)) {
+		width: 22px;
+		height: 22px;
+		color: var(--nav-fg-1);
+		justify-self: center;
+	}
+
+	.mobile-links :global(:is(.mobile-group-chevron, .mobile-nav-external)) {
+		font-size: 17px;
+		color: var(--nav-fg-2);
+	}
+
+	.mobile-links :is(.mobile-link, .mobile-group-title):hover {
+		background: var(--nav-field);
+		color: var(--nav-accent-primary);
+		transform: none;
+	}
+
+	.mobile-links .mobile-nav-group-active .mobile-group-title,
+	.mobile-links .mobile-link.mobile-nav-active {
+		color: var(--nav-accent-primary);
+		font-weight: 700;
+	}
+
+	.mobile-links .mobile-link.mobile-nav-active::after {
+		content: "";
+		width: 8px;
+		height: 10px;
+		margin-right: 5px;
+		border-radius: 65% 0 65% 50%;
+		rotate: -31deg;
+		background: linear-gradient(135deg, #b7adf0, var(--drawer-accent));
+	}
+
+	.mobile-group-links {
+		gap: 1px;
+		margin-inline-start: 27px;
+		padding-inline-start: 10px;
+		border-inline-start: 1px solid var(--nav-rule);
+	}
+
+	.mobile-links .mobile-sub-link {
+		grid-template-columns: 20px minmax(0, 1fr) auto;
+		gap: 10px;
+		min-height: 44px;
+		padding-left: 10px;
+		font-size: max(14px, .92rem);
+		font-weight: 500;
+	}
+
+	.mobile-links .mobile-sub-link :global(.mobile-nav-item-icon) {
+		width: 18px;
+		height: 18px;
+		color: var(--nav-fg-2);
+	}
+
+	.mobile-links .mobile-link.mobile-nav-active :global(.mobile-nav-item-icon),
+	.mobile-links .mobile-nav-group-active :global(.mobile-group-icon) {
+		color: var(--nav-accent-primary);
+	}
+
+	.mobile-footer {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		margin-top: auto;
+		border: 0;
+		padding-top: 24px;
+		color: var(--drawer-accent);
+		font-size: max(12px, .8rem);
+		font-weight: 500;
+		letter-spacing: .04em;
+	}
+
+	.mobile-prompt { color: var(--nav-fg-2); }
+
+	@media (max-height: 650px) {
+		.mobile-cover { height: calc(60px + env(safe-area-inset-top)); }
+		.mobile-profile { --avatar-size: 54px; gap: 3px; }
+		.mobile-profile-links { margin: 2px 0 5px; }
+		.mobile-links { gap: 0; }
+		.mobile-footer { padding-top: 14px; }
+	}
+</style>
 
 <script>
 	// Swup reruns this script after navigation; replace the previous listeners.
@@ -216,6 +454,10 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 	menuWindow.__fireflyMobileMenuEvents = menuEvents;
 
 	function closeMobileMenu() {
+		const menuPanel = document.getElementById("nav-menu-panel");
+		if (!menuPanel?.classList.contains("active")) return;
+		const menuBtn = document.getElementById("nav-menu-switch");
+		menuBtn?.focus({ preventScroll: true });
 		const setMenuOpen = (window as Window & {
 			__fireflySetMobileMenuOpen?: (open: boolean) => void;
 		}).__fireflySetMobileMenuOpen;
@@ -224,20 +466,28 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 			return;
 		}
 
-		const menuPanel = document.getElementById("nav-menu-panel");
-		const menuBtn = document.getElementById("nav-menu-switch");
-		menuPanel?.classList.add("float-panel-closed");
-		menuPanel?.classList.remove("active");
-		menuPanel?.setAttribute("aria-hidden", "true");
+		menuPanel.classList.add("float-panel-closed");
+		menuPanel.classList.remove("active");
+		menuPanel.setAttribute("aria-hidden", "true");
 		document.getElementById("top-row")?.classList.remove("mobile-nav-open");
 		menuBtn?.classList.remove("active");
 		menuBtn?.setAttribute("aria-expanded", "false");
 		document.body.style.overflow = "";
 	}
 
+	let noticeTimer = 0;
 	document.addEventListener("click", function(event) {
 		const target = event.target;
 		if (!(target instanceof Element)) return;
+
+		if (target.closest("#nav-menu-switch")) {
+			const dialog = document.querySelector<HTMLElement>("#nav-menu-panel.active .mobile-content");
+			if (dialog) {
+				dialog.scrollTop = 0;
+				dialog.focus({ preventScroll: true });
+			}
+			return;
+		}
 
 		const groupButton = target.closest<HTMLButtonElement>(".mobile-group-title");
 		if (groupButton) {
@@ -271,14 +521,16 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 				// Clipboard access can be denied or unavailable outside a secure context.
 			}
 
-			const label = copyButton.getAttribute("title") || copyButton.getAttribute("aria-label") || "链接";
+			const group = copyButton.closest(".mobile-profile-links");
+			const notice = group?.querySelector<HTMLElement>(".mobile-copy-notice");
+			if (!notice) return;
+			group?.querySelector("[data-copied]")?.removeAttribute("data-copied");
 			if (copied) copyButton.dataset.copied = "true";
-			copyButton.title = copied ? `${label}已复制` : "复制失败，请手动复制";
-			copyButton.setAttribute("aria-label", copyButton.title);
-			window.setTimeout(() => {
+			notice.textContent = copied ? `${copyButton.title}已复制` : "复制失败，请手动复制";
+			window.clearTimeout(noticeTimer);
+			noticeTimer = window.setTimeout(() => {
 				delete copyButton.dataset.copied;
-				copyButton.title = label;
-				copyButton.setAttribute("aria-label", label);
+				notice.textContent = "";
 			}, 1400);
 		};
 
@@ -286,6 +538,25 @@ const getLinkIcon = (item: NavBarLink, fallback: string) =>
 	}, { signal: menuEvents.signal });
 
 	document.addEventListener("keydown", function(event) {
-		if (event.key === "Escape") closeMobileMenu();
+		if (event.key !== "Escape" && event.key !== "Tab") return;
+		const dialog = document.querySelector<HTMLElement>("#nav-menu-panel.active .mobile-content");
+		if (!dialog) return;
+		if (event.key === "Escape") {
+			closeMobileMenu();
+			return;
+		}
+		const controls = Array.from(dialog.querySelectorAll<HTMLElement>("a[href], button:enabled"))
+			.filter((item) => !item.closest("[inert]"));
+		const first = controls[0];
+		const last = controls[controls.length - 1];
+		const focused = document.activeElement;
+		if (focused === dialog || !dialog.contains(focused) || focused === (event.shiftKey ? first : last)) {
+			event.preventDefault();
+			(event.shiftKey ? last : first)?.focus();
+		}
+	}, { signal: menuEvents.signal });
+
+	window.matchMedia("(min-width: 1024px)").addEventListener("change", (event) => {
+		if (event.matches) closeMobileMenu();
 	}, { signal: menuEvents.signal });
 </script>

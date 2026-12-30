@@ -1,0 +1,43 @@
+.emoji-message-trigger {
+	display: inline-block;
+	padding: 0;
+	border: 0;
+	border-radius: 9px;
+	background: transparent;
+	vertical-align: middle;
+	line-height: 0;
+	color: inherit;
+}
+.emoji-message-trigger, [data-emoji-message-preview] { cursor: zoom-in; touch-action: manipulation; }
+.emoji-message-trigger:focus-visible, [data-emoji-message-preview]:focus-visible { outline: 2px solid var(--primary, #89acd4); outline-offset: 3px; }
+.emoji-message-preview {
+	position: fixed;
+	box-sizing: border-box;
+	width: min(404px, calc(100vw - 32px));
+	max-height: calc(100dvh - 32px);
+	margin: auto;
+	padding: 18px;
+	border: 1px solid color-mix(in srgb, var(--primary, #89acd4) 18%, transparent);
+	border-radius: 26px;
+	background: var(--card-bg, #fff);
+	background: linear-gradient(145deg, color-mix(in srgb, #f7dce8 16%, var(--card-bg, #fff)), var(--card-bg, #fff) 70%);
+	color: var(--deep-text, #52627a);
+	box-shadow: 0 22px 75px #27385230;
+	overflow: auto;
+}
+.emoji-message-preview::backdrop { background: #26324765; backdrop-filter: blur(6px); }
+.emoji-message-preview__caption { margin: 0; color: inherit; font: inherit; font-size: 15px; font-weight: 600; line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
+.emoji-message-preview__close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid #9fbbd52b; border-radius: 50%; background: #a8c5e51a; color: inherit; font: 25px/1 var(--font-active-sans); cursor: pointer; transition: background .16s, transform .16s; }
+.emoji-message-preview__close:hover { background: #a8c5e536; }
+.emoji-message-preview__close:active { transform: scale(.94); }
+.emoji-message-preview__close:focus-visible { outline: 2px solid var(--primary, #89acd4); outline-offset: 3px; }
+.emoji-message-preview__stage { --preview-size: min(320px, calc(100vw - 72px), calc(100dvh - 146px)); position: relative; width: var(--preview-size); height: var(--preview-size); margin: 18px auto 14px; overflow: hidden; }
+.emoji-message-preview__stage > img, .emoji-message-preview__animation { position: absolute; inset: 0; display: block; width: 100%; height: 100%; margin: 0; object-fit: contain; background-repeat: no-repeat; }
+.emoji-message-preview__stage > img { opacity: 0; transition: opacity .16s ease-out; }
+.emoji-message-preview__stage > img.is-ready { opacity: 1; }
+.emoji-message-preview__stage > img[hidden] { display: none; }
+.emoji-message-preview__animation svg { width: 100% !important; height: 100% !important; }
+.emoji-message-preview__animation:has(svg) { background-image: none !important; }
+.emoji-message-preview__status { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; text-align: center; color: var(--content-meta, #8d9aae); font-size: 12px; }
+.emoji-message-preview__status[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .emoji-message-preview__close, .emoji-message-preview__stage > img { transition: none; } }

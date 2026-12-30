@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import WidgetLayout from "@/components/common/WidgetLayout.astro";
 import { announcementConfig } from "@/config/announcementConfig";
 import I18nKey from "@/i18n/i18nKey";
@@ -29,9 +29,7 @@ const showTitle = widgetConfig?.showTitle !== false;
 >
   <div>
     <!-- 公告栏内容 -->
-    <div class="text-neutral-600 dark:text-neutral-300 leading-relaxed mb-3 whitespace-pre-line">
-      {config.content}
-    </div>
+    <div class="announcement-copy">{config.content}</div>
 
     <!-- 可选链接和关闭按钮 -->
     <div class="flex items-center justify-between gap-3">
@@ -44,9 +42,14 @@ const showTitle = widgetConfig?.showTitle !== false;
                   href={link.url}
                   target={link.external ? "_blank" : "_self"}
                   rel={link.external ? "noopener noreferrer" : undefined}
-                  class="announcement-link px-3 py-1.5 text-sm font-medium active:scale-95"
+                  class="announcement-link text-sm font-medium active:scale-95"
                 >
                   {link.text}
+                  <Icon
+                    name={link.external ? "fa7-solid:arrow-up-right-from-square" : "fa7-solid:chevron-right"}
+                    class="text-xs"
+                    aria-hidden="true"
+                  />
                 </a>
               ),
           )
@@ -60,7 +63,7 @@ const showTitle = widgetConfig?.showTitle !== false;
             onclick="this.closest('widget-layout').style.display='none'"
             aria-label={i18n(I18nKey.announcementClose)}
           >
-            <Icon is:inline name="fa7-solid:xmark" class="text-sm" />
+            <Icon name="fa7-solid:xmark" class="text-sm" aria-hidden="true" />
           </button>
         )
       }
@@ -73,55 +76,54 @@ const showTitle = widgetConfig?.showTitle !== false;
     overflow: visible;
   }
 
-  :global(.announcement-link) {
-    position: relative;
+  .announcement-copy {
+    margin: 0 .125rem .9rem;
+    color: var(--widget-copy);
+    font-size: .92rem;
+    line-height: 1.85;
+    letter-spacing: .02em;
+    white-space: pre-line;
+    text-wrap: pretty;
+  }
+
+  .announcement-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgb(120 120 120 / 16%);
-    border-radius: 10px;
-    background-color: transparent;
-    box-shadow:
-      0 2px 5px rgb(38 38 38 / 7%),
-      0 1px 2px rgb(38 38 38 / 4%),
-      inset 0 1px 0 rgba(255, 255, 255, 0.8),
-      inset 0 -1px 0 rgb(112 112 112 / 10%);
-    color: var(--primary);
-    transition:
-      color 220ms ease,
-      box-shadow 220ms ease,
-      transform 220ms ease;
+    gap: .4rem;
+    padding-inline: .8rem;
+    min-height: 2.2rem;
+    border-radius: 12px;
+    color: color-mix(in oklab, var(--primary) 44%, var(--widget-ink));
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    transition: background-color 180ms ease, scale 180ms ease;
   }
 
-  :global(.announcement-link:hover),
-  :global(.announcement-link:focus-visible),
-  :global(.announcement-link:active) {
-    border-style: dashed;
-    border-color: rgb(120 120 120 / 42%);
-    box-shadow:
-      0 3px 6px rgb(38 38 38 / 10%),
-      0 1px 2px rgb(38 38 38 / 5%),
-      inset 0 1px 0 rgba(255, 255, 255, 0.9),
-      inset 0 -1px 0 rgb(112 112 112 / 16%);
+  .announcement-link[target="_blank"] {
+    color: var(--widget-copy);
+    background: transparent;
   }
 
-  :global(.announcement-link:focus-visible) {
+  .announcement-link :global(svg) {
+    width: .9rem;
+    height: .9rem;
+  }
+
+  .announcement-link[target="_blank"] :global(svg) {
+    color: color-mix(in oklab, var(--widget-violet) 58%, var(--widget-ink));
+  }
+
+  .announcement-link:is(:hover, :focus-visible) {
+    background: color-mix(in oklab, var(--primary) 20%, transparent);
+  }
+
+  .announcement-link:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 3px;
   }
 
-  :global(.dark) :global(.announcement-link) {
-    border-color: rgb(224 224 224 / 20%);
-  }
-
-  :global(.dark .announcement-link:hover),
-  :global(.dark .announcement-link:focus-visible),
-  :global(.dark .announcement-link:active) {
-    border-color: rgb(230 230 230 / 42%);
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    :global(.announcement-link) {
+    .announcement-link {
       transition: none;
     }
   }

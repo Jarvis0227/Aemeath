@@ -63,7 +63,7 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 	)
 }
 
-<script is:inline define:vars={{ urls: urlsJson, playerMode, hasMultiple }}>
+<script is:inline data-swup-ignore-script define:vars={{ urls: urlsJson, playerMode, hasMultiple }}>
 	(() => {
 		if (document.documentElement.dataset.siteTheme === "pure") return;
 		var urlList = JSON.parse(urls);

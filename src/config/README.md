@@ -6,6 +6,9 @@
 
 ```
 src/config/
+├── chatConfig.ts            # 茶室前端和点歌台开关
+├── siteThemeConfig.ts       # Aemeath 与 Pure 布局
+├── serviceConfig.ts         # 自建服务地址
 ├── index.ts                  # 配置索引文件 - 统一导出
 ├── siteConfig.ts             # 站点基础配置
 ├── analyticsConfig.ts        # 统计分析配置（Google Analytics、Umami、51la 等）
@@ -48,6 +51,9 @@ import { profileConfig } from "@/config/profileConfig";
 | 文件 | 说明 |
 |------|------|
 | `siteConfig.ts` | 站点基础配置（标题、描述、主题色、页面宽度、文章内容页配置等） |
+| [`siteThemeConfig.ts`](siteThemeConfig.ts) | 默认布局和访客切换入口 |
+| [`chatConfig.ts`](chatConfig.ts) | 茶室客户端和点歌台。默认关闭，需自行提供后端 |
+| [`serviceConfig.ts`](serviceConfig.ts) | 可选状态接口、评论扩展和定位服务，默认无连接 |
 | `analyticsConfig.ts` | 统计分析配置（Google Analytics、Microsoft Clarity、Umami、51la） |
 | `announcementConfig.ts` | 公告配置（标题、内容、类型、链接等） |
 | `backgroundWallpaper.ts` | 背景壁纸配置（壁纸模式、图片、横幅文字、水波纹等） |
@@ -70,7 +76,7 @@ import { profileConfig } from "@/config/profileConfig";
 
 ## 📝 说明
 
-- 所有配置文件均可通过 `index.ts` 统一导入
-- 每个配置文件对应 `types/` 目录下的独立类型定义文件
+- 公共配置优先从 `@/config` 导入。未在索引导出的配置，请直接从相应文件导入
+- 多数配置的类型定义在 [`src/types/`](../types/)
 - `siteConfig.ts` 只保留站点核心信息，不聚合其他模块配置
 - `navBarConfig.ts` 底部的 `LinkPresets` 可自由自定义导航栏链接的名称、图标和 URL

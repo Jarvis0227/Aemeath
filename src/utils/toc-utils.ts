@@ -15,7 +15,9 @@ export interface TOCConfig {
 
 export class TOCManager {
 	private tocItems: HTMLElement[] = [];
-	private observer: IntersectionObserver | null = null;
+	// Both outlines track the same article and viewport.
+	private static readonly outlines = new Set<TOCManager>();
+	private static observer: IntersectionObserver | null = null;
 	private minDepth = 10;
 	private maxLevel: number;
 	private scrollTimeout: number | null = null;
@@ -30,47 +32,31 @@ export class TOCManager {
 		this.scrollOffset = config.scrollOffset || 80;
 	}
 
-	/**
-	 * 判断元素及其祖先是否处于可见状态
-	 */
-	private isVisibleElement(element: Element): boolean {
-		let current: Element | null = element;
-		while (current) {
-			if (
-				(current as HTMLElement).hidden ||
-				window.getComputedStyle(current).display === "none"
-			) {
-				return false;
-			}
-			current = current.parentElement;
-		}
-		return true;
-	}
-
-	/**
-	 * 查找文章内容容器
-	 */
-	private getContentContainer(): Element | null {
-		for (const selector of [".custom-md", ".prose", ".markdown-content"]) {
-			const visibleContainer = Array.from(
-				document.querySelectorAll(selector),
-			).find((element) => this.isVisibleElement(element));
-			if (visibleContainer) return visibleContainer;
-		}
-		return null;
-	}
-
-	/**
-	 * 查找所有标题
-	 */
+	// Cache shared ancestors only for this scan. Switching versions or
+	// decrypting an article can expose a different tree with the same ids.
 	private getAllHeadings(): HTMLElement[] {
-		const contentContainer = this.getContentContainer();
-		if (!contentContainer) {
-			return [];
+		const visibility = new Map<Element, boolean>();
+		const visible = (element: Element): boolean => {
+			const cached = visibility.get(element);
+			if (cached !== undefined) return cached;
+			const result =
+				!(element as HTMLElement).hidden &&
+				window.getComputedStyle(element).display !== "none" &&
+				(!element.parentElement || visible(element.parentElement));
+			visibility.set(element, result);
+			return result;
+		};
+
+		for (const selector of [".custom-md", ".prose", ".markdown-content"]) {
+			const container = Array.from(document.querySelectorAll(selector)).find(
+				visible,
+			);
+			if (!container) continue;
+			return Array.from(
+				container.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"),
+			).filter(visible);
 		}
-		return Array.from(
-			contentContainer.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"),
-		).filter((heading) => this.isVisibleElement(heading));
+		return [];
 	}
 
 	/**
@@ -148,9 +134,9 @@ export class TOCManager {
 	/**
 	 * 生成TOC HTML
 	 */
-	public generateTOCHTML(): string {
-		const headings = this.getAllHeadings();
-
+	public generateTOCHTML(
+		headings: HTMLElement[] = this.getAllHeadings(),
+	): string {
 		if (headings.length === 0) {
 			return this.getEmptyStateHTML();
 		}
@@ -229,11 +215,13 @@ export class TOCManager {
 	/**
 	 * 更新TOC内容
 	 */
-	public updateTOCContent(): void {
+	public updateTOCContent(
+		headings: HTMLElement[] = this.getAllHeadings(),
+	): void {
 		const tocContent = document.getElementById(this.contentId);
 		if (!tocContent) return;
 
-		tocContent.innerHTML = this.generateTOCHTML();
+		tocContent.innerHTML = this.generateTOCHTML(headings);
 		this.tocItems = Array.from(
 			document.querySelectorAll(`#${this.contentId} a`),
 		);
@@ -242,68 +230,33 @@ export class TOCManager {
 	/**
 	 * 获取可见的标题ID
 	 */
-	private getVisibleHeadingIds(): string[] {
-		const headings = this.getAllHeadings();
-		const visibleHeadingIds: string[] = [];
-
-		headings.forEach((heading) => {
-			if (heading.id) {
-				const rect = heading.getBoundingClientRect();
-				const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
-
-				if (isVisible) {
-					visibleHeadingIds.push(heading.id);
-				}
-			}
-		});
-
-		// 如果没有可见标题，选择最接近屏幕顶部的标题
-		if (visibleHeadingIds.length === 0 && headings.length > 0) {
-			let closestHeading: string | null = null;
-			let minDistance = Number.POSITIVE_INFINITY;
-
-			headings.forEach((heading) => {
-				if (heading.id) {
-					const rect = heading.getBoundingClientRect();
-					const distance = Math.abs(rect.top);
-
-					if (distance < minDistance) {
-						minDistance = distance;
-						closestHeading = heading.id;
-					}
-				}
-			});
-
-			if (closestHeading) {
-				visibleHeadingIds.push(closestHeading);
+	private getVisibleHeadingIds(headings: HTMLElement[]): Set<string> {
+		const visibleIds = new Set<string>();
+		let closest = "";
+		let minDistance = Number.POSITIVE_INFINITY;
+		const height = window.innerHeight;
+		for (const heading of headings) {
+			if (!heading.id) continue;
+			const rect = heading.getBoundingClientRect();
+			if (rect.top < height && rect.bottom > 0) visibleIds.add(heading.id);
+			const distance = Math.abs(rect.top);
+			if (distance < minDistance) {
+				minDistance = distance;
+				closest = heading.id;
 			}
 		}
-
-		return visibleHeadingIds;
+		if (!visibleIds.size && closest) visibleIds.add(closest);
+		return visibleIds;
 	}
 
-	/**
-	 * 更新活动状态
-	 */
-	public updateActiveState(): void {
-		if (!this.tocItems || this.tocItems.length === 0) return;
-
-		// 移除所有活动状态
-		this.tocItems.forEach((item) => {
-			item.classList.remove("visible");
-		});
-
-		const visibleHeadingIds = this.getVisibleHeadingIds();
-
-		// 找到对应的TOC项并添加活动状态
+	public updateActiveState(
+		visibleIds: Set<string> = this.getVisibleHeadingIds(this.getAllHeadings()),
+	): void {
+		if (!this.tocItems.length) return;
 		const activeItems = this.tocItems.filter((item) => {
-			const headingId = item.dataset.headingId;
-			return headingId && visibleHeadingIds.includes(headingId);
-		});
-
-		// 添加活动状态
-		activeItems.forEach((item) => {
-			item.classList.add("visible");
+			const active = visibleIds.has(item.dataset.headingId ?? "");
+			item.classList.toggle("visible", active);
+			return active;
 		});
 
 		// 更新活动指示器
@@ -415,28 +368,21 @@ export class TOCManager {
 	/**
 	 * 设置IntersectionObserver
 	 */
-	public setupObserver(): void {
-		const headings = this.getAllHeadings();
-
-		if (this.observer) {
-			this.observer.disconnect();
-		}
-
-		this.observer = new IntersectionObserver(
-			() => {
-				this.updateActiveState();
-			},
-			{
-				rootMargin: "0px 0px 0px 0px",
-				threshold: 0,
-			},
-		);
-
-		headings.forEach((heading) => {
-			if (heading.id) {
-				this.observer?.observe(heading);
+	public setupObserver(headings: HTMLElement[] = this.getAllHeadings()): void {
+		if (!this.tocItems.length) return;
+		TOCManager.outlines.add(this);
+		TOCManager.observer ??= new IntersectionObserver(() => {
+			let visibleIds: Set<string> | undefined;
+			for (const outline of TOCManager.outlines) {
+				if (!outline.tocItems[0]?.isConnected) continue;
+				visibleIds ??= outline.getVisibleHeadingIds(outline.getAllHeadings());
+				outline.updateActiveState(visibleIds);
 			}
 		});
+		TOCManager.observer.disconnect();
+		for (const heading of headings) {
+			if (heading.id) TOCManager.observer.observe(heading);
+		}
 	}
 
 	/**
@@ -452,10 +398,12 @@ export class TOCManager {
 	 * 清理
 	 */
 	public cleanup(): void {
-		if (this.observer) {
-			this.observer.disconnect();
-			this.observer = null;
+		TOCManager.outlines.delete(this);
+		if (!TOCManager.outlines.size) {
+			TOCManager.observer?.disconnect();
+			TOCManager.observer = null;
 		}
+		this.tocItems = [];
 		if (this.scrollTimeout) {
 			clearTimeout(this.scrollTimeout);
 			this.scrollTimeout = null;
@@ -466,10 +414,12 @@ export class TOCManager {
 	 * 初始化
 	 */
 	public init(): void {
-		this.updateTOCContent();
+		const headings = this.getAllHeadings();
+		this.updateTOCContent(headings);
+		if (!this.tocItems.length) return;
 		this.bindClickEvents();
-		this.setupObserver();
-		this.updateActiveState();
+		this.setupObserver(headings);
+		this.updateActiveState(this.getVisibleHeadingIds(headings));
 	}
 }
 

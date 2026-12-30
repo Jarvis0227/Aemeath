@@ -1,0 +1,21 @@
+---
+import { chatConfig } from "@/config";
+
+if (!chatConfig.enabled) return Astro.redirect("/404.html");
+const roomPath = `${import.meta.env.BASE_URL}chat/`;
+---
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="robots" content="noindex" />
+		<title>听雨茶室</title>
+		<script is:inline define:vars={{ roomPath }}>
+			const roomURL = new URL(roomPath, window.location.origin);
+			const id = new URLSearchParams(window.location.search).get("id");
+			if (id) roomURL.searchParams.set("profile", id);
+			window.location.replace(roomURL.href);
+		</script>
+	</head>
+	<body><a href={roomPath}>返回听雨茶室</a></body>
+</html>

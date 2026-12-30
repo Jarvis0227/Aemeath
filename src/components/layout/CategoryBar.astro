@@ -1,7 +1,7 @@
 ---
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import { getCategoryList, getSortedPostsList } from "@/utils/content-utils";
 import { url } from "@/utils/url-utils";
 
@@ -17,42 +17,41 @@ const homeUrl = url("/");
 const archiveUrl = url("/archive/");
 ---
 
-<div
-  class="card-base category-bar p-3 onload-animation"
+<nav
+  class="card-base category-bar onload-animation"
+  aria-label={i18n(I18nKey.categories)}
   id="category-bar"
   data-home-path={homeUrl}
   data-archive-path={archiveUrl}
   data-current-post-category={currentPostCategory || ""}
 >
-  <div class="category-bar-inner flex gap-2">
+  <div class="category-bar-inner">
     <a
       href={homeUrl}
-      class="category-pill text-sm px-3 py-1.5 rounded-xl shrink-0
-             transition-colors duration-150 ease-out flex items-center justify-center"
+      class="category-pill category-home"
       data-category-name=""
       aria-label={i18n(I18nKey.home)}
     >
-      <Icon is:inline name="material-symbols:home" class="text-lg" />
+      <Icon name="mingcute:home-4-line" class="text-xl" />
     </a>
     <a
       href={archiveUrl}
-      class="category-pill text-sm px-4 py-1.5 rounded-xl whitespace-nowrap shrink-0
-             transition-colors duration-150 ease-out flex items-center justify-center"
+      class="category-pill category-archive"
       data-category-name="__archive__"
     >
+      <Icon name="material-symbols:archive" class="text-lg" />
       {i18n(I18nKey.archive)}
       <span class="pill-count">{totalPosts}</span>
     </a>
-    <div class="category-divider shrink-0"></div>
-    <div class="scroll-area relative">
+    <div class="category-divider" aria-hidden="true"></div>
+    <div class="scroll-area">
       <div class="scroll-fade scroll-fade-left" aria-hidden="true"></div>
-      <div class="category-scroll flex gap-2 overflow-x-auto">
+      <div class="category-scroll">
         {
           categories.map((cat) => (
             <a
               href={cat.url}
-              class="category-pill text-sm px-4 py-1.5 rounded-xl whitespace-nowrap
-                     transition-colors duration-150 ease-out flex items-center justify-center"
+              class="category-pill"
               data-category-name={cat.name}
             >
               {cat.name}
@@ -63,47 +62,58 @@ const archiveUrl = url("/archive/");
       </div>
       <div class="scroll-fade scroll-fade-right" aria-hidden="true"></div>
     </div>
-    <div class="category-divider shrink-0 more-divider" aria-hidden="true"></div>
+    <div class="category-divider more-divider" aria-hidden="true"></div>
     <a
       href={url("/categories/")}
-      class="category-pill text-sm px-3 py-1.5 rounded-xl shrink-0
-             transition-colors duration-150 ease-out flex items-center justify-center gap-1"
+      class="category-pill category-more"
       data-category-name="__categories__"
       aria-label={i18n(I18nKey.more)}
     >
       <span>{i18n(I18nKey.more)}</span>
-      <Icon is:inline name="fa7-solid:chevron-right" class="text-sm" />
+      <Icon name="fa7-solid:chevron-right" class="text-sm" />
     </a>
   </div>
-</div>
+</nav>
 
 <style>
   .category-bar {
+    container: category-bar / inline-size;
+    --category-ink: color-mix(in oklab, var(--text-color) 78%, var(--primary));
+    --category-accent: color-mix(in oklab, var(--primary) 60%, var(--text-color));
+    --category-tint: color-mix(in oklab, var(--primary) 15%, transparent);
+    --count-ink: color-mix(in oklab, var(--category-ink) 78%, var(--card-bg));
+    padding: .625rem .75rem;
     margin-bottom: 1rem;
+  }
+  .category-bar-inner,
+  .category-scroll {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
   }
   .category-divider {
     width: 1px;
-    align-self: stretch;
-    background: var(--line-divider);
-    opacity: 0.5;
+    height: 1.125rem;
+    flex: none;
+    background: color-mix(in oklab, var(--category-ink) 15%, transparent);
   }
   .more-divider {
     opacity: 0;
     transition: opacity 300ms ease-in-out;
   }
   .more-divider[data-visible] {
-    opacity: 0.5;
+    opacity: 1;
   }
   .scroll-area {
+    container: category-list / inline-size;
     flex: 1;
     min-width: 0;
     position: relative;
   }
   .scroll-fade {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 2.5rem;
+    inset-block: 15%;
+    width: 4px;
     pointer-events: none;
     opacity: 0;
     transition: opacity 300ms ease-in-out;
@@ -114,62 +124,105 @@ const archiveUrl = url("/archive/");
   }
   .scroll-fade-left {
     left: 0;
-    background: linear-gradient(to left, transparent, var(--card-bg));
+    background: linear-gradient(to left, transparent, var(--category-tint));
   }
   .scroll-fade-right {
     right: 0;
-    background: linear-gradient(to right, transparent, var(--card-bg));
-  }
-  :global(body.wallpaper-transparent) .scroll-fade {
-    display: none;
+    background: linear-gradient(to right, transparent, var(--category-tint));
   }
   .category-scroll {
+    --slots: 1;
+    --slot-gap: .25rem;
+    gap: var(--slot-gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    -ms-overflow-style: none;
-    scroll-behavior: smooth;
   }
   .category-scroll::-webkit-scrollbar {
     display: none;
   }
+  /* Fit whole links in the space left by both fixed groups and the sidebars. */
+  @container category-list (min-width: 12.5rem) { .category-scroll { --slots: 2; } }
+  @container category-list (min-width: 18.75rem) { .category-scroll { --slots: 3; } }
+  @container category-list (min-width: 25rem) { .category-scroll { --slots: 4; } }
+  @container category-list (min-width: 31.25rem) { .category-scroll { --slots: 5; } }
+  @container category-list (min-width: 37.5rem) { .category-scroll { --slots: 6; } }
+  @container category-list (min-width: 43.75rem) { .category-scroll { --slots: 7; } }
+  @container category-list (min-width: 50rem) { .category-scroll { --slots: 8; } }
+  .category-scroll > .category-pill {
+    flex: 1 0 calc((100% + var(--slot-gap)) / var(--slots) - var(--slot-gap));
+    padding-inline: .25rem;
+    gap: .3125rem;
+    scroll-snap-align: start;
+  }
   .category-pill {
-    border: 1px solid var(--glass-control-border);
-    color: var(--primary);
-    background: transparent;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    gap: .375rem;
+    min-height: max(38px, 2.375rem);
+    padding: 0 .75rem;
+    border-radius: .75rem;
+    color: var(--category-ink);
+    font-size: max(13px, .875rem);
     font-weight: 500;
-    gap: 0.375rem;
+    white-space: nowrap;
+    transition: color .18s, background-color .18s, box-shadow .18s;
   }
-  .category-pill .pill-count {
-    font-size: 0.7rem;
+  .category-home {
+    width: 2.5rem;
+    padding: 0;
+  }
+  .category-more {
+    gap: .25rem;
+    color: var(--category-accent);
+  }
+  .pill-count {
+    flex: none;
+    min-width: 1.25rem;
+    padding-inline: .25rem;
+    border-radius: 1rem;
+    color: var(--count-ink);
+    background: color-mix(in oklab, var(--category-accent) 9%, transparent);
+    font-size: max(11px, .72rem);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
     font-weight: 600;
-    opacity: 0.65;
-    background: transparent;
+    line-height: 1.1875rem;
   }
-  .category-pill[data-category-name=""] {
-    color: var(--primary);
+  .category-pill:is(:hover, :focus-visible) {
+    color: var(--category-accent);
+    background: color-mix(in oklab, var(--primary) 9%, transparent);
   }
-  .category-pill:hover {
-    color: var(--primary);
-    border-color: color-mix(in srgb, var(--primary) 36%, var(--glass-control-border));
+  .category-pill:is(:hover, :focus-visible, [data-active], [data-soft-active]) .pill-count {
+    color: inherit;
+    background: var(--category-tint);
   }
-  .category-pill[data-active] {
-    border-color: color-mix(in srgb, var(--primary) 55%, var(--glass-control-border));
-    color: var(--primary);
-    font-weight: 600;
-  }
-  .category-pill[data-active] .pill-count {
-    opacity: 0.8;
-  }
-  .category-pill[data-soft-active] {
-    border-color: color-mix(in srgb, var(--primary) 35%, var(--glass-control-border));
-    color: var(--primary);
+  .category-pill:is([data-active], [data-soft-active]) {
+    background: linear-gradient(125deg, var(--category-tint), color-mix(in oklab, var(--primary) 8%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 12%, transparent);
+    color: var(--category-accent);
     font-weight: 600;
   }
   .category-pill:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+    outline: 2px solid var(--category-accent);
+    outline-offset: -2px;
+  }
+  @container category-bar (max-width: 42rem) {
+    .category-bar-inner { gap: .125rem; }
+    .category-pill { padding-inline: .5rem; gap: .25rem; }
+    .category-home { width: 2.25rem; padding: 0; }
+    .category-more { gap: .125rem; }
+  }
+  @container category-bar (max-width: 32rem) {
+    .category-archive :global(svg) { display: none; }
+  }
+  @media (max-width: 640px) {
+    .category-bar { padding: .375rem .5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .category-pill, .scroll-fade, .more-divider { transition: none; }
   }
 </style>
 
@@ -199,46 +252,20 @@ const archiveUrl = url("/archive/");
       getCategoryBarState(bar, currentUrl);
     const postCategory = (bar.getAttribute("data-current-post-category") || "").trim();
 
-    const pills = bar.querySelectorAll<HTMLAnchorElement>(".category-pill");
-    pills.forEach((pill) => {
-      pill.removeAttribute("data-active");
-      pill.removeAttribute("data-soft-active");
+    let current: string | undefined;
+    if (isHome) current = "";
+    else if (isCategories) current = "__categories__";
+    else if (activeCategory) current = activeCategory;
+    else if (isArchive && !hasTag && !hasUncategorized) current = "__archive__";
+
+    bar.querySelectorAll<HTMLAnchorElement>(".category-pill").forEach((pill) => {
+      const name = pill.dataset.categoryName;
+      const active = name === current;
+      pill.toggleAttribute("data-active", active);
+      pill.toggleAttribute("data-soft-active", current === undefined && !!postCategory && name === postCategory);
+      if (active) pill.setAttribute("aria-current", "page");
+      else pill.removeAttribute("aria-current");
     });
-
-    if (isHome) {
-      bar.querySelector<HTMLAnchorElement>('.category-pill[data-category-name=""]')
-        ?.setAttribute("data-active", "");
-      return;
-    }
-
-    if (isCategories) {
-      bar.querySelector<HTMLAnchorElement>('.category-pill[data-category-name="__categories__"]')
-        ?.setAttribute("data-active", "");
-      return;
-    }
-
-    if (activeCategory) {
-      pills.forEach((pill) => {
-        if (pill.getAttribute("data-category-name") === activeCategory) {
-          pill.setAttribute("data-active", "");
-        }
-      });
-      return;
-    }
-
-    if (isArchive && !hasTag && !hasUncategorized) {
-      bar.querySelector<HTMLAnchorElement>('.category-pill[data-category-name="__archive__"]')
-        ?.setAttribute("data-active", "");
-      return;
-    }
-
-    if (postCategory) {
-      pills.forEach((pill) => {
-        if (pill.getAttribute("data-category-name") === postCategory) {
-          pill.setAttribute("data-soft-active", "");
-        }
-      });
-    }
   }
 
   function scrollActiveCategoryIntoView(bar: HTMLElement, behavior: ScrollBehavior = "smooth") {
@@ -248,7 +275,10 @@ const archiveUrl = url("/archive/");
     const scroll = bar.querySelector<HTMLElement>(".category-scroll");
     if (!activePill || !scroll) return;
 
-    const scrollLeft = activePill.offsetLeft - scroll.offsetLeft - (scroll.clientWidth - activePill.offsetWidth) / 2;
+    const scrollLeft = scroll.contains(activePill)
+      ? activePill.offsetLeft - scroll.offsetLeft - (scroll.clientWidth - activePill.offsetWidth) / 2
+      : 0;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) behavior = "auto";
     scroll.scrollTo({ left: Math.max(0, scrollLeft), behavior });
   }
 
@@ -344,16 +374,18 @@ const archiveUrl = url("/archive/");
     }
     scroll.dataset.featuresBound = "true";
 
-    // 鼠标滚轮横向滚动
+    // 保留触控板横滑和浏览器缩放，到达边缘后允许继续滚动页面。
     scroll.addEventListener("wheel", (e) => {
+      if (e.ctrlKey || e.shiftKey || e.deltaX || !e.deltaY) return;
       if (scroll.scrollWidth <= scroll.clientWidth) return;
-      e.preventDefault();
-      scroll.scrollLeft += e.deltaY;
+      const previous = scroll.scrollLeft;
+      // A relative scroll lets the browser resolve the next snap point.
+      scroll.scrollBy({ left: e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1) });
+      if (scroll.scrollLeft !== previous) e.preventDefault();
     }, { passive: false });
 
     // 监听滚动更新提示图标
     scroll.addEventListener("scroll", updateScrollHint);
-    window.addEventListener("resize", updateScrollHint);
     updateScrollHint();
   }
 
@@ -392,23 +424,14 @@ const archiveUrl = url("/archive/");
     }
   }
 
-  updateCategoryBar();
-  initCategoryBarInteractions();
-  initScrollFeatures();
-  document.addEventListener("astro:page-load", () => {
+  function syncCategoryBar() {
     updateCategoryBar();
     initCategoryBarInteractions();
     initScrollFeatures();
-  });
-  document.addEventListener("swup:contentReplaced", () => {
-    updateCategoryBar();
-    initCategoryBarInteractions();
-    initScrollFeatures();
-    // 某些 swup 生命周期下 URL/DOM 状态同步稍晚，下一帧再校正一次避免状态残留
-    requestAnimationFrame(() => {
-      updateCategoryBar();
-    });
-  });
+    categoryResize?.disconnect();
+    const scroll = document.querySelector<HTMLElement>("#category-bar .category-scroll");
+    if (scroll) categoryResize?.observe(scroll);
+  }
 
   // 在 Swup 导航时提前更新状态，避免切换期间激活态闪烁
   function setupSwupEarlyUpdate() {
@@ -420,9 +443,36 @@ const archiveUrl = url("/archive/");
       setActiveCategory(bar, targetUrl);
     });
   }
-  if (window.swup?.hooks) {
-    setupSwupEarlyUpdate();
-  } else {
-    document.addEventListener("swup:enable", setupSwupEarlyUpdate);
+  // Keep the timers and global handlers in one module instance across visits.
+  const categoryWindow = window as Window & { __fireflyCategoryBarBound?: boolean };
+  let categoryResize: ResizeObserver | undefined;
+  if (!categoryWindow.__fireflyCategoryBarBound) {
+    categoryWindow.__fireflyCategoryBarBound = true;
+    categoryResize = new ResizeObserver(([entry]) => {
+      const bar = entry.target.closest<HTMLElement>("#category-bar");
+      if (bar && !delayedCategoryBarScrollTimer && !entry.target.matches(":focus-within")) {
+        const active = entry.target.querySelector("[data-active], [data-soft-active]");
+        if (active) {
+          const item = active.getBoundingClientRect();
+          const visible = entry.target.getBoundingClientRect();
+          if (item.left < visible.left - 1 || item.right > visible.right + 1) {
+            scrollActiveCategoryIntoView(bar, "auto");
+          }
+        }
+      }
+      updateScrollHint();
+    });
+    syncCategoryBar();
+    document.addEventListener("astro:page-load", syncCategoryBar);
+    document.addEventListener("swup:contentReplaced", () => {
+      syncCategoryBar();
+      // History may not have settled until the next frame.
+      requestAnimationFrame(() => updateCategoryBar());
+    });
+    if (window.swup?.hooks) {
+      setupSwupEarlyUpdate();
+    } else {
+      document.addEventListener("swup:enable", setupSwupEarlyUpdate, { once: true });
+    }
   }
 </script>

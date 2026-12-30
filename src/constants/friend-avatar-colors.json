@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "colors": {}
+  "colors": {
+    "/images/demo/friends/firefly.svg": {
+      "hue": 176,
+      "saturation": 36
+    },
+    "/images/demo/friends/fuwari.svg": {
+      "hue": 9,
+      "saturation": 55
+    },
+    "/images/demo/friends/pure.svg": {
+      "hue": 243,
+      "saturation": 34
+    }
+  }
 }

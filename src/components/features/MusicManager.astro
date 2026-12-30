@@ -1,4 +1,5 @@
 ---
+import MusicPlayerRuntime from "./MusicPlayerRuntime.astro";
 import { musicPlayerConfig } from "@/config/musicConfig";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -505,3 +506,4 @@ const managerConfigStr = JSON.stringify({
     };
 })();
 </script>
+<MusicPlayerRuntime />

@@ -2,10 +2,10 @@
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import { navigateToPage } from "@utils/navigation-utils";
-import { onMount } from "svelte";
+import { onDestroy, tick } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import type { SearchResult } from "@/global";
-import { loadPagefind } from "@/utils/pagefind";
+import { highlightExcerpt, highlightKeyword, loadPagefind } from "@/utils/pagefind";
 import { url as formatUrl, getSearchUrl } from "@/utils/url-utils";
 
 type LocalSearchPost = {
@@ -18,37 +18,19 @@ type LocalSearchPost = {
 	searchText: string;
 };
 
-let keywordDesktop = "";
-let keywordMobile = "";
+let keyword = "";
+let open = false;
 let result: SearchResult[] = [];
+let total = 0;
 let isSearching = false;
-let initialized = false;
-let debounceTimer: NodeJS.Timeout;
+let requestId = 0;
+let debounceTimer: ReturnType<typeof setTimeout>;
+let desktopBar: HTMLDivElement;
+let desktopInput: HTMLInputElement;
+let mobileInput: HTMLInputElement;
+let toggle: HTMLButtonElement;
+let panel: HTMLDivElement;
 let localSearchCache: LocalSearchPost[] | null = null;
-
-const escapeHtml = (value: string): string =>
-	value.replace(/[&<>"']/g, (char) => {
-		const entities: Record<string, string> = {
-			"&": "&amp;",
-			"<": "&lt;",
-			">": "&gt;",
-			'"': "&quot;",
-			"'": "&#39;",
-		};
-		return entities[char] || char;
-	});
-
-const highlightKeyword = (value: string, keyword: string): string => {
-	const trimmedKeyword = keyword.trim();
-	const escapedValue = escapeHtml(value);
-	if (!trimmedKeyword) return escapedValue;
-
-	const escapedKeyword = trimmedKeyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-	return escapedValue.replace(
-		new RegExp(escapedKeyword, "gi"),
-		(match) => `<mark>${match}</mark>`,
-	);
-};
 
 const loadLocalSearchPosts = async (): Promise<LocalSearchPost[]> => {
 	if (localSearchCache) return localSearchCache;
@@ -92,7 +74,7 @@ const searchLocalPosts = async (keyword: string): Promise<SearchResult[]> => {
 				url: post.url,
 				meta: { title: highlightKeyword(post.title, keyword) },
 				excerpt: highlightKeyword(
-					post.description || metaParts.join("; ") || post.title,
+					post.description || (metaParts.length ? "" : post.title),
 					keyword,
 				),
 				content: metaParts.length
@@ -103,334 +85,456 @@ const searchLocalPosts = async (keyword: string): Promise<SearchResult[]> => {
 		.filter((item): item is SearchResult => item !== null);
 };
 
-const togglePanel = () => {
-	void loadPagefind();
-	document
-		.getElementById("search-panel")
-		?.classList.toggle("float-panel-closed");
-};
+const previewLimit = 5;
 
-const setPanelVisibility = (show: boolean, isDesktop: boolean): void => {
-	const panel = document.getElementById("search-panel");
-	if (
-		!panel ||
-		(isDesktop && !keywordDesktop) ||
-		(!isDesktop && !keywordMobile)
-	) {
-		return;
-	}
-
-	panel.classList.toggle("float-panel-closed", !show);
-};
-
-const closeSearchPanel = (): void => {
-	document.getElementById("search-panel")?.classList.add("float-panel-closed");
-	keywordDesktop = "";
-	keywordMobile = "";
-	result = [];
-};
-
-const handleResultClick = (event: Event, targetUrl: string): void => {
-	event.preventDefault();
-	closeSearchPanel();
-	navigateToPage(targetUrl);
-};
-
-const search = async (keyword: string, isDesktop: boolean): Promise<void> => {
-	if (!keyword.trim()) {
-		setPanelVisibility(false, isDesktop);
-		result = [];
-		return;
-	}
-	if (!initialized) return;
-
-	isSearching = true;
+function cancelPending() {
+	requestId++;
 	clearTimeout(debounceTimer);
+	isSearching = false;
+}
 
-	debounceTimer = setTimeout(async () => {
-		try {
-			let searchResults: SearchResult[] = [];
+function closePanel(clear = false) {
+	cancelPending();
+	open = false;
+	if (clear) {
+		keyword = "";
+		result = [];
+		total = 0;
+	}
+}
 
-			const pagefind = await loadPagefind();
-			if (pagefind) {
-				const response = await pagefind.search(keyword);
-				const pagefindResults = await Promise.all(
-					response.results.map((item) => item.data()),
-				);
+function dismissOutside(event: Event) {
+	if (!open) return;
+	const path = event.composedPath();
+	if (!path.includes(panel) && !path.includes(desktopBar) && !path.includes(toggle)) {
+		closePanel();
+	}
+}
 
-				// Pagefind 的 content 是整篇文章正文，不适合放进导航栏下拉结果。
-				// 保留标题与摘要，避免长文把搜索面板撑满。
-				searchResults = pagefindResults.map(
-					({ content: _content, ...item }) => item,
-				);
-			}
-
-			if (searchResults.length === 0) {
-				searchResults = await searchLocalPosts(keyword);
-			}
-
-			result = searchResults;
-			setPanelVisibility(true, isDesktop);
-		} catch (error) {
-			console.error("Search error:", error);
-			result = [];
-			setPanelVisibility(true, isDesktop);
-		} finally {
-			isSearching = false;
+async function runSearch(query: string, id: number) {
+	try {
+		const pagefind = await loadPagefind();
+		if (id !== requestId) return;
+		const response = await pagefind?.search(query);
+		if (id !== requestId) return;
+		if (response?.results.length) {
+			// Only fetch the five excerpts that the dropdown can show.
+			const items = await Promise.all(
+				response.results.slice(0, previewLimit).map(async (hit) => {
+					const { url, meta, excerpt } = await hit.data();
+					return {
+						url,
+						meta: { title: highlightKeyword(meta?.title || url, query) },
+						excerpt: highlightExcerpt(excerpt, query),
+					};
+				}),
+			);
+			if (id !== requestId) return;
+			total = response.results.length;
+			result = items;
+		} else {
+			const items = await searchLocalPosts(query);
+			if (id !== requestId) return;
+			total = items.length;
+			result = items.slice(0, previewLimit);
 		}
-	}, 300);
-};
-
-onMount(() => {
-	initialized = true;
-	return () => clearTimeout(debounceTimer);
-});
-
-$: if (initialized && (keywordDesktop || keywordDesktop === "")) {
-	search(keywordDesktop, true);
+	} catch (error) {
+		if (id !== requestId) return;
+		console.error("Search error:", error);
+		result = [];
+		total = 0;
+	} finally {
+		if (id === requestId) isSearching = false;
+	}
 }
 
-$: if (initialized && (keywordMobile || keywordMobile === "")) {
-	search(keywordMobile, false);
+function updateQuery(value: string) {
+	cancelPending();
+	keyword = value;
+	const query = value.trim();
+	open = !!query || !!toggle.offsetWidth;
+	result = [];
+	total = 0;
+	panel.scrollTop = 0;
+	if (!query) return;
+	isSearching = true;
+	const id = requestId;
+	debounceTimer = setTimeout(() => void runSearch(query, id), 220);
 }
+
+function focusDesktop() {
+	void loadPagefind();
+	if (!open && keyword.trim()) updateQuery(keyword);
+}
+
+function togglePanel() {
+	if (open) {
+		closePanel();
+		return;
+	}
+	void loadPagefind();
+	updateQuery(keyword);
+	void tick().then(() => mobileInput.focus({ preventScroll: true }));
+}
+
+function clearQuery(input: HTMLInputElement) {
+	updateQuery("");
+	input.focus({ preventScroll: true });
+}
+
+function handleResultClick(event: MouseEvent, targetUrl: string) {
+	if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+	event.preventDefault();
+	closePanel(true);
+	navigateToPage(targetUrl);
+}
+
+function handleKeys(event: KeyboardEvent) {
+	if (event.isComposing || !open || event.defaultPrevented) return;
+	const target = event.target;
+	if (!(target instanceof HTMLElement)) return;
+	const input = toggle.offsetWidth ? mobileInput : desktopInput;
+	if (event.key === "Escape") {
+		event.preventDefault();
+		if (toggle.offsetWidth) toggle.focus({ preventScroll: true });
+		else desktopInput.focus({ preventScroll: true });
+		closePanel();
+		return;
+	}
+	if (target === input && event.key === "Enter" && keyword.trim()) {
+		event.preventDefault();
+		const href = getSearchUrl(keyword);
+		closePanel(true);
+		navigateToPage(href);
+		return;
+	}
+	if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+	const links = Array.from(panel.querySelectorAll<HTMLAnchorElement>("a[href]"));
+	if (!links.length) return;
+	const index = links.findIndex((item) => item === target);
+	if (target !== input && index === -1) return;
+	event.preventDefault();
+	const next = event.key === "ArrowDown" ? index + 1 : (index < 0 ? links.length : index) - 1;
+	(links[next] ?? input).focus();
+}
+
+onDestroy(cancelPending);
 </script>
 
-<div id="search-bar" class="search-bar hidden lg:flex transition-all items-center h-11 mr-2 rounded-lg
-      bg-black/4 hover:bg-black/6 focus-within:bg-black/6
-      dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
-">
-    <Icon icon="material-symbols:search"
-          class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"></Icon>
-    <input placeholder={i18n(I18nKey.search)} bind:value={keywordDesktop}
-           on:focus={() => { void loadPagefind(); void search(keywordDesktop, true); }}
-           class="transition-all pl-10 text-sm bg-transparent outline-0
-         h-full w-40 active:w-64 focus:w-64 text-black/50 dark:text-white/50"
-    >
+<svelte:window
+	on:click|capture={dismissOutside}
+	on:focusin={dismissOutside}
+	on:keydown={handleKeys}
+/>
+
+<div id="search-bar" class="search-bar hidden lg:flex items-center" bind:this={desktopBar}>
+	<Icon icon="material-symbols:search" />
+	<input
+		bind:this={desktopInput}
+		type="search"
+		aria-label={i18n(I18nKey.search)}
+		aria-controls="search-panel"
+		placeholder={i18n(I18nKey.search)}
+		autocomplete="off"
+		value={keyword}
+		on:input={(event) => updateQuery(event.currentTarget.value)}
+		on:focus={focusDesktop}
+		on:click={focusDesktop}
+	/>
+	{#if keyword}
+		<button type="button" class="search-clear" aria-label="清空搜索" on:click={() => clearQuery(desktopInput)}>
+			<Icon icon="material-symbols:close-rounded" />
+		</button>
+	{/if}
 </div>
 
-<button on:click={togglePanel} aria-label="Search Panel" id="search-switch"
-        class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90">
-    <Icon icon="material-symbols:search" class="text-[1.25rem]"></Icon>
+<button
+	bind:this={toggle}
+	type="button"
+	on:click={togglePanel}
+	aria-label={i18n(I18nKey.search)}
+	aria-expanded={open}
+	aria-controls="search-panel"
+	id="search-switch"
+	class="btn-plain scale-animation rounded-lg w-11 h-11 active:scale-90"
+>
+	<Icon icon="material-symbols:search" />
 </button>
 
-<div id="search-panel" class="float-panel float-panel-closed search-panel absolute
-top-20 left-4 md:left-[unset] right-4 shadow-2xl rounded-2xl p-2">
+<div
+	bind:this={panel}
+	id="search-panel"
+	class="float-panel search-panel absolute"
+	class:float-panel-closed={!open}
+	inert={!open}
+>
+	<div id="search-bar-inside" class="flex lg:hidden">
+		<Icon icon="material-symbols:search" />
+		<input
+			bind:this={mobileInput}
+			type="search"
+			aria-label={i18n(I18nKey.search)}
+			aria-controls="search-matches"
+			placeholder={i18n(I18nKey.search)}
+			autocomplete="off"
+			enterkeyhint="search"
+			value={keyword}
+			on:input={(event) => updateQuery(event.currentTarget.value)}
+		/>
+		{#if keyword}
+			<button type="button" class="search-clear" aria-label="清空搜索" on:click={() => clearQuery(mobileInput)}>
+				<Icon icon="material-symbols:close-rounded" />
+			</button>
+		{/if}
+	</div>
 
-    <div id="search-bar-inside" class="flex relative lg:hidden transition-all items-center h-11 rounded-xl
-      bg-black/4 hover:bg-black/6 focus-within:bg-black/6
-      dark:bg-white/5 dark:hover:bg-white/10 dark:focus-within:bg-white/10
-  ">
-        <Icon icon="material-symbols:search"
-              class="absolute text-[1.25rem] pointer-events-none ml-3 transition my-auto text-black/30 dark:text-white/30"></Icon>
-        <input placeholder={i18n(I18nKey.search)} bind:value={keywordMobile}
-               on:focus={() => { void loadPagefind(); }}
-               class="pl-10 absolute inset-0 text-sm bg-transparent outline-0
-               text-black/50 dark:text-white/50"
-        >
-    </div>
-
-    {#if isSearching}
-        <div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
-            {i18n(I18nKey.searchLoading)}
-        </div>
-    {:else if result.length > 0}
-        <div class="search-results">
-            {#each result.slice(0, 5) as item}
-                <a href={item.url}
-                   on:click={(e) => handleResultClick(e, item.url)}
-                   class="search-result-item group"
-                   style="display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;">
-                    <div class="search-result-title" style="display:block;width:100%;min-width:0;max-width:100%;white-space:normal;">
-                        {@html item.meta.title}
-                    </div>
-                    {#if item.content}
-                        <div class="search-result-meta">
-                            文章 · {@html item.content}
-                        </div>
-                    {/if}
-                    {#if item.excerpt}
-                        <div class="search-result-snippet">
-                            {@html item.excerpt}
-                        </div>
-                    {/if}
-                </a>
-            {/each}
-        </div>
-        {#if result.length > 5}
-            <a href={getSearchUrl(keywordDesktop || keywordMobile)}
-               on:click={(e) => handleResultClick(e, getSearchUrl(keywordDesktop || keywordMobile))}
-               class="search-more-link">
-                <span class="inline-flex items-center">
-                    {i18n(I18nKey.searchViewMore).replace('{count}', (result.length - 5).toString())}
-                    <Icon icon="fa7-solid:arrow-right" class="transition text-[0.75rem] ml-1"></Icon>
-                </span>
-            </a>
-        {/if}
-    {:else if keywordDesktop || keywordMobile}
-        <div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
-            {i18n(I18nKey.searchNoResults)}
-        </div>
-    {:else}
-        <div class="transition first-of-type:mt-2 lg:first-of-type:mt-0 block rounded-xl text-lg px-3 py-2 text-50">
-            {i18n(I18nKey.searchTypeSomething)}
-        </div>
-    {/if}
+	<div id="search-matches" aria-busy={isSearching}>
+		{#if isSearching}
+			<div class="search-status" role="status">
+				<Icon icon="svg-spinners:ring-resize" />
+				{i18n(I18nKey.searchLoading)}
+			</div>
+		{:else if result.length}
+			<div class="search-results">
+				{#each result as item}
+					<a href={item.url} on:click={(event) => handleResultClick(event, item.url)} class="search-result-item">
+						<span class="result-icon"><Icon icon="material-symbols:article-outline" /></span>
+						<span class="result-copy">
+							<span class="search-result-title">{@html item.meta.title}</span>
+							{#if item.content}
+								<span class="search-result-meta">{@html item.content}</span>
+							{/if}
+							{#if item.excerpt}
+								<span class="search-result-snippet">{@html item.excerpt}</span>
+							{/if}
+						</span>
+						<span class="result-arrow"><Icon icon="material-symbols:chevron-right-rounded" /></span>
+					</a>
+				{/each}
+			</div>
+			{#if total > previewLimit}
+				<a href={getSearchUrl(keyword)}
+					on:click={(event) => handleResultClick(event, getSearchUrl(keyword))}
+					class="search-more-link">
+					{i18n(I18nKey.searchViewMore).replace("{count}", String(total - previewLimit))}
+					<Icon icon="material-symbols:arrow-right-alt-rounded" />
+				</a>
+			{/if}
+		{:else}
+			<div class="search-status" role="status">
+				<Icon icon="material-symbols:search" />
+				{i18n(keyword.trim() ? I18nKey.searchNoResults : I18nKey.searchTypeSomething)}
+			</div>
+		{/if}
+	</div>
 </div>
 
 <style>
-	input:focus {
-		outline: 0;
-	}
-
 	.search-bar {
 		position: relative;
-		flex: 0 0 auto;
+		flex: none;
+	}
+
+	.search-bar > :global(.inline-icon) {
+		position: absolute;
+		pointer-events: none;
+	}
+
+	input {
+		background: transparent;
+		height: 100%;
+		min-width: 0;
+		outline: none;
+	}
+
+	input::-webkit-search-cancel-button { appearance: none; }
+
+	.search-clear {
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		width: 28px;
+		height: 28px;
+		color: var(--nav-fg-2);
+		flex: none;
+	}
+	.search-bar .search-clear {
+		position: absolute;
+		right: 3px;
+	}
+
+	.search-clear:is(:hover, :focus-visible) {
+		color: var(--nav-accent-primary);
+		background: var(--nav-tint);
+	}
+	.search-clear:focus-visible,
+	.search-panel a:focus-visible {
+		outline: 2px solid var(--primary);
+		outline-offset: -2px;
 	}
 
 	.search-panel {
+		--search-ink: var(--nav-fg-0, var(--text-color));
+		--search-muted: color-mix(in oklab, var(--nav-fg-1) 75%, var(--nav-fg-2));
+		--search-accent: var(--nav-accent-primary, var(--primary));
 		box-sizing: border-box;
+		right: 14px;
 		width: min(32rem, calc(100vw - 2rem));
-		max-height: calc(100vh - 100px);
-		max-width: calc(100vw - 2rem);
-		min-width: 0;
-		overflow-x: hidden;
-		overflow-y: auto;
+		max-height: calc(100dvh - 96px);
+		padding: 7px;
+		overflow: hidden auto;
+		scrollbar-width: thin;
+		scrollbar-color: var(--nav-rule) transparent;
+		overscroll-behavior: contain;
+		text-align: left;
+		white-space: normal;
+		font-family: var(--font-active-sans);
+		color: var(--search-ink);
+		transition: opacity .15s ease, translate .2s ease;
+	}
+	.search-panel.float-panel-closed { visibility: hidden; }
+
+	#search-bar-inside {
+		position: sticky;
+		top: -7px;
+		z-index: 1;
+		align-items: center;
+		height: 44px;
+		gap: .5rem;
+		padding: 0 .45rem 0 .85rem;
+		border-radius: 11px;
+		background: color-mix(in oklab, var(--primary) 8%, var(--card-bg));
+		box-shadow: 0 0 0 7px var(--card-bg);
+		color: var(--search-accent);
+		margin-bottom: 7px;
+	}
+	#search-bar-inside:focus-within {
+		box-shadow: 0 0 0 7px var(--card-bg), inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent);
+	}
+	#search-bar-inside input {
+		flex: 1;
+		font-size: max(16px, 1rem);
+		color: var(--search-ink);
+	}
+	#search-bar-inside input::placeholder { color: var(--nav-fg-2); }
+	#search-bar-inside .search-clear { width: 36px; height: 36px; }
+
+	.search-status, .search-more-link {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: .45rem;
+		font-size: max(14px, .875rem);
+	}
+	.search-status {
+		min-height: 3.75rem;
+		color: var(--nav-fg-2);
 	}
 
 	.search-results {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-		width: 100%;
-		min-width: 0;
-		max-width: 100%;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1px;
 	}
-
 	.search-result-item {
-		box-sizing: border-box;
-		display: block;
-		width: 100%;
-		min-width: 0;
-		max-width: 100%;
-		min-height: 4.75rem;
-		overflow: hidden;
-		border: 1px solid transparent;
-		border-radius: 0.85rem;
-		padding: 0.85rem 0.95rem;
+		display: grid;
+		grid-template-columns: 2rem minmax(0, 1fr) 1rem;
+		align-items: start;
+		gap: .72rem;
+		padding: .9rem .72rem;
+		border-radius: 11px;
 		text-decoration: none;
-		transition:
-			background-color 0.15s ease-out,
-			border-color 0.15s ease-out;
+		transition: background-color .16s;
 	}
-
-	.search-result-item:hover {
-		background: var(--btn-plain-bg-hover);
-		border-color: color-mix(in oklab, var(--primary) 18%, transparent);
+	.search-result-item + .search-result-item {
+		background-image: linear-gradient(var(--nav-rule), var(--nav-rule));
+		background-size: calc(100% - 4.2rem) 1px;
+		background-position: right .8rem top;
+		background-repeat: no-repeat;
 	}
-
-	.search-more-link {
-		box-sizing: border-box;
-		display: block;
-		width: 100%;
-		margin-top: 0.35rem;
-		border-radius: 0.85rem;
-		padding: 0.75rem 0.95rem;
-		color: var(--primary);
-		font-size: 0.95rem;
-		font-weight: 800;
-		text-align: center;
-		text-decoration: none;
-		transition: background-color 0.15s ease-out;
+	.result-icon {
+		display: grid;
+		width: 2rem;
+		height: 2rem;
+		place-items: center;
+		border-radius: 10px;
+		background: var(--nav-tint);
+		color: var(--search-accent);
 	}
-
-	.search-more-link:hover {
-		background: transparent;
+	.result-icon :global(.inline-icon) { font-size: 1.21rem; }
+	.result-arrow {
+		color: var(--nav-fg-2);
+		opacity: .65;
+		align-self: center;
+		display: flex;
 	}
-
-	:global(#navbar.firefly-navbar #search-panel a.search-more-link::before),
-	:global(#navbar.firefly-navbar #search-panel a.search-more-link::after) {
-		content: none !important;
-		display: none !important;
-	}
-
-	:global(#navbar.firefly-navbar #search-panel a.search-more-link),
-	:global(#navbar.firefly-navbar #search-panel a.search-more-link:hover),
-	:global(#navbar.firefly-navbar #search-panel a.search-more-link:active) {
-		position: static !important;
-		transform: none !important;
-		box-shadow: none !important;
-	}
-
-	:global(#navbar.firefly-navbar #search-panel a.search-result-item::before),
-	:global(#navbar.firefly-navbar #search-panel a.search-result-item::after) {
-		content: none !important;
-		display: none !important;
-	}
-
-	:global(#navbar.firefly-navbar #search-panel a.search-result-item),
-	:global(#navbar.firefly-navbar #search-panel a.search-result-item:hover),
-	:global(#navbar.firefly-navbar #search-panel a.search-result-item:active) {
-		position: static !important;
-		transform: none !important;
-		box-shadow: none !important;
-		color: inherit !important;
-	}
-
+	.result-copy { min-width: 0; overflow-wrap: anywhere; }
 	.search-result-title {
 		display: block;
-		width: 100%;
-		color: rgb(0 0 0 / 0.86);
-		font-size: 1rem;
-		font-weight: 800;
-		line-height: 1.35;
-		min-width: 0;
-		max-width: 100%;
+		color: var(--search-ink);
+		font-size: max(16px, 1rem);
+		font-weight: 700;
+		line-height: 1.5;
+		letter-spacing: normal;
 		white-space: normal;
-		overflow-wrap: break-word;
-		word-break: normal;
+		text-wrap: pretty;
+		word-break: keep-all;
 	}
 
-	:global(.dark) .search-result-title {
-		color: rgb(255 255 255 / 0.9);
-	}
-
-	.search-result-snippet,
-	.search-result-meta {
-		display: block;
-		width: 100%;
-		min-width: 0;
-		max-width: 100%;
-		overflow-wrap: break-word;
-		word-break: normal;
-	}
-
-	.search-result-snippet {
-		margin-top: 0.35rem;
-		color: rgb(0 0 0 / 0.58);
-		font-size: 0.86rem;
-		line-height: 1.55;
+	.search-result-snippet, .search-result-meta {
 		display: -webkit-box;
 		overflow: hidden;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
+		margin-top: .25rem;
+		color: var(--search-muted);
+		line-height: 1.65;
+		font-size: max(13px, .86rem);
 	}
-
-	:global(.dark) .search-result-snippet {
-		color: rgb(255 255 255 / 0.58);
-	}
-
 	.search-result-meta {
-		margin-top: 0.35rem;
-		overflow: hidden;
-		color: rgb(0 0 0 / 0.42);
-		font-size: 0.76rem;
-		line-height: 1.45;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		-webkit-line-clamp: 1;
+		color: var(--nav-fg-2);
+		font-size: max(12px, .76rem);
 	}
+	.result-copy :global(mark) {
+		border-radius: .24em;
+		color: color-mix(in oklab, var(--search-accent) 72%, var(--search-ink));
+		background: color-mix(in oklab, var(--primary) 20%, transparent);
+		box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 12%, transparent);
+	}
+	.search-result-item:is(:hover, :focus-visible) {
+		background-color: var(--nav-field);
+	}
+	.search-result-item:is(:hover, :focus-visible) :is(.search-result-title, .result-arrow) {
+		color: var(--search-accent);
+		opacity: 1;
+	}
+	.search-more-link {
+		min-height: 42px;
+		margin-top: 4px;
+		color: var(--search-accent);
+		font-weight: 600;
+		border-radius: 11px;
+		background: var(--nav-field);
+		text-decoration: none;
+	}
+	.search-more-link:is(:hover, :focus-visible) { background: var(--nav-tint); }
 
-	:global(.dark) .search-result-meta {
-		color: rgb(255 255 255 / 0.42);
+	@media (max-width: 1440px) {
+		.search-panel { scroll-padding-top: 58px; }
+	}
+	@media (max-width: 480px) {
+		.search-result-item {
+			grid-template-columns: 1.65rem minmax(0, 1fr);
+			gap: .5rem;
+			padding: .8rem .5rem;
+		}
+		.result-icon { width: 1.65rem; height: 1.65rem; border-radius: 8px; }
+		.result-icon :global(.inline-icon) { font-size: 1.06rem; }
+		.result-arrow { display: none; }
+		.search-result-item + .search-result-item { background-size: calc(100% - 3.4rem) 1px; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.search-panel, .search-result-item { transition: none; }
 	}
 </style>

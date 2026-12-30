@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import { autoListingNotices as notices } from "@/data/auto-listing-notices";
 import noticeHtml from "@/data/notice.html?raw";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
@@ -37,7 +37,7 @@ const noticeMetaJson = JSON.stringify(
 );
 ---
 
-<MainGridLayout title="更新日志" description="自动上架系统完整更新公告">
+<MainGridLayout title="更新日志" description="项目公告和版本记录">
 	<section
 		class="notice-page"
 		data-notice-root
@@ -665,7 +665,7 @@ const noticeMetaJson = JSON.stringify(
 		border-radius: 0.75rem;
 		background: var(--notice-panel);
 		color: var(--notice-ink);
-		font-family: var(--font-mono, "JetBrains Mono", monospace);
+		font-family: var(--font-active-sans);
 		font-size: 0.82rem;
 		line-height: 1.8;
 		white-space: pre-wrap;

@@ -110,11 +110,11 @@ const { config } = Astro.props;
 
 			if (config.menus?.items || config.menus?.extraItems) {
 				options.menus = {
-					items: (config.menus.items || []).map((item) => ({
+					items: (config.menus.items || []).map((item: { action: string }) => ({
 						...item,
 						onClick: () => menuActions[item.action]?.(widget),
 					})),
-					extraItems: (config.menus.extraItems || []).map((item) => ({
+					extraItems: (config.menus.extraItems || []).map((item: { action: string }) => ({
 						...item,
 						onClick: () => menuActions[item.action]?.(widget),
 					})),

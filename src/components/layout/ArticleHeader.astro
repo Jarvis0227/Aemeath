@@ -1,0 +1,81 @@
+---
+import type { CollectionEntry } from "astro:content";
+import Icon from "@/components/common/SiteIcon.astro";
+import TypewriterText from "@/components/features/TypewriterText.astro";
+import PostMetadata from "@/components/layout/PostMeta.astro";
+import PostStats from "@/components/layout/PostStats.astro";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+
+interface Props {
+	entry: CollectionEntry<"posts">;
+	words: number;
+	minutes: number;
+	preserveTitleBreaks?: boolean;
+}
+
+const { entry, words, minutes, preserveTitleBreaks } = Astro.props;
+const { title, published, updated, tags, category, aiSummary, description, aiPolished, password } = entry.data;
+const summary = aiSummary?.trim() || description?.trim();
+// Keep short Chinese clauses together, without adding hard breaks to wide layouts.
+const phrases = title.split(/(?<=，)/u);
+---
+
+<header class="article-header">
+	<div class="article-headline">
+		<h1
+			class:list={["article-title", preserveTitleBreaks && "post-title-force-break"]}
+			data-pagefind-body
+			data-pagefind-weight="10"
+			data-pagefind-meta="title"
+		>{preserveTitleBreaks || phrases.length === 1
+			? title
+			: phrases.map((phrase) => <span>{phrase}</span>)}</h1>
+		<svg class="article-plane" aria-hidden="true" viewBox="0 0 146 52" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M3 38C26 48 65 33 55 20C42 5 28 51 75 39Q91 35 100 25" stroke-width="1.6" stroke-dasharray="3 5" />
+			<path d="m101 17 40-12-17 36-6-14-17-10Z" fill="currentColor" fill-opacity=".11" stroke-width="1.8" />
+			<path d="m141 5-23 22-5 8 1-11 27-19Z" fill="currentColor" fill-opacity=".27" stroke-width="1.5" />
+			<path d="M82 9v9m-4.5-4.5h9m48 22v6m-3-3h6" stroke-width="1.75" />
+		</svg>
+	</div>
+	<PostMetadata
+		className="article-meta"
+		{published}
+		{updated}
+		{tags}
+		category={category || undefined}
+		id={entry.id}
+		showNoTags={false}
+		showTags={tags.length > 0}
+		aiPolished={aiPolished && !summary}
+	>
+		<PostStats
+			className="article-stats"
+			{published}
+			{words}
+			{minutes}
+			showPublished={false}
+			showIcons
+		/>
+		{password && (
+			<span class="article-lock">
+				<Icon name="material-symbols:lock-outline" />
+				{i18n(I18nKey.postEncrypted)}
+			</span>
+		)}
+	</PostMetadata>
+
+	{summary && (
+		<details open class="article-summary" data-pagefind-ignore>
+			<summary>
+				<strong><Icon name="material-symbols:auto-awesome-rounded" />{aiSummary?.trim() ? "AI 摘要" : "文章简介"}</strong>
+				{aiPolished && <span class="article-disclosure">本文使用 AI 辅助创作，请注意甄别</span>}
+				<Icon class="article-summary-arrow" name="material-symbols:expand-more-rounded" />
+			</summary>
+			<p aria-label={summary}>
+				<TypewriterText text={summary} speed={20} class="banner-post-ai-summary__typewriter" />
+				<noscript>{summary}</noscript>
+			</p>
+		</details>
+	)}
+</header>

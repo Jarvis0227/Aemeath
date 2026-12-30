@@ -1,16 +1,21 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import type { FriendLink } from "@/types/friendsConfig";
 import "@/styles/friends-recommendation-guide.css";
 
 type Props = {
 	friends: Pick<
 		FriendLink,
-		"title" | "imgurl" | "siteurl" | "recommendationReason" | "temporarilyUnavailable" | "visibilityStatus" | "violationStartedAt" | "unavailableStartedAt"
+		"title" | "imgurl" | "siteurl" | "recommendationReason" | "recommendationMonth" | "temporarilyUnavailable" | "visibilityStatus" | "violationStartedAt" | "unavailableStartedAt"
 	>[];
 };
 
 const { friends } = Astro.props;
+const months = [...new Set(friends.map((friend) => friend.recommendationMonth).filter((month): month is number => month !== undefined))].sort((a, b) => a - b);
+const groups = [
+	...months.map((month) => ({ title: `${month}月份推荐友链`, friends: friends.filter((friend) => friend.recommendationMonth === month) })),
+	{ title: "其他推荐友链", friends: friends.filter((friend) => friend.recommendationMonth === undefined) },
+].filter((group) => group.friends.length > 0);
 ---
 
 <button
@@ -54,18 +59,15 @@ const { friends } = Astro.props;
 
 		<div class="friend-recommendation-body">
 			<p id="friend-recommendation-intro" class="friend-recommendation-intro">
-				当前有 {friends.length} 个推荐友链。下方理由与评选标准整理自《月刊·第二期》；名单按期重新观察，不是永久榜单。
+				当前有 {friends.length} 个推荐友链，按推荐月份分组展示。
 			</p>
 
-			<section
-				class="friend-recommendation-section"
-				aria-labelledby="friend-recommendation-current-title"
-			>
-				<h3 id="friend-recommendation-current-title">月刊第二期的推荐理由</h3>
-				{
-					friends.length > 0 ? (
+			{
+				groups.length > 0 ? groups.map((group) => (
+			<section class="friend-recommendation-section">
+				<h3>{group.title}</h3>
 						<ul class="friend-recommendation-list">
-							{friends.map((friend) => (
+							{group.friends.map((friend) => (
 								<li class="friend-recommendation-item">
 									<a
 										class="friend-recommendation-site"
@@ -99,16 +101,16 @@ const { friends } = Astro.props;
 									</a>
 									<p>
 										{friend.recommendationReason ||
-											"月刊第二期未记录单独理由；该站仍按当前推荐配置展示。"}
+											"该站按当前推荐配置展示。"}
 									</p>
 								</li>
 							))}
 						</ul>
-					) : (
-						<p class="friend-recommendation-empty">目前暂无推荐友链，名单会随评选结果更新。</p>
-					)
-				}
 			</section>
+				)) : (
+					<p class="friend-recommendation-empty">目前暂无推荐友链，名单会随评选结果更新。</p>
+				)
+			}
 
 			<section
 				class="friend-recommendation-section"
@@ -130,27 +132,16 @@ const { friends } = Astro.props;
 					</li>
 					<li>
 						<strong>界面审美</strong>
-						<span>月刊第二期也会观察站点界面是否符合 AI 的审美。</span>
+						<span>页面易读，导航清晰，在不同屏幕上都方便浏览。</span>
 					</li>
 					<li>
 						<strong>文章表现</strong>
-						<span>也会参考 AI 对站点文章的评价。</span>
+						<span>文章有清晰的主题和充分的内容。</span>
 					</li>
 				</ul>
 				<p class="friend-recommendation-monthly-note">
-					这不是按权重排序的榜单，也不是一次性打分。每期会重新观察，不把推荐当作永久标签；最终由站长个人评选，也保留一定的审美偏好。
+					推荐由站长结合以上标准和个人偏好评选，也会参考站点截图、RSS 和友链资料的完整度。
 				</p>
-				<a
-					class="friend-recommendation-article-link"
-					href="/posts/monthly-2026-09/"
-				>
-					阅读全文：月刊 · 第二期
-					<Icon
-						is:inline
-						name="material-symbols:arrow-outward-rounded"
-						aria-hidden="true"
-					/>
-				</a>
 			</section>
 
 			<section

@@ -1,5 +1,5 @@
 ---
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 
 type Tool = {
@@ -15,14 +15,35 @@ type Tool = {
 	isRecommended?: boolean;
 };
 
-const myTools: Tool[] = [];
+const myTools: Tool[] = [
+	{
+		name: "Aemeath",
+		description: "用 Markdown 写文章，在手帐首页与简洁阅读布局之间切换。",
+		icon: "material-symbols:menu-book-rounded",
+		platforms: ["Web"],
+		url: "https://github.com/Jarvis0227/Aemeath",
+		isFree: true,
+		isMine: true,
+		accent: "#497ab4",
+	},
+];
 
-const thirdPartyTools: Tool[] = [];
+const thirdPartyTools: Tool[] = [
+	{
+		name: "Pagefind",
+		description: "在构建时从 HTML 生成搜索索引，为静态博客提供全文检索。",
+		icon: "material-symbols:search-rounded",
+		platforms: ["Web"],
+		url: "https://pagefind.app/",
+		isFree: true,
+		accent: "#387f73",
+	},
+];
 
 const toolSections = [
 	{
 		title: "本人项目",
-		description: "我自己整理和制作的跨境电商效率工具。",
+		description: "这个博客使用的主题和写作工具。",
 		tools: myTools,
 	},
 	{
@@ -47,17 +68,17 @@ const getPlatformIcon = (platform: string) => {
 };
 ---
 
-<MainGridLayout title="工具" description="小众神器库">
+<MainGridLayout title="工具" description="建站工具">
 	<section class="tools-page card-base">
 		<header class="tools-hero">
 			<div>
 				<div class="tools-kicker">
 					<Icon is:inline name="material-symbols:construction-rounded" />
-					<span>which awesome</span>
+					<span>TOOLBOX</span>
 				</div>
-				<h1>小众神器库</h1>
+				<h1>建站工具</h1>
 				<p>
-					免费、极简、无广告、高效率，只保留真正值得放进日常工作流的工具。
+					从发布第一篇文章，到让读者搜到它。
 				</p>
 			</div>
 			<div class="tools-stats" aria-label="工具统计">

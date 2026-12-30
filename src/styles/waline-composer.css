@@ -5,10 +5,12 @@ html #waline[data-waline-root] {
 	--comment-composer-muted: var(--text-color-secondary, #71717a);
 	--comment-composer-line: var(--line-divider, #e4e4e7);
 	--comment-composer-hover: var(--btn-plain-bg-hover, #f4f4f5);
-	--comment-emoji-body-height: 14rem;
+	--comment-emoji-body-height: 18rem;
 	--comment-emoji-tabs-height: 3rem;
 	--comment-emoji-height: calc(var(--comment-emoji-body-height) + var(--comment-emoji-tabs-height) + 2px);
 	--comment-emoji-gap: 0.5rem;
+	--comment-sticker-size: 40px;
+	--comment-sticker-cell: 52px;
 	font-family: var(--font-active-sans, var(--font-sans));
 }
 
@@ -103,11 +105,101 @@ html #waline[data-waline-root] .wl-panel > .wl-editor {
 	font-size: 0.875rem;
 	line-height: 1.7;
 	resize: vertical;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+html #waline[data-waline-root] .wl-panel > .waline-inline-editor {
+	display: block;
+	overflow: auto;
+	cursor: text;
+}
+
+html #waline[data-waline-root] .waline-inline-editor:empty::before {
+	color: var(--comment-composer-muted);
+	content: attr(data-placeholder);
+	pointer-events: none;
+}
+
+html #waline[data-waline-root] .wl-panel > .wl-editor[hidden] {
+	display: none !important;
 }
 
 html #waline[data-waline-root] .wl-editor::placeholder {
 	color: var(--comment-composer-muted);
 	opacity: 1;
+}
+
+html #waline[data-waline-root] .waline-image-token {
+	color: #2563eb;
+	cursor: zoom-in;
+	text-decoration-color: currentColor;
+	text-decoration-line: underline;
+	text-decoration-style: wavy;
+	text-decoration-thickness: 1.25px;
+	text-underline-offset: 0.18em;
+	white-space: nowrap;
+}
+
+html #waline[data-waline-root] .waline-image-token:focus-visible {
+	border-radius: 0.125rem;
+	outline: 2px solid var(--primary);
+	outline-offset: 2px;
+}
+
+html.dark #waline[data-waline-root] .waline-image-token {
+	color: #60a5fa;
+}
+
+.waline-image-token-tooltip {
+	position: fixed;
+	z-index: 10000;
+	box-sizing: border-box;
+	max-width: min(22rem, calc(100vw - 1rem));
+	max-height: min(22rem, calc(100vh - 1rem));
+	padding: 0.4rem;
+	overflow: hidden;
+	border: 1px solid var(--line-divider, #e4e4e7);
+	border-radius: 0.75rem;
+	background: var(--card-bg, #fff);
+	color: var(--text-color, #333);
+	box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 18%);
+	font-size: 0.75rem;
+	pointer-events: none;
+}
+
+.waline-image-token-tooltip img {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: min(21rem, calc(100vw - 1.8rem));
+	max-height: min(21rem, calc(100vh - 1.8rem));
+	border-radius: 0.45rem;
+	object-fit: contain;
+}
+
+html #waline[data-waline-root] .waline-inline-image-preview {
+	box-sizing: border-box;
+	display: inline-flex;
+	max-width: min(100%, 480px);
+	max-height: 320px;
+	margin: 0.25rem 0.2rem;
+	padding: 0.2rem;
+	border: 1px solid var(--comment-composer-line);
+	border-radius: 0.55rem;
+	background: var(--comment-composer-surface);
+	cursor: zoom-in;
+	vertical-align: middle;
+}
+
+html #waline[data-waline-root] .waline-inline-image-preview img {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: 300px;
+	border-radius: 0.35rem;
+	object-fit: contain;
 }
 
 html #waline[data-waline-root] .wl-panel .wl-editor:focus-visible,
@@ -116,6 +208,16 @@ html #waline[data-waline-root] .wl-header .wl-input:focus-visible {
 	outline: 2px solid var(--primary);
 	outline-offset: -2px;
 	box-shadow: none;
+}
+
+html #waline[data-waline-root] .wl-panel > .waline-review-notice {
+	margin: .5rem .75rem;
+	padding: .55rem .75rem;
+	border-radius: .65rem;
+	color: var(--comment-composer-ink);
+	background: color-mix(in srgb, #f3af38 14%, var(--comment-composer-surface));
+	font-size: .84rem;
+	line-height: 1.55;
 }
 
 html #waline[data-waline-root] .wl-panel > .wl-footer {
@@ -161,6 +263,96 @@ html #waline[data-waline-root] .wl-footer .wl-btn.primary {
 html #waline[data-waline-root] .wl-footer .wl-btn.primary:hover {
 	border-color: #575757;
 	background: #575757;
+}
+
+html #waline[data-waline-root] .waline-text-limit-count {
+	color: var(--comment-composer-muted);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+html #waline[data-waline-root] .waline-text-limit-count.is-over-limit,
+html #waline[data-waline-root] .waline-text-limit-error {
+	color: #dc2626;
+}
+
+html #waline[data-waline-root] .waline-text-limit-error {
+	flex-basis: 100%;
+	font-size: 0.75rem;
+}
+
+html #waline[data-waline-root] .waline-text-limit-error[hidden] {
+	display: none;
+}
+
+.waline-inline-image-dialog[open] {
+	position: fixed;
+	inset: 0;
+	box-sizing: border-box;
+	width: fit-content;
+	min-width: min(20rem, 90vw);
+	max-width: min(94vw, 72rem);
+	max-height: 90dvh;
+	margin: auto;
+	padding: 0;
+	overflow: hidden;
+	border: 0;
+	border-radius: 1rem;
+	background: var(--card-bg, #fff);
+	color: var(--text-color, #333);
+	box-shadow: 0 1.25rem 4rem rgb(0 0 0 / 28%);
+}
+
+.waline-inline-image-dialog::backdrop {
+	background: rgb(15 23 42 / 65%);
+}
+
+.waline-inline-image-dialog__header {
+	display: flex;
+	min-height: 3.25rem;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1.5rem;
+	padding: 0.5rem 0.75rem 0.5rem 1.1rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.waline-inline-image-dialog__close {
+	display: grid;
+	width: 2.25rem;
+	height: 2.25rem;
+	flex: none;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--btn-plain-bg-hover, #f2f4f7);
+	color: inherit;
+	font: 400 1.5rem/1 var(--font-active-sans);
+	place-items: center;
+	cursor: pointer;
+}
+
+.waline-inline-image-dialog__close:focus-visible {
+	outline: 2px solid var(--primary, #438fea);
+	outline-offset: 2px;
+}
+
+.waline-inline-image-dialog__body {
+	display: grid;
+	padding: 0 0.75rem 0.75rem;
+	place-items: center;
+}
+
+.waline-inline-image-dialog__body img {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: min(calc(94vw - 1.5rem), 70.5rem);
+	max-height: calc(90dvh - 4.25rem);
+	border-radius: 0.5rem;
+	object-fit: contain;
 }
 
 /* Anchor below the panel, reserving the same space for every emoji family. */
@@ -232,9 +424,9 @@ html #waline[data-waline-root] .wl-footer > .wl-emoji-popup > .wl-tab-wrapper {
 	height: var(--comment-emoji-body-height);
 	min-height: var(--comment-emoji-body-height);
 	max-height: var(--comment-emoji-body-height);
-	grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
-	grid-auto-rows: 3rem;
-	gap: 0.25rem 0;
+	grid-template-columns: repeat(auto-fill, minmax(var(--comment-sticker-cell), 1fr));
+	grid-auto-rows: var(--comment-sticker-cell);
+	gap: 0.5rem 0.25rem;
 	overflow-x: hidden;
 	overflow-y: auto;
 	overscroll-behavior: contain;
@@ -252,7 +444,7 @@ html #waline[data-waline-root] .wl-tab-wrapper button {
 	box-sizing: border-box;
 	display: grid;
 	width: 100%;
-	height: 3rem;
+	height: var(--comment-sticker-cell);
 	margin: 0;
 	padding: 0;
 	border-radius: 0.375rem;
@@ -261,15 +453,30 @@ html #waline[data-waline-root] .wl-tab-wrapper button {
 }
 
 html #waline[data-waline-root] .wl-tab-wrapper .wl-emoji {
-	width: 2rem;
-	height: 2rem;
-	max-width: 2rem;
-	max-height: 2rem;
+	width: var(--comment-sticker-size);
+	height: var(--comment-sticker-size);
+	max-width: var(--comment-sticker-size);
+	max-height: var(--comment-sticker-size);
 	object-fit: contain;
 }
 
 html #waline[data-waline-root] .wl-tab-wrapper button:hover {
 	background: var(--comment-composer-hover);
+}
+
+html #waline[data-waline-root] .wl-tab-wrapper:has(> button[title^="younuo_"]),
+html #waline[data-waline-root] .wl-tab-wrapper:has(> button[title^="anbao_"]) {
+	--comment-sticker-size: 76px;
+	--comment-sticker-cell: 92px;
+}
+
+html #waline[data-waline-root] .wl-content img.wl-emoji[alt^="younuo_"],
+html #waline[data-waline-root] .wl-content img.wl-emoji[alt^="anbao_"] {
+	width: 112px;
+	height: 112px;
+	max-width: 112px;
+	max-height: 112px;
+	object-fit: contain;
 }
 
 html #waline[data-waline-root] .wl-emoji-popup > .wl-tabs {
@@ -313,18 +520,41 @@ html #waline[data-waline-root] .waline-lottie-tab__icon {
 	height: 1.75rem;
 }
 
+html #waline[data-waline-root] .waline-lottie-picker {
+	grid-template-rows: minmax(0, 1fr);
+}
+
+html #waline[data-waline-root] .waline-lottie-picker__toolbar {
+	display: none;
+}
+
 html #waline[data-waline-root] .waline-lottie-picker__grid {
-	grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
-	grid-auto-rows: 3.5rem;
-	gap: 0.25rem 0;
+	grid-template-columns: repeat(auto-fill, minmax(var(--comment-sticker-cell), 1fr));
+	grid-auto-rows: var(--comment-sticker-cell);
+	gap: 0.125rem;
 	scrollbar-gutter: stable;
 	scrollbar-color: #d4d4d8 transparent;
 }
 
 html #waline[data-waline-root] .waline-lottie-picker__preview {
-	width: 3rem;
-	height: 3rem;
+	width: var(--comment-sticker-size);
+	height: var(--comment-sticker-size);
 	filter: none;
+}
+
+html #waline[data-waline-root] .waline-lottie-picker__item {
+	box-sizing: border-box;
+	width: 100%;
+	height: var(--comment-sticker-cell);
+	min-height: 0;
+}
+
+html #waline[data-waline-root] .waline-lottie-picker__preview[data-waline-static]::before {
+	display: none;
+}
+
+html #waline[data-waline-root] .waline-lottie-picker__preview[data-waline-static][data-waline-lottie-ready="true"] {
+	background-image: none !important;
 }
 
 html #waline[data-waline-root] :is(.waline-kaomoji-picker, .waline-lottie-picker__search input) {
@@ -353,7 +583,7 @@ html #waline[data-waline-root] :is(.waline-lottie-picker__item, .waline-kaomoji-
 
 @media (max-width: 580px) {
 	html #waline[data-waline-root] {
-		--comment-emoji-body-height: min(14rem, 34dvh);
+		--comment-emoji-body-height: min(272px, 38dvh);
 	}
 
 	html #waline[data-waline-root][data-waline-mobile] .wl-comment:not([data-waline-mobile-composer-active]) {
@@ -418,13 +648,8 @@ html #waline[data-waline-root] :is(.waline-lottie-picker__item, .waline-kaomoji-
 		padding: 0.5rem 0.75rem;
 	}
 
-	html #waline[data-waline-root] .wl-footer > .wl-emoji-popup > .wl-tab-wrapper,
-	html #waline[data-waline-root] .waline-lottie-picker__grid {
-		grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
-	}
-
-	html #waline[data-waline-root] .waline-lottie-picker__grid {
-		grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+	html #waline[data-waline-root] .wl-footer > .wl-emoji-popup > .wl-tab-wrapper {
+		grid-template-columns: repeat(auto-fill, minmax(var(--comment-sticker-cell), 1fr));
 	}
 
 	html #waline[data-waline-root] .wl-emoji-popup > :is(.wl-tab-wrapper, .waline-lottie-picker, .waline-kaomoji-picker) {

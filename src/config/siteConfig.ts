@@ -4,22 +4,24 @@ import type { SiteConfig } from "@/types/siteConfig";
 // 语言代码，例如：'zh_CN', 'zh_TW', 'en', 'ja', 'ru'。
 const SITE_LANG = "zh_CN";
 
+export const siteAvatarIcon = "/favicon/rain-96.gif";
+
 export const siteConfig: SiteConfig = {
 	// 站点标题
-	title: "Aemeath",
+	title: "朝朝听雨",
 
 	// 站点副标题
-	subtitle: "请填写自己的站点副标题",
+	subtitle: "物物而不物于物，念念而不念于念",
 
 	// Aemeath 主题版本
-	themeVersion: "V4.3.0",
+	themeVersion: "V4.17.3",
 
 	// 站点 URL
 	site_url: "https://example.com",
 
 	// 站点描述
 	description:
-		"基于 Astro 与 Svelte 的个人博客，请填写自己的站点介绍。",
+		"Aemeath 示例站 · 从一张明信片开始，记录写作、插画和生活。",
 
 	// 站点关键词
 	keywords: [
@@ -55,24 +57,10 @@ export const siteConfig: SiteConfig = {
 	},
 
 	// Favicon 配置
-	favicon: [
-		{
-			src: "/favicon/xiaoai-avatar-512.png?v=20261028",
-			sizes: "512x512",
-		},
-		{
-			src: "/favicon/xiaoai-avatar-192.png?v=20261028",
-			sizes: "192x192",
-		},
-		{
-			src: "/favicon/xiaoai-avatar-180.png?v=20261028",
-			sizes: "180x180",
-		},
-		{
-			src: "/favicon/xiaoai-avatar-32.png?v=20261028",
-			sizes: "32x32",
-		},
-	],
+	favicon: [512, 192, 180, 32, 16].map((size) => ({
+		src: "/favicon/rain-" + size + ".png",
+		sizes: size + "x" + size,
+	})),
 
 	// 导航栏配置
 	navbar: {
@@ -84,11 +72,11 @@ export const siteConfig: SiteConfig = {
 		// 4. 网络图片: { type: "url", value: "https://example.com/logo.png", alt: "Logo" }
 		logo: {
 			type: "image",
-			value: "/assets/ai-xiaoai-avatar.png?v=20261028",
-			alt: "Aemeath",
+			value: siteAvatarIcon,
+			alt: "朝朝听雨",
 		},
 		// 导航栏标题
-		title: "Aemeath",
+		title: "朝朝听雨",
 		// 全宽导航栏，导航栏是否占满屏幕宽度
 		widthFull: false,
 		// 导航菜单对齐方式，left：左对齐，center：居中

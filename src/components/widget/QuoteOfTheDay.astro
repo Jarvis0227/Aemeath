@@ -30,38 +30,33 @@ const { class: className, style } = Astro.props;
 <style>
 	daily-quote {
 		display: block;
-		padding: 0.2rem 0.25rem 0.1rem;
+		padding: .15rem .15rem .1rem;
 	}
 
 	blockquote {
 		margin: 0;
-		color: var(--content-regular);
-		font-size: 0.9rem;
-		font-style: italic;
-		line-height: 1.75;
-		transition: color 180ms ease;
-	}
-
-	daily-quote:hover blockquote {
-		color: var(--primary);
+		color: var(--widget-copy);
+		font-size: .94rem;
+		line-height: 1.85;
+		letter-spacing: .03em;
+		text-wrap: pretty;
 	}
 
 	.quote-mark {
-		margin: 0 0.12rem;
-		color: var(--primary);
-		font-family: Georgia, "Times New Roman", serif;
-		font-size: 1.45rem;
+		color: var(--widget-violet);
+		font-family: Georgia, serif;
+		font-size: 1.6rem;
 		font-style: normal;
 		line-height: 0;
-		opacity: 0.55;
-		vertical-align: -0.12em;
+		vertical-align: -.16em;
 	}
 
 	.quote-author {
 		display: block;
-		margin-top: 0.55rem;
-		color: var(--content-meta);
-		font-size: 0.75rem;
+		margin-top: .62rem;
+		color: var(--widget-muted);
+		font-size: .8rem;
+		letter-spacing: .03em;
 		font-style: normal;
 		text-align: right;
 	}

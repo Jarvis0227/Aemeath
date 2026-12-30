@@ -1,7 +1,7 @@
-import { getIconSvg } from "@/constants/icons";
+import type { WalineEmojiInfo } from "@waline/client";
 import { serviceConfig } from "@/config/serviceConfig";
-import { setupCommentSentiments } from "./comment-sentiments";
-import { setupCommentModerationOverlay } from "./comment-moderation-overlay";
+import { getIconSvg } from "@/constants/icons";
+import lottiePreviewNames from "@/constants/lottie-preview-names.json";
 import {
 	curatedLottieQqEmojiIds,
 	featuredLottieEmojis,
@@ -13,6 +13,24 @@ import {
 	DEFAULT_COMMENT_AVATAR,
 	getCommentAvatarUrl,
 } from "@/utils/comment-avatars";
+import { compressCommentImage } from "@/utils/comment-images";
+import { setupCommentModerationOverlay } from "./comment-moderation-overlay";
+import { setupCommentSentiments } from "./comment-sentiments";
+import { setupWalineCommentLikes } from "./waline-comment-likes";
+import { setupWalineEmojiLoading } from "./waline-emoji-loader";
+import {
+	blurWalineInlineEditor,
+	focusWalineInlineEditor,
+	insertWalineInlineText,
+	setupWalineInlineImages,
+	stripInlineImageTokens,
+} from "./waline-inline-images";
+import {
+	resizeLetter,
+	setupLetterControls,
+	syncLetterActions,
+} from "./waline-letters";
+import { ownerDecision, syncReviewReceipt } from "./waline-receipt";
 
 (() => {
 	const runtimeWindow = window as typeof window & {
@@ -51,7 +69,9 @@ import {
 	let rootObserver: IntersectionObserver | undefined;
 	let observedTarget: HTMLElement | undefined;
 	let avatarPreviewCleanup: (() => void) | undefined;
+	let commentWordLimitCleanup: (() => void) | undefined;
 	let pickerPositionCleanup: (() => void) | undefined;
+	let emojiLoadingCleanup: (() => void) | undefined;
 	let emojiFallbackCleanup: (() => void) | undefined;
 	let lottiePickerCleanup: (() => void) | undefined;
 	let lottieCommentsCleanup: (() => void) | undefined;
@@ -61,8 +81,10 @@ import {
 	let commentHintCleanup: (() => void) | undefined;
 	let commentModeCleanup: (() => void) | undefined;
 	let commentAnchorCleanup: (() => void) | undefined;
+	let commentLikesCleanup: (() => void) | undefined;
 	let commentSentimentsCleanup: (() => void) | undefined;
 	let commentModerationOverlayCleanup: (() => void) | undefined;
+	let inlineImagesCleanup: (() => void) | undefined;
 	let initQueued = false;
 
 	const loadWaline = () => {
@@ -73,6 +95,165 @@ import {
 				throw error;
 			});
 		return walineModulePromise;
+	};
+
+	const COMMENT_TEXT_WORD_LIMIT = 1000;
+	const INLINE_IMAGE_MARKDOWN = /!\[[^\]]*\]\(data:image\/[^)]*\)/giu;
+
+	const countCommentWords = (value: string) => {
+		const text = stripInlineImageTokens(
+			value.replace(INLINE_IMAGE_MARKDOWN, ""),
+		);
+		const latinWords: string[] = Array.from(
+			text.match(/[\w\d\s,.\u00C0-\u024F\u0400-\u04FF]+/giu) || [],
+		);
+		const cjkCharacters: string[] = Array.from(
+			text.match(/[\u4E00-\u9FD5]/gu) || [],
+		);
+		return (
+			latinWords.reduce<number>(
+				(total, group) =>
+					total +
+					(["", ",", "."].includes(group.trim())
+						? 0
+						: group.trim().split(/\s+/u).length),
+				0,
+			) + cjkCharacters.length
+		);
+	};
+
+	const updateCommentWordCounters = (root: HTMLElement) => {
+		root.querySelectorAll<HTMLElement>(".wl-panel").forEach((panel) => {
+			const editor = panel.querySelector<HTMLTextAreaElement>(".wl-editor");
+			const nativeCounter = panel.querySelector<HTMLElement>(".wl-text-number");
+			if (!editor || !nativeCounter) return;
+
+			nativeCounter.style.display = "none";
+			let counter = panel.querySelector<HTMLElement>(
+				".waline-text-limit-count",
+			);
+			if (!counter) {
+				counter = document.createElement("span");
+				counter.className = "waline-text-limit-count";
+				counter.setAttribute("aria-label", "评论文字长度");
+				nativeCounter.insertAdjacentElement("afterend", counter);
+			}
+
+			const count = countCommentWords(editor.value);
+			const countLabel = `${count.toLocaleString("zh-CN")} / ${COMMENT_TEXT_WORD_LIMIT.toLocaleString("zh-CN")} 字`;
+			if (counter.textContent !== countLabel) counter.textContent = countLabel;
+			counter.classList.toggle(
+				"is-over-limit",
+				count > COMMENT_TEXT_WORD_LIMIT,
+			);
+			let message = panel.querySelector<HTMLElement>(
+				".waline-text-limit-error",
+			);
+			if (!message) {
+				message = document.createElement("span");
+				message.className = "waline-text-limit-error";
+				message.setAttribute("role", "status");
+				counter.insertAdjacentElement("afterend", message);
+			}
+			const hasError = count > COMMENT_TEXT_WORD_LIMIT;
+			if (message.hidden === hasError) message.hidden = !hasError;
+			const errorText = hasError
+				? `评论文字不能超过 ${COMMENT_TEXT_WORD_LIMIT} 字，请删减后再提交。`
+				: "";
+			if (message.textContent !== errorText) message.textContent = errorText;
+		});
+	};
+
+	const setupCommentWordLimit = (root: HTMLElement) => {
+		let frameId: number | undefined;
+		let disposed = false;
+		const scheduleUpdate = () => {
+			if (frameId !== undefined || disposed) return;
+			frameId = requestAnimationFrame(() => {
+				frameId = undefined;
+				if (!disposed) updateCommentWordCounters(root);
+			});
+		};
+		const stopSubmit = (event: Event) => {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			const submitButton = target.closest(".wl-btn.primary");
+			if (event.type === "click" && !submitButton) return;
+			const editor = (
+				submitButton?.closest(".wl-panel") || target.closest(".wl-panel")
+			)?.querySelector<HTMLTextAreaElement>(".wl-editor");
+			if (!editor || countCommentWords(editor.value) <= COMMENT_TEXT_WORD_LIMIT)
+				return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			scheduleUpdate();
+		};
+		const handleKeydown = (event: KeyboardEvent) => {
+			if (!(event.ctrlKey || event.metaKey) || event.key !== "Enter") return;
+			const target = event.target;
+			const editor =
+				target instanceof HTMLTextAreaElement
+					? target
+					: target instanceof HTMLElement &&
+							target.matches(".waline-inline-editor")
+						? target
+								.closest(".wl-panel")
+								?.querySelector<HTMLTextAreaElement>("textarea.wl-editor") ||
+							null
+						: null;
+			if (!editor || countCommentWords(editor.value) <= COMMENT_TEXT_WORD_LIMIT)
+				return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			scheduleUpdate();
+			if (
+				target instanceof HTMLElement &&
+				target.matches(".waline-inline-editor")
+			)
+				target
+					.closest(".wl-panel")
+					?.querySelector<HTMLButtonElement>(".wl-btn.primary")
+					?.click();
+		};
+		root.addEventListener("input", scheduleUpdate, true);
+		root.addEventListener("click", stopSubmit, true);
+		root.addEventListener("submit", stopSubmit, true);
+		root.addEventListener("keydown", handleKeydown, true);
+		const nodeContainsPanel = (node: Node) =>
+			node instanceof Element &&
+			(node.matches(".wl-panel") || Boolean(node.querySelector(".wl-panel")));
+		const observer = new MutationObserver((mutations) => {
+			if (
+				mutations.some((mutation) => {
+					const target =
+						mutation.target instanceof Element
+							? mutation.target
+							: mutation.target.parentElement;
+					return (
+						Boolean(target?.closest(".wl-panel")) ||
+						Array.from(mutation.addedNodes).some(nodeContainsPanel)
+					);
+				})
+			) {
+				scheduleUpdate();
+			}
+		});
+		observer.observe(root, {
+			childList: true,
+			characterData: true,
+			subtree: true,
+		});
+		scheduleUpdate();
+
+		return () => {
+			disposed = true;
+			observer.disconnect();
+			root.removeEventListener("input", scheduleUpdate, true);
+			root.removeEventListener("click", stopSubmit, true);
+			root.removeEventListener("submit", stopSubmit, true);
+			root.removeEventListener("keydown", handleKeydown, true);
+			if (frameId !== undefined) cancelAnimationFrame(frameId);
+		};
 	};
 
 	type WalineRole = "ai" | "owner" | "admin" | "recommended";
@@ -175,12 +356,6 @@ import {
 		);
 	};
 
-	type EmojiManifest = {
-		prefix?: string;
-		type?: string;
-		items?: string[];
-	};
-
 	type LottieAnimation = {
 		addEventListener: (eventName: string, callback: () => void) => void;
 		destroy: () => void;
@@ -211,6 +386,55 @@ import {
 			? `https://q1.qlogo.cn/headimg_dl?dst_uin=${match[1]}&spec=100`
 			: "";
 	};
+
+	// A typed character only changes the composer counter. Animation frames and
+	// picker previews must not rescan every published comment either.
+	const commentMutationMatters = (mutations: MutationRecord[]) =>
+		mutations.some((mutation) => {
+			const target =
+				mutation.target instanceof Element
+					? mutation.target
+					: mutation.target.parentElement;
+			if (target?.closest(".wl-comment, .waline-lottie-emoji")) return false;
+			if (target?.closest(".wl-card-item")) return true;
+			return [...mutation.addedNodes, ...mutation.removedNodes].some(
+				(node) =>
+					node instanceof Element &&
+					(node.matches(".wl-card-item") ||
+						node.querySelector(".wl-card-item")),
+			);
+		});
+
+	const composerMutationMatters = (mutations: MutationRecord[]) => {
+		const selector = ".wl-comment, .wl-header, .wl-login-info, .wl-login-nick";
+		return mutations.some((mutation) => {
+			const target =
+				mutation.target instanceof Element
+					? mutation.target
+					: mutation.target.parentElement;
+			if (target?.closest(".wl-header, .wl-login-info")) return true;
+			return [...mutation.addedNodes, ...mutation.removedNodes].some(
+				(node) =>
+					node instanceof Element &&
+					(node.matches(selector) || node.querySelector(selector)),
+			);
+		});
+	};
+
+	const pickerMutationMatters = (mutations: MutationRecord[]) =>
+		mutations.some((mutation) => {
+			const selector = ".wl-emoji-popup, .wl-gif-popup, .wl-tabs";
+			if (
+				mutation.target instanceof Element &&
+				mutation.target.matches(selector)
+			)
+				return true;
+			return [...mutation.addedNodes, ...mutation.removedNodes].some(
+				(node) =>
+					node instanceof Element &&
+					(node.matches(selector) || node.querySelector(selector)),
+			);
+		});
 
 	const setupAvatarPreview = (root: HTMLElement) => {
 		let scheduled = false;
@@ -296,7 +520,9 @@ import {
 		root.addEventListener("input", onMailChange);
 		root.addEventListener("change", onMailChange);
 
-		const observer = new MutationObserver(schedulePreviewUpdate);
+		const observer = new MutationObserver((mutations) => {
+			if (composerMutationMatters(mutations)) schedulePreviewUpdate();
+		});
 		observer.observe(root, { childList: true, subtree: true });
 		schedulePreviewUpdate();
 
@@ -311,9 +537,17 @@ import {
 	const setupCommentAnchorNavigation = (root: HTMLElement) => {
 		let disposed = false;
 		let frameId: number | undefined;
-		let resolvedId = "";
+		let highlightedTarget: HTMLElement | undefined;
+		let addedTabIndex = false;
 		let lastItemCount = -1;
-		let loadAttempts = 0;
+
+		const clearHighlight = () => {
+			if (!highlightedTarget) return;
+			delete highlightedTarget.dataset.walineAnchorTarget;
+			if (addedTabIndex) highlightedTarget.removeAttribute("tabindex");
+			highlightedTarget = undefined;
+			addedTabIndex = false;
+		};
 
 		const getCommentId = () => {
 			if (!window.location.hash) return "";
@@ -329,7 +563,7 @@ import {
 			frameId = undefined;
 			if (disposed) return;
 			const commentId = getCommentId();
-			if (!commentId || commentId === resolvedId) return;
+			if (!commentId) return;
 
 			const target = document.getElementById(commentId);
 			if (target instanceof HTMLElement) {
@@ -338,8 +572,49 @@ import {
 					!target.classList.contains("wl-card-item")
 				)
 					return;
-				resolvedId = commentId;
-				target.scrollIntoView({
+				if (target === highlightedTarget) return;
+
+				// Replies may be inside several collapsed conversations. Let the
+				// collapse manager reveal them before measuring the scroll position.
+				let expanded = false;
+				let quote = target.parentElement?.closest<HTMLElement>(".wl-quote");
+				while (quote && root.contains(quote)) {
+					if (quote.dataset.walineReplyExpanded !== "true") {
+						const toggle =
+							quote.parentElement?.querySelector<HTMLButtonElement>(
+								":scope > .wl-head > .wl-comment-actions > [data-waline-reply-toggle]",
+							);
+						if (toggle) {
+							toggle.click();
+							expanded = true;
+						}
+					}
+					quote = quote.parentElement?.closest<HTMLElement>(".wl-quote");
+				}
+				const filter = root.querySelector<HTMLButtonElement>(
+					'.firefly-comment-filter-toggle[aria-pressed="true"]',
+				);
+				if (filter && target.closest("[hidden]")) {
+					filter.click();
+					expanded = true;
+				}
+				if (expanded) {
+					schedule();
+					return;
+				}
+				if (!target.getClientRects().length) return;
+
+				clearHighlight();
+				highlightedTarget = target;
+				target.dataset.walineAnchorTarget = "true";
+				addedTabIndex = !target.hasAttribute("tabindex");
+				if (addedTabIndex) target.tabIndex = -1;
+				target.focus({ preventScroll: true });
+				// Center the comment heading, even when its conversation is long.
+				const heading = target.querySelector<HTMLElement>(
+					":scope > .wl-card > .wl-head > .wl-nick",
+				);
+				(heading || target).scrollIntoView({
 					behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
 						.matches
 						? "auto"
@@ -355,12 +630,12 @@ import {
 			);
 			if (
 				loadMore &&
+				!loadMore.disabled &&
+				!root.querySelector(".wl-cards ~ .wl-loading") &&
 				itemCount > 0 &&
-				itemCount !== lastItemCount &&
-				loadAttempts < 20
+				itemCount !== lastItemCount
 			) {
 				lastItemCount = itemCount;
-				loadAttempts += 1;
 				loadMore.click();
 			}
 		};
@@ -370,13 +645,25 @@ import {
 			frameId = requestAnimationFrame(navigateToComment);
 		};
 		const reset = () => {
-			resolvedId = "";
+			clearHighlight();
 			lastItemCount = -1;
-			loadAttempts = 0;
 			schedule();
 		};
 
-		const observer = new MutationObserver(schedule);
+		const observer = new MutationObserver((mutations) => {
+			if (
+				commentMutationMatters(mutations) ||
+				mutations.some((mutation) =>
+					[...mutation.addedNodes, ...mutation.removedNodes].some(
+						(node) =>
+							node instanceof Element &&
+							(node.matches(".wl-operation, .wl-loading") ||
+								node.querySelector(".wl-operation, .wl-loading")),
+					),
+				)
+			)
+				schedule();
+		});
 		observer.observe(root, { childList: true, subtree: true });
 		window.addEventListener("hashchange", reset);
 		schedule();
@@ -386,6 +673,7 @@ import {
 			observer.disconnect();
 			window.removeEventListener("hashchange", reset);
 			if (frameId !== undefined) cancelAnimationFrame(frameId);
+			clearHighlight();
 		};
 	};
 
@@ -400,7 +688,9 @@ import {
 			frameId = requestAnimationFrame(() => {
 				frameId = undefined;
 				root.querySelectorAll<HTMLElement>(pickerSelector).forEach((picker) => {
-					picker.classList.remove("waline-picker-open-upward");
+					if (picker.classList.contains("waline-picker-open-upward")) {
+						picker.classList.remove("waline-picker-open-upward");
+					}
 				});
 			});
 		};
@@ -425,10 +715,13 @@ import {
 			}, 120);
 		};
 
-		const observer = new MutationObserver(schedulePosition);
+		const observer = new MutationObserver((mutations) => {
+			if (pickerMutationMatters(mutations)) schedulePosition();
+		});
 		observer.observe(root, {
 			attributes: true,
 			attributeFilter: ["class"],
+			childList: true,
 			subtree: true,
 		});
 		root.addEventListener("pointerdown", lockScrollAnchor, true);
@@ -449,16 +742,27 @@ import {
 		};
 	};
 
-	/* Add the local Lottie library as a fourth tab inside Waline's native emoji
-	 * picker. Players are created only for visible cells and stay on frame zero
-	 * until their button is hovered or keyboard-focused. */
+	/* Use one image for the picker; load an animation only while it is hovered
+	 * or keyboard-focused. Published comments continue to use the Lottie files. */
 	const setupLottieEmojiPicker = (root: HTMLElement) => {
 		const runtimePath = `${import.meta.env.BASE_URL}assets/lottie-web-5.12.2.min.js`;
 		const animationBasePath = `${import.meta.env.BASE_URL}lottie/`;
 		const indexPath = `${import.meta.env.BASE_URL}lottie/qq-index.json`;
 		const runtimeWindow = window as LottieWindow;
+		const spritePath = `${import.meta.env.BASE_URL}lottie/preview-sprite.webp`;
+		const setStaticPreview = (preview: HTMLElement, name: string) => {
+			const index = lottiePreviewNames.indexOf(name);
+			if (index < 0) return;
+			const rows = Math.ceil(lottiePreviewNames.length / 12);
+			preview.dataset.walineStatic = "true";
+			preview.style.backgroundImage = `url("${spritePath}")`;
+			preview.style.backgroundSize = `1200% ${rows * 100}%`;
+			preview.style.backgroundPosition = `${((index % 12) * 100) / 11}% ${(Math.floor(index / 12) * 100) / (rows - 1)}%`;
+			preview.style.backgroundRepeat = "no-repeat";
+		};
 		const animations = new Map<HTMLElement, LottieAnimation>();
 		const loadingAnimations = new Set<HTMLElement>();
+		const previewVersions = new WeakMap<HTMLElement, number>();
 		let pickerItems: LottieEmojiItem[] = [...featuredLottieEmojis];
 		let itemsLoaded = false;
 		let itemsPromise: Promise<void> | undefined;
@@ -527,14 +831,8 @@ import {
 			return runtimePromise;
 		};
 
-		const freezePreview = (preview: HTMLElement) => {
-			delete preview.dataset.walineLottiePlaying;
-			const animation = animations.get(preview);
-			animation?.pause();
-			animation?.goToAndStop?.(0, true);
-		};
-
 		const releasePreview = (preview: HTMLElement) => {
+			previewVersions.set(preview, (previewVersions.get(preview) ?? 0) + 1);
 			const animation = animations.get(preview);
 			animation?.destroy();
 			animations.delete(preview);
@@ -542,13 +840,16 @@ import {
 			preview.replaceChildren();
 			delete preview.dataset.walineLottieReady;
 			delete preview.dataset.walineLottiePlaying;
+			delete preview.dataset.walineLottieVisible;
 		};
 
 		const markPreviewFallback = (preview: HTMLElement) => {
 			releasePreview(preview);
 			preview.dataset.walineLottieError = "true";
-			preview.textContent =
-				preview.dataset.walineLottieTabIcon === "true" ? "" : "L";
+			if (preview.dataset.walineStatic !== "true") {
+				preview.textContent =
+					preview.dataset.walineLottieTabIcon === "true" ? "" : "L";
+			}
 		};
 
 		const updatePreviewPlayback = (preview: HTMLElement) => {
@@ -584,12 +885,14 @@ import {
 			}
 
 			loadingAnimations.add(preview);
+			const version = previewVersions.get(preview) ?? 0;
 			try {
 				const runtime = await loadRuntime();
 				if (
 					disposed ||
 					!preview.isConnected ||
-					preview.dataset.walineLottieVisible !== "true"
+					preview.dataset.walineLottieVisible !== "true" ||
+					(previewVersions.get(preview) ?? 0) !== version
 				)
 					return;
 
@@ -603,18 +906,26 @@ import {
 				});
 				const syncPlayback = () => updatePreviewPlayback(preview);
 				animation.addEventListener("data_ready", syncPlayback);
-				animation.addEventListener("DOMLoaded", syncPlayback);
-				animation.addEventListener("data_failed", () =>
-					markPreviewFallback(preview),
+				animation.addEventListener("DOMLoaded", () => {
+					if (animations.get(preview) !== animation) return;
+					preview.dataset.walineLottieReady = "true";
+					syncPlayback();
+				});
+				animation.addEventListener(
+					"data_failed",
+					() =>
+						animations.get(preview) === animation &&
+						markPreviewFallback(preview),
 				);
 				animations.set(preview, animation);
 				delete preview.dataset.walineLottieError;
-				preview.dataset.walineLottieReady = "true";
 				updatePreviewPlayback(preview);
 			} catch {
-				markPreviewFallback(preview);
+				if ((previewVersions.get(preview) ?? 0) === version)
+					markPreviewFallback(preview);
 			} finally {
-				loadingAnimations.delete(preview);
+				if ((previewVersions.get(preview) ?? 0) === version)
+					loadingAnimations.delete(preview);
 			}
 		};
 
@@ -630,10 +941,10 @@ import {
 									return;
 								}
 								delete preview.dataset.walineLottieVisible;
-								freezePreview(preview);
+								releasePreview(preview);
 							});
 						},
-						{ rootMargin: "72px", threshold: 0.02 },
+						{ rootMargin: "0px", threshold: 0.02 },
 					)
 				: undefined;
 
@@ -653,13 +964,15 @@ import {
 		) => {
 			if (!preview) return;
 			if (playing && !prefersReducedMotion()) {
+				delete preview.dataset.walineLottieError;
+				preview.dataset.walineLottieVisible = "true";
 				preview.dataset.walineLottiePlaying = "true";
 				const animation = animations.get(preview);
 				if (animation) animation.play();
 				else void loadAnimation(preview);
 				return;
 			}
-			freezePreview(preview);
+			releasePreview(preview);
 		};
 
 		const releasePanelAnimations = (panel: HTMLElement) => {
@@ -700,32 +1013,47 @@ import {
 			}
 
 			const fragment = document.createDocumentFragment();
-			filteredItems.forEach((item) => {
-				const button = document.createElement("button");
-				button.type = "button";
-				button.className = "waline-lottie-picker__item";
-				button.dataset.walineLottieName = item.name;
-				button.title = `${item.label} · :lottie_${item.name}:`;
-				button.setAttribute("aria-label", `插入动态表情：${item.label}`);
+			const groups = [
+				{
+					title: "超级表情",
+					matches: (item: LottieEmojiItem) =>
+						item.group === "精选" || Number(item.emojiId) < 450,
+				},
+				{
+					title: "小黄脸表情",
+					matches: (item: LottieEmojiItem) =>
+						item.group === "QQ" && Number(item.emojiId) >= 450,
+				},
+			];
+			groups.forEach(({ matches, title }) => {
+				const groupItems = filteredItems.filter(matches);
+				if (!groupItems.length) return;
 
-				const preview = document.createElement("span");
-				preview.className = "waline-lottie-picker__preview";
-				preview.dataset.walineLottieName = item.name;
-				preview.setAttribute("aria-hidden", "true");
-				button.append(preview);
-				fragment.append(button);
+				const heading = document.createElement("div");
+				heading.className = "waline-lottie-picker__heading";
+				heading.setAttribute("role", "heading");
+				heading.setAttribute("aria-level", "3");
+				heading.textContent = title;
+				fragment.append(heading);
+
+				groupItems.forEach((item) => {
+					const button = document.createElement("button");
+					button.type = "button";
+					button.className = "waline-lottie-picker__item";
+					button.dataset.walineLottieName = item.name;
+					button.title = `${item.label} · :lottie_${item.name}:`;
+					button.setAttribute("aria-label", `插入动态表情：${item.label}`);
+
+					const preview = document.createElement("span");
+					preview.className = "waline-lottie-picker__preview";
+					preview.dataset.walineLottieName = item.name;
+					preview.setAttribute("aria-hidden", "true");
+					setStaticPreview(preview, item.name);
+					button.append(preview);
+					fragment.append(button);
+				});
 			});
 			state.grid.append(fragment);
-
-			state.grid
-				.querySelectorAll<HTMLElement>(".waline-lottie-picker__preview")
-				.forEach((preview) => {
-					if (previewObserver) previewObserver.observe(preview);
-					else {
-						preview.dataset.walineLottieVisible = "true";
-						void loadAnimation(preview);
-					}
-				});
 		};
 
 		const scheduleRender = (state: PickerState) => {
@@ -798,17 +1126,7 @@ import {
 			if (!editor) return;
 
 			const shortcode = `:lottie_${name}:`;
-			const start = editor.selectionStart ?? editor.value.length;
-			const end = editor.selectionEnd ?? start;
-			editor.setRangeText(shortcode, start, end, "end");
-			editor.dispatchEvent(
-				new InputEvent("input", {
-					bubbles: true,
-					data: shortcode,
-					inputType: "insertText",
-				}),
-			);
-			editor.focus({ preventScroll: true });
+			insertWalineInlineText(editor, shortcode);
 			state.live.textContent = `已插入动态表情 ${name}`;
 		};
 
@@ -848,7 +1166,7 @@ import {
 			}
 			state.panel
 				.querySelectorAll<HTMLElement>(".waline-lottie-picker__preview")
-				.forEach(freezePreview);
+				.forEach(releasePreview);
 		};
 
 		const createState = (popup: HTMLElement) => {
@@ -962,17 +1280,7 @@ import {
 					root.querySelector<HTMLTextAreaElement>(".wl-editor");
 				if (!editor) return;
 				const face = button.dataset.walineKaomoji || "";
-				const start = editor.selectionStart ?? editor.value.length;
-				const end = editor.selectionEnd ?? start;
-				editor.setRangeText(face, start, end, "end");
-				editor.dispatchEvent(
-					new InputEvent("input", {
-						bubbles: true,
-						data: face,
-						inputType: "insertText",
-					}),
-				);
-				editor.focus({ preventScroll: true });
+				insertWalineInlineText(editor, face);
 				state.kaomojiLive.textContent = `已插入颜文字 ${face}`;
 			};
 			state.handlePopupClick = (event) => {
@@ -1046,9 +1354,9 @@ import {
 				icon.dataset.walineLottieName = "bixin";
 				icon.dataset.walineLottieVisible = "true";
 				icon.dataset.walineLottieTabIcon = "true";
+				setStaticPreview(icon, "bixin");
 				tab.append(icon);
 				tabs.append(tab);
-				void loadAnimation(icon);
 			}
 			state.tab = tab;
 			const active = popup.classList.contains("waline-lottie-picker-active");
@@ -1064,7 +1372,7 @@ import {
 			if (!popup.classList.contains("display")) {
 				state.panel
 					.querySelectorAll<HTMLElement>(".waline-lottie-picker__preview")
-					.forEach(freezePreview);
+					.forEach(releasePreview);
 			}
 		};
 
@@ -1114,7 +1422,9 @@ import {
 			scanFrame = requestAnimationFrame(syncPopups);
 		};
 
-		const observer = new MutationObserver(scheduleSync);
+		const observer = new MutationObserver((mutations) => {
+			if (pickerMutationMatters(mutations)) scheduleSync();
+		});
 		observer.observe(root, {
 			attributes: true,
 			attributeFilter: ["class"],
@@ -1142,13 +1452,18 @@ import {
 	 * :bb_sunglasses: visible in the rendered comment. Keep a small, DOM-safe fallback
 	 * that only transforms unresolved configured shortcodes inside comment bodies.
 	 */
-	const setupEmojiFallback = (root: HTMLElement, emojiSources: unknown) => {
+	const setupEmojiFallback = (
+		root: HTMLElement,
+		emojiSources: unknown,
+		onLoaded: (packs: Map<string, WalineEmojiInfo>) => void,
+	) => {
 		const sources = Array.isArray(emojiSources)
 			? emojiSources.filter(
 					(source): source is string => typeof source === "string",
 				)
 			: [];
 		const emojiMap = new Map<string, string>();
+		const packs = new Map<string, WalineEmojiInfo>();
 		let frameId: number | undefined;
 		let disposed = false;
 
@@ -1194,7 +1509,7 @@ import {
 
 				textNodes.forEach((node) => {
 					const text = node.textContent || "";
-					const pattern = /:([a-z0-9_]+):/giu;
+					const pattern = /:([^:\s]{1,90}):/gu;
 					let match: RegExpExecArray | null;
 					let cursor = 0;
 					let changed = false;
@@ -1228,7 +1543,9 @@ import {
 			frameId = requestAnimationFrame(renderUnresolvedShortcodes);
 		};
 
-		const observer = new MutationObserver(scheduleRender);
+		const observer = new MutationObserver((mutations) => {
+			if (commentMutationMatters(mutations)) scheduleRender();
+		});
 		observer.observe(root, {
 			childList: true,
 			subtree: true,
@@ -1244,7 +1561,9 @@ import {
 				if (!response.ok)
 					throw new Error(`Failed to load Waline emoji manifest: ${folder}`);
 
-				const manifest = (await response.json()) as EmojiManifest;
+				const manifest = (await response.json()) as WalineEmojiInfo;
+				if (!Array.isArray(manifest.items)) return;
+				packs.set(source, { ...manifest, folder });
 				const prefix = manifest.prefix || "";
 				const extension = manifest.type || "png";
 				manifest.items?.forEach((name) => {
@@ -1254,7 +1573,11 @@ import {
 					);
 				});
 			}),
-		).then(scheduleRender);
+		).then(() => {
+			if (disposed) return;
+			onLoaded(packs);
+			scheduleRender();
+		});
 
 		scheduleRender();
 		return () => {
@@ -1520,7 +1843,9 @@ import {
 			scanFrame = requestAnimationFrame(scan);
 		};
 
-		mutationObserver = new MutationObserver(scheduleScan);
+		mutationObserver = new MutationObserver((mutations) => {
+			if (commentMutationMatters(mutations)) scheduleScan();
+		});
 		mutationObserver.observe(root, {
 			childList: true,
 			subtree: true,
@@ -1606,10 +1931,16 @@ import {
 
 	const setupReplyCollapse = (root: HTMLElement) => {
 		const eventController = new AbortController();
+		const previewLimit = 10;
+		const isFriends =
+			root.dataset.walinePath?.replace(/\/+$/u, "") === "/friends";
 		let frameId: number | undefined;
 		let disposed = false;
 
-		const syncThreadStatus = (quote: HTMLElement) => {
+		const syncThreadStatus = (
+			quote: HTMLElement,
+			replyItems: HTMLElement[],
+		) => {
 			const thread = quote.closest<HTMLElement>(".wl-card-item");
 			if (!thread?.parentElement?.classList.contains("wl-cards")) return;
 
@@ -1617,31 +1948,45 @@ import {
 			const head = card?.querySelector<HTMLElement>(":scope > .wl-head");
 			if (!card || !head) return;
 
-			const replyItems = Array.from(
-				quote.querySelectorAll<HTMLElement>(".wl-card-item"),
-			);
 			const hasAiReply = replyItems.some(
 				(reply) => reply.dataset.walineRole === "ai",
 			);
-			const hasOwnerReply = replyItems.some(
+			const owners = replyItems.filter(
 				(reply) => reply.dataset.walineRole === "owner",
 			);
+			// Waline's numeric comment IDs keep the latest explicit decision
+			// independent of the display sort order.
+			const decision = isFriends
+				? owners
+						.sort((a, b) => Number(b.id) - Number(a.id))
+						.map(ownerDecision)
+						.find(Boolean)
+				: undefined;
 			const statusKind =
-				hasAiReply && hasOwnerReply
-					? "both"
-					: hasAiReply
-						? "ai"
-						: hasOwnerReply
-							? "owner"
-							: "";
-			const statusLabel =
-				statusKind === "both"
-					? "AI · 站长已回复"
-					: statusKind === "ai"
-						? "AI 已回复"
-						: statusKind === "owner"
-							? "站长已回复"
-							: "";
+				decision ||
+				(hasAiReply
+					? owners.length
+						? "both"
+						: "ai"
+					: owners.length
+						? "owner"
+						: "");
+			const statusLabel = {
+				approved: "本站主理人已通过",
+				declined: "本站主理人审核未通过",
+				both: "AI 与本站主理人已回复",
+				ai: "AI 已回复",
+				owner: "本站主理人已回复",
+				"": "",
+			}[statusKind];
+			for (const title of quote.querySelectorAll<HTMLElement>(
+				".letter-receipt > .receipt-title",
+			)) {
+				const label = decision
+					? title.textContent?.replace(/^初审(?=需|未通过)/u, "初审时")
+					: title.textContent?.replace(/^初审时/u, "初审");
+				if (label && title.textContent !== label) title.textContent = label;
+			}
 			const statusNodes = Array.from(
 				thread.querySelectorAll<HTMLElement>("[data-waline-thread-status]"),
 			);
@@ -1663,7 +2008,7 @@ import {
 			const status = currentStatus || document.createElement("span");
 			status.className = "wl-thread-status";
 			status.dataset.walineThreadStatus = statusKind;
-			status.textContent = statusLabel;
+			if (status.textContent !== statusLabel) status.textContent = statusLabel;
 			status.setAttribute("aria-label", statusLabel);
 			status.title = statusLabel;
 			thread.dataset.walineThreadStatus = statusKind;
@@ -1683,87 +2028,62 @@ import {
 			frameId = undefined;
 			if (disposed) return;
 
-			root.querySelectorAll<HTMLElement>(".wl-quote").forEach((quote) => {
-				const replies = Array.from(quote.children).filter(
-					(child): child is HTMLElement =>
-						child instanceof HTMLElement &&
-						child.classList.contains("wl-card-item"),
+			const threads = root.querySelectorAll<HTMLElement>(
+				".wl-cards > .wl-card-item > .wl-card > .wl-quote",
+			);
+			threads.forEach((quote) => {
+				// Count nested replies once, in reading order, across the whole thread.
+				const replies = Array.from(
+					quote.querySelectorAll<HTMLElement>(".wl-card-item"),
 				);
-				const toggle = quote.querySelector<HTMLButtonElement>(
+				const card = quote.parentElement;
+				const actions = card?.querySelector<HTMLElement>(
+					":scope > .wl-head > .wl-comment-actions",
+				);
+				if (!card || !actions) return;
+				const toggle = actions.querySelector<HTMLButtonElement>(
 					":scope > [data-waline-reply-toggle]",
 				);
-				syncThreadStatus(quote);
+				syncThreadStatus(quote, replies);
 
 				const expanded = quote.dataset.walineReplyExpanded === "true";
-				const firstAiReply = replies.find(
-					(reply) => reply.dataset.walineRole === "ai",
-				);
-				const hiddenReplySet = new Set(replies.slice(1));
-				if (firstAiReply) hiddenReplySet.add(firstAiReply);
-				const hiddenReplies = replies.filter((reply) =>
-					hiddenReplySet.has(reply),
-				);
-
-				if (hiddenReplies.length === 0) {
-					replies.forEach((reply) => {
-						reply.classList.remove("waline-reply-hidden");
-						reply.removeAttribute("aria-hidden");
-					});
+				let count = 0;
+				for (const reply of replies) {
+					// The "only mine" filter hides unrelated replies independently.
+					if (!reply.hidden) count++;
+					const collapse = !reply.hidden && count > previewLimit && !expanded;
+					reply.classList.toggle("waline-reply-hidden", collapse);
+					if (collapse) reply.setAttribute("aria-hidden", "true");
+					else reply.removeAttribute("aria-hidden");
+				}
+				const remaining = count - previewLimit;
+				if (remaining <= 0) {
 					toggle?.remove();
-					delete quote.dataset.walineReplyCollapse;
-					delete quote.dataset.walineAiReplyCollapse;
 					delete quote.dataset.walineReplyExpanded;
 					return;
-				}
-
-				replies.forEach((reply) => {
-					const shouldHide = hiddenReplySet.has(reply) && !expanded;
-					reply.classList.toggle("waline-reply-hidden", shouldHide);
-					reply.toggleAttribute("aria-hidden", shouldHide);
-				});
-				quote.dataset.walineReplyCollapse = "true";
-				if (firstAiReply) {
-					quote.dataset.walineAiReplyCollapse = "true";
-				} else {
-					delete quote.dataset.walineAiReplyCollapse;
 				}
 
 				const button = toggle || document.createElement("button");
 				button.type = "button";
 				button.className = "waline-reply-toggle";
 				button.dataset.walineReplyToggle = "true";
-				button.dataset.walineReplyKind = firstAiReply ? "ai" : "thread";
 				button.dataset.walineReplyExpanded = String(expanded);
 				button.setAttribute("aria-expanded", String(expanded));
-				const aiHiddenCount = firstAiReply ? 1 : 0;
-				const accessibleLabel = expanded
-					? firstAiReply
-						? "收起 AI 回复"
-						: "收起回复"
-					: firstAiReply
-						? hiddenReplies.length === aiHiddenCount
-							? "展开 AI 回复"
-							: `展开 AI 回复及其余 ${hiddenReplies.length - aiHiddenCount} 条回复`
-						: `展开其余 ${hiddenReplies.length} 条回复`;
-				const visualLabel = firstAiReply
-					? expanded
-						? "收起回复"
-						: hiddenReplies.length === aiHiddenCount
-							? "展开回复"
-							: `展开回复及其余 ${hiddenReplies.length - aiHiddenCount} 条回复`
-					: accessibleLabel;
-				button.textContent = visualLabel;
-				button.setAttribute("aria-label", accessibleLabel);
-				button.title = accessibleLabel;
-
-				const firstHiddenReply = hiddenReplies[0];
-				if (
-					firstHiddenReply &&
-					firstHiddenReply.previousElementSibling !== button
-				) {
-					firstHiddenReply.insertAdjacentElement("beforebegin", button);
+				if (card.parentElement?.id) {
+					quote.id ||= `letter-replies-${card.parentElement.id}`;
+					button.setAttribute("aria-controls", quote.id);
 				}
+				const label = expanded ? "收起回复" : `另有 ${remaining} 条回复`;
+				if (button.textContent !== label) button.textContent = label;
+				if (!toggle) actions.append(button);
 			});
+
+			root
+				.querySelectorAll<HTMLElement>("[data-waline-reply-toggle]")
+				.forEach((button) => {
+					if (!button.closest(".wl-card")?.querySelector(":scope > .wl-quote"))
+						button.remove();
+				});
 
 			root
 				.querySelectorAll<HTMLElement>(
@@ -1797,21 +2117,28 @@ import {
 			if (!button) return;
 
 			event.preventDefault();
-			const quote = button.parentElement;
-			if (!quote) return;
-			quote.dataset.walineReplyExpanded = String(
-				quote.dataset.walineReplyExpanded !== "true",
-			);
-			schedule();
+			const card = button.closest<HTMLElement>(".wl-card");
+			const quote = card?.querySelector<HTMLElement>(":scope > .wl-quote");
+			if (!card || !quote) return;
+			resizeLetter(card, () => {
+				quote.dataset.walineReplyExpanded = String(
+					quote.dataset.walineReplyExpanded !== "true",
+				);
+				if (frameId !== undefined) cancelAnimationFrame(frameId);
+				sync();
+			});
 		};
 
 		root.addEventListener("click", onToggle, {
 			signal: eventController.signal,
 		});
-		const observer = new MutationObserver(schedule);
+		const observer = new MutationObserver((mutations) => {
+			if (commentMutationMatters(mutations)) schedule();
+		});
 		observer.observe(root, {
 			attributes: true,
-			attributeFilter: ["data-waline-role"],
+			attributeFilter: ["data-waline-role", "data-waline-receipt", "hidden"],
+			characterData: true,
 			childList: true,
 			subtree: true,
 		});
@@ -2272,13 +2599,15 @@ import {
 		};
 
 		const syncLabel = () => {
-			label.textContent = active ? "显示全部评论" : "只看自己的评论";
+			const labelText = active ? "显示全部评论" : "只看自己的评论";
+			if (label.textContent !== labelText) label.textContent = labelText;
 			toggle.setAttribute("aria-pressed", String(active));
 			toggle.dataset.active = String(active);
 			if (!active) {
-				status.textContent = readOwnedCommentMailHashes().size
+				const statusText = readOwnedCommentMailHashes().size
 					? "已记住你的评论邮箱"
 					: "使用曾填写过的邮箱筛选";
+				if (status.textContent !== statusText) status.textContent = statusText;
 			}
 		};
 
@@ -2337,10 +2666,28 @@ import {
 		root.addEventListener("change", handleMailInput, {
 			signal: controller.signal,
 		});
-		window.addEventListener("storage", syncLabel, {
-			signal: controller.signal,
+		window.addEventListener(
+			"storage",
+			(event) => {
+				if (
+					!event.key ||
+					[
+						ownedCommentMailStorageKey,
+						"WALINE_USER",
+						"WALINE_USER_META",
+					].includes(event.key)
+				)
+					syncLabel();
+			},
+			{ signal: controller.signal },
+		);
+		const observer = new MutationObserver((mutations) => {
+			if (
+				commentMutationMatters(mutations) ||
+				composerMutationMatters(mutations)
+			)
+				scheduleApply();
 		});
-		const observer = new MutationObserver(scheduleApply);
 		observer.observe(root, { childList: true, subtree: true });
 		syncLabel();
 
@@ -2527,7 +2874,9 @@ import {
 			{ capture: true, signal: controller.signal },
 		);
 
-		const observer = new MutationObserver(scheduleUpdate);
+		const observer = new MutationObserver((mutations) => {
+			if (composerMutationMatters(mutations)) scheduleUpdate();
+		});
 		observer.observe(root, { childList: true, subtree: true });
 		scheduleUpdate();
 
@@ -2547,6 +2896,7 @@ import {
 		const disclaimerLead = "本信息由Ai自动理解后调用";
 		const avatarSrc = "/assets/ai-xiaoai-avatar.png?v=20261028";
 		const adminUrl = serviceConfig.commentAdminUrl;
+		const isFriendsPage = root.dataset.walinePath?.replace(/\/+$/u, "") === "/friends";
 		const adminEntrySelector = '[data-waline-ai-admin-entry="true"]';
 		const ownSiteUrl = normalizeSiteUrl(root.dataset.walineSiteUrl || "");
 		const recommendedSiteUrls = new Set(
@@ -2556,6 +2906,11 @@ import {
 		const aiUserIds = getConfiguredUserIds(root.dataset.walineAiUserIds);
 		const eventController = new AbortController();
 		const useDefaultAvatar = (image: HTMLImageElement) => {
+			const user = image.closest<HTMLElement>(".wl-user");
+			if (user && isFriendsPage && image.dataset.xiaoaiAvatar !== "true") {
+				image.dataset.letterFailed = image.getAttribute("src") || "";
+				return;
+			}
 			if (
 				image.dataset.xiaoaiAvatar === "true" ||
 				image.getAttribute("src") === DEFAULT_COMMENT_AVATAR
@@ -2581,6 +2936,9 @@ import {
 		let disposed = false;
 		const mobileComposerQuery = window.matchMedia("(max-width: 580px)");
 		const commentsSection = root.closest<HTMLElement>("#post-comments") ?? root;
+		const letterEntry =
+			commentsSection.querySelector<HTMLButtonElement>(".letter-entry");
+		setupLetterControls(root, eventController.signal);
 		const mobileComposerBackdrop = document.createElement("button");
 		const mobileCommentBar = document.createElement("div");
 		let activeMobileComposer: HTMLElement | undefined;
@@ -2599,7 +2957,10 @@ import {
 		mobileComposerBackdrop.hidden = true;
 		mobileCommentBar.className = "waline-mobile-comment-bar";
 		mobileCommentBar.hidden = true;
-		mobileCommentBar.innerHTML = `<button type="button" class="waline-mobile-comment-entry">欢迎评论</button><button type="button" class="waline-mobile-comment-emoji" aria-label="打开评论表情"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 9h.01M16 9h.01M8 14c2 3 6 3 8 0"/></svg></button>`;
+		mobileCommentBar.innerHTML = `<button type="button" class="waline-mobile-comment-entry">写下此刻的想法…</button><button type="button" class="waline-mobile-comment-emoji" aria-label="打开评论表情"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 9h.01M16 9h.01M8 14c2 3 6 3 8 0"/></svg></button>`;
+		letterEntry?.addEventListener("click", () => mobileCommentBar.click(), {
+			signal: eventController.signal,
+		});
 		document.body.append(mobileComposerBackdrop, mobileCommentBar);
 
 		const updateMobileViewport = () => {
@@ -2666,11 +3027,31 @@ import {
 			const composer = isMobile
 				? (replyComposer ?? (mainComposerOpen ? mainComposer : undefined))
 				: undefined;
-			const sectionRect = commentsSection.getBoundingClientRect();
-			const commentsVisible =
-				sectionRect.bottom > 0 && sectionRect.top < window.innerHeight;
+			const sectionRect =
+				window.innerWidth < 1280
+					? commentsSection.getBoundingClientRect()
+					: null;
+			const commentsVisible = Boolean(
+				sectionRect &&
+					sectionRect.bottom > 0 &&
+					sectionRect.top < window.innerHeight,
+			);
+			if (letterEntry) letterEntry.hidden = !isMobile || !mainComposer;
+			// The floating article controls can overlap text in narrow columns.
+			document.body.toggleAttribute(
+				"data-waline-reading",
+				Boolean(
+					commentsVisible &&
+						sectionRect &&
+						sectionRect.right > window.innerWidth - 64,
+				),
+			);
 			mobileCommentBar.hidden =
-				!isMobile || !mainComposer || Boolean(composer) || !commentsVisible;
+				!isMobile ||
+				!mainComposer ||
+				Boolean(composer) ||
+				!commentsVisible ||
+				Boolean(letterEntry && letterEntry.getBoundingClientRect().bottom > 0);
 			document.body.toggleAttribute(
 				"data-waline-mobile-bar",
 				isMobile && Boolean(mainComposer) && commentsVisible,
@@ -2795,7 +3176,8 @@ import {
 					if (editor?.placeholder.startsWith("@"))
 						editor.placeholder = `回复 ${editor.placeholder}：`;
 					if (!openingEmoji)
-						(missingIdentity ?? editor)?.focus({ preventScroll: true });
+						if (missingIdentity) missingIdentity.focus({ preventScroll: true });
+						else focusWalineInlineEditor(editor);
 				}
 			}
 			mobileComposerBackdrop.hidden = !composer;
@@ -2822,9 +3204,11 @@ import {
 					activeMobileComposer
 						?.querySelector<HTMLButtonElement>('.wl-action[title="表情"]')
 						?.click();
-					activeMobileComposer
-						?.querySelector<HTMLTextAreaElement>(".wl-editor")
-						?.blur();
+					blurWalineInlineEditor(
+						activeMobileComposer?.querySelector<HTMLTextAreaElement>(
+							"textarea.wl-editor",
+						),
+					);
 				}
 				openingEmoji = false;
 			},
@@ -2869,11 +3253,11 @@ import {
 						}
 						const editor =
 							activeMobileComposer?.querySelector<HTMLTextAreaElement>(
-								".wl-editor",
+								"textarea.wl-editor",
 							);
 						if (activeMobileComposer?.querySelector(".wl-emoji-popup.display"))
-							editor?.blur();
-						else editor?.focus({ preventScroll: true });
+							blurWalineInlineEditor(editor);
+						else focusWalineInlineEditor(editor);
 					});
 				}
 				scheduleMobileComposerUpdate();
@@ -2927,6 +3311,9 @@ import {
 			signal: eventController.signal,
 		});
 		window.addEventListener("resize", updateMobileViewport, {
+			signal: eventController.signal,
+		});
+		window.addEventListener("resize", scheduleMobileComposerUpdate, {
 			signal: eventController.signal,
 		});
 		window.visualViewport?.addEventListener("resize", updateMobileViewport, {
@@ -3106,7 +3493,7 @@ import {
 			}
 
 			let identity = comment.querySelector<HTMLElement>(
-				":scope > [data-waline-composer-identity], :scope > .wl-panel > [data-waline-composer-identity]",
+				":scope > [data-waline-composer-identity], :scope > :is(.wl-panel, .wl-login-info) > [data-waline-composer-identity]",
 			);
 			if (!role) {
 				identity?.remove();
@@ -3128,9 +3515,16 @@ import {
 				: comment.parentElement?.classList.contains("wl-edit-wrapper")
 					? "编辑"
 					: null;
-			const labelText = action
-				? `${roleLabels[role].label} · 正在${action}`
-				: composerRoleLabels[role].label;
+			const profile = !comment.hasAttribute(
+				"data-waline-mobile-composer-active",
+			)
+				? comment.querySelector<HTMLElement>(":scope > .wl-login-info")
+				: null;
+			const labelText = profile
+				? roleLabels[role].label
+				: action
+					? `${roleLabels[role].label} · 正在${action}`
+					: composerRoleLabels[role].label;
 
 			if (identity.dataset.walineComposerRole !== role) {
 				const icon = document.createElement("span");
@@ -3150,6 +3544,11 @@ import {
 			identity.title = action
 				? `当前以${roleLabels[role].label}身份${action}`
 				: composerRoleLabels[role].title;
+
+			if (profile) {
+				if (identity.parentElement !== profile) profile.append(identity);
+				return;
+			}
 
 			if (
 				(role === "recommended" || role === "owner") &&
@@ -3193,7 +3592,12 @@ import {
 				extraBadge.remove();
 			});
 
-			const { label, title } = roleLabels[role];
+			const { label: roleLabel, title } = roleLabels[role];
+			const label =
+				role === "ai" &&
+				head.closest(".wl-card-item")?.hasAttribute("data-waline-receipt")
+					? "AI 助手"
+					: roleLabel;
 			badge.className = `wl-badge wl-role-badge${role === "ai" ? " wl-ai-badge" : ""}`;
 			badge.dataset.walineRoleBadge = role;
 			if (role === "ai") {
@@ -3220,7 +3624,10 @@ import {
 				.forEach((badge) => {
 					badge.toggleAttribute(
 						"data-waline-native-owner-label",
-						role === "owner" && badge.textContent?.trim() === "本站主理人",
+						role === "owner" &&
+							/^(?:本站主理人|博主|站长)$/u.test(
+								badge.textContent?.trim() || "",
+							),
 					);
 				});
 		};
@@ -3279,6 +3686,13 @@ import {
 			{ signal: eventController.signal },
 		);
 
+		const reviewTemplate =
+			root.parentElement?.querySelector<HTMLTemplateElement>(
+				":scope > template[data-friend-review-template]",
+			);
+		const reviewDialog = root.parentElement?.querySelector<HTMLDialogElement>(
+			":scope > dialog.friend-review-dialog",
+		);
 		const syncFriendReviewShowcase = (
 			item: HTMLElement,
 			role: WalineRole | null,
@@ -3287,16 +3701,12 @@ import {
 		) => {
 			const card = item.querySelector<HTMLElement>(":scope > .wl-card");
 			if (!card) return;
-			const existing = card.querySelector<HTMLElement>(
-				":scope > [data-waline-friend-review-figure]",
-			);
-			const path = (root.dataset.walinePath || "")
-				.split(/[?#]/u)[0]
-				.replace(/\/+$/u, "");
+			const existing = card.querySelector(":scope > .waline-friend-review");
 			// The pinned site-information comment on the friend-links page.
 			if (
-				path !== "/friends" ||
-				item.id !== "226" ||
+				!reviewTemplate ||
+				!reviewDialog ||
+				item.id !== serviceConfig.friendReviewExampleCommentId ||
 				role !== "owner" ||
 				!isThreadStarter ||
 				!message
@@ -3309,29 +3719,13 @@ import {
 			item.dataset.walineFriendReview = "true";
 			if (existing) return;
 
-			const figure = document.createElement("figure");
-			figure.className = "waline-friend-review";
-			figure.dataset.walineFriendReviewFigure = "true";
-			const image = document.createElement("img");
-			image.src = `${import.meta.env.BASE_URL}images/ai-friend-review.png`;
-			image.alt = "小爱友链审核后台：AI 审核已通过，站长审核待定，并已找到本站回链。";
-			image.setAttribute("role", "button");
-			image.setAttribute("tabindex", "0");
-			image.setAttribute("aria-label", "放大查看 AI 友链审核截图");
-			image.width = 840;
-			image.height = 467;
-			image.loading = "lazy";
-			image.decoding = "async";
-
-			const caption = document.createElement("figcaption");
-			const title = document.createElement("strong");
-			title.textContent = "站点已全面支持 AI 审核";
-			const description = document.createElement("span");
-			description.textContent = "资料齐全，站点合规，审核效率极高。";
-			caption.append(title, description);
-			figure.append(image, caption);
-			message.insertAdjacentElement("afterend", figure);
-			document.dispatchEvent(new CustomEvent("waline:friend-review-ready"));
+			const preview = document.importNode(reviewTemplate.content, true);
+			preview
+				.querySelector("[data-review-expand]")
+				?.addEventListener("click", () => {
+					reviewDialog.showModal();
+				});
+			message.after(preview);
 		};
 
 		const decorate = () => {
@@ -3398,42 +3792,38 @@ import {
 
 				const isThreadStarter =
 					item.parentElement?.classList.contains("wl-cards") === true;
-				const messageSide =
-					role === "ai" || (role === "owner" && !isThreadStarter)
-						? "right"
-						: "left";
-				item.dataset.walineSide = messageSide;
-				item.dataset.walineThreadStarter = String(isThreadStarter);
+				if (head) syncLetterActions(head);
 
-				if (
-					message &&
-					!message.querySelector(":scope > [data-waline-bubble-tail]")
-				) {
-					const tail = document.createElement("span");
-					tail.className = "wl-bubble-tail";
-					tail.dataset.walineBubbleTail = "true";
-					tail.setAttribute("aria-hidden", "true");
-					message.prepend(tail);
-				}
-
-				if (role) {
+				if (role && item.dataset.walineRole !== role) {
 					item.dataset.walineRole = role;
-				} else {
+				} else if (!role && item.dataset.walineRole) {
 					delete item.dataset.walineRole;
 				}
 				item.classList.toggle("wl-ai-comment", role === "ai");
 				syncFriendReviewShowcase(item, role, isThreadStarter, message);
-				if (role !== "ai") {
-					const avatar = item.querySelector<HTMLImageElement>(
-						":scope > .wl-user > .wl-user-avatar",
+				if (isFriendsPage)
+					syncReviewReceipt(
+						item,
+						role === "ai" && !isThreadStarter ? content : null,
 					);
+				if (role !== "ai") {
+					const user = item.querySelector<HTMLElement>(":scope > .wl-user");
+					const avatar =
+						user?.querySelector<HTMLImageElement>(".wl-user-avatar");
+					const initial = Array.from(nick?.textContent?.trim() || "")[0];
+					if (user && initial && isFriendsPage)
+						user.dataset.letterInitial = initial.toUpperCase();
 					if (avatar) {
 						const source = avatar.getAttribute("src") || "";
+						if (avatar.dataset.letterFailed !== source)
+							delete avatar.dataset.letterFailed;
 						const avatarUrl = getCommentAvatarUrl(source);
-						if (avatarUrl !== source) {
+						if (!source && user?.dataset.letterInitial) {
+							useDefaultAvatar(avatar);
+						} else if (avatarUrl !== source) {
 							avatar.removeAttribute("srcset");
 							avatar.src = avatarUrl;
-						} else if (avatar.complete && avatar.naturalWidth === 0) {
+						} else if (avatar.complete && avatar.naturalWidth <= 1) {
 							useDefaultAvatar(avatar);
 						}
 					}
@@ -3478,6 +3868,7 @@ import {
 				}
 
 				const user = item.querySelector<HTMLElement>(":scope > .wl-user");
+				if (user) delete user.dataset.letterInitial;
 				let avatar = user?.querySelector<HTMLImageElement>(".wl-user-avatar");
 				if (user && !avatar) {
 					avatar = document.createElement("img");
@@ -3486,6 +3877,7 @@ import {
 					user.prepend(avatar);
 				}
 				if (avatar && avatar.dataset.xiaoaiAvatar !== "true") {
+					delete avatar.dataset.letterFailed;
 					avatar.src = avatarSrc;
 					avatar.removeAttribute("srcset");
 					avatar.loading = "lazy";
@@ -3494,12 +3886,14 @@ import {
 					avatar.dataset.xiaoaiAvatar = "true";
 				}
 
-				nick.dataset.walineAiAdminEntry = "true";
-				nick.tabIndex = 0;
-				nick.title = "双击进入小爱后台";
-				nick.setAttribute("aria-label", "小爱，双击或按 Enter 进入管理后台");
-				if (!(nick instanceof HTMLAnchorElement))
-					nick.setAttribute("role", "link");
+				if (adminUrl) {
+					nick.dataset.walineAiAdminEntry = "true";
+					nick.tabIndex = 0;
+					nick.title = "双击进入小爱后台";
+					nick.setAttribute("aria-label", "小爱，双击或按 Enter 进入管理后台");
+					if (!(nick instanceof HTMLAnchorElement))
+						nick.setAttribute("role", "link");
+				}
 
 				const disclaimer = Array.from(
 					content.querySelectorAll<HTMLElement>("p, small, div"),
@@ -3530,9 +3924,20 @@ import {
 		root.addEventListener("change", scheduleComposerLinkSync, {
 			signal: eventController.signal,
 		});
-		window.addEventListener("storage", schedule, {
-			signal: eventController.signal,
-		});
+		// Waline emits same-window storage events while saving every draft edit.
+		// Only a changed account/profile can affect comment identity decoration.
+		window.addEventListener(
+			"storage",
+			(event) => {
+				if (
+					!event.key ||
+					event.key === "WALINE_USER" ||
+					event.key === "WALINE_USER_META"
+				)
+					schedule();
+			},
+			{ signal: eventController.signal },
+		);
 		window.addEventListener(
 			"message",
 			(event) => {
@@ -3541,9 +3946,14 @@ import {
 			{ signal: eventController.signal },
 		);
 
-		const observer = new MutationObserver(() => {
-			schedule();
-			scheduleMobileComposerUpdate();
+		const observer = new MutationObserver((mutations) => {
+			if (
+				commentMutationMatters(mutations) ||
+				composerMutationMatters(mutations)
+			) {
+				schedule();
+				scheduleMobileComposerUpdate();
+			}
 		});
 		observer.observe(root, {
 			childList: true,
@@ -3574,10 +3984,12 @@ import {
 				"--waline-mobile-keyboard-bottom",
 			);
 			root.removeAttribute("data-waline-mobile");
+			document.body.removeAttribute("data-waline-reading");
 			document.body.removeAttribute("data-waline-mobile-bar");
 			document.body.removeAttribute("data-waline-mobile-sheet");
 			mobileComposerBackdrop.remove();
 			mobileCommentBar.remove();
+			if (reviewDialog?.open) reviewDialog.close();
 			root
 				.querySelectorAll(
 					".waline-mobile-identity-toggle, .waline-mobile-cancel, .waline-mobile-logout",
@@ -3594,17 +4006,14 @@ import {
 					});
 			});
 			root.querySelectorAll<HTMLElement>(".wl-card-item").forEach((item) => {
-				delete item.dataset.walineSide;
-				delete item.dataset.walineThreadStarter;
+				syncReviewReceipt(item, null);
 				delete item.dataset.walineFriendReview;
 				item
-					.querySelectorAll<HTMLElement>("[data-waline-friend-review-figure]")
-					.forEach((figure) => figure.remove());
-				item
-					.querySelectorAll<HTMLElement>("[data-waline-bubble-tail]")
-					.forEach((tail) => {
-						tail.remove();
-					});
+					.querySelector(":scope > .wl-card > .waline-friend-review")
+					?.remove();
+				item.querySelectorAll<HTMLElement>(".letter-more").forEach((more) => {
+					more.remove();
+				});
 				item
 					.querySelectorAll<HTMLElement>(".waline-meta-icon")
 					.forEach((icon) => {
@@ -3641,10 +4050,14 @@ import {
 		}
 		activeInstance = undefined;
 
+		commentWordLimitCleanup?.();
+		commentWordLimitCleanup = undefined;
 		avatarPreviewCleanup?.();
 		avatarPreviewCleanup = undefined;
 		pickerPositionCleanup?.();
 		pickerPositionCleanup = undefined;
+		emojiLoadingCleanup?.();
+		emojiLoadingCleanup = undefined;
 		emojiFallbackCleanup?.();
 		emojiFallbackCleanup = undefined;
 		lottiePickerCleanup?.();
@@ -3661,10 +4074,14 @@ import {
 		commentModeCleanup = undefined;
 		commentAnchorCleanup?.();
 		commentAnchorCleanup = undefined;
+		commentLikesCleanup?.();
+		commentLikesCleanup = undefined;
 		commentSentimentsCleanup?.();
 		commentSentimentsCleanup = undefined;
 		commentModerationOverlayCleanup?.();
 		commentModerationOverlayCleanup = undefined;
+		inlineImagesCleanup?.();
+		inlineImagesCleanup = undefined;
 		commentPresentationCleanup?.();
 		commentPresentationCleanup = undefined;
 		activeRoot = undefined;
@@ -3709,9 +4126,6 @@ import {
 				return;
 			}
 
-			// Disable Waline's built-in image button. Its default uploader embeds files as
-			// Base64 in the comment body, which can exceed the configured word limit even
-			// for very small screenshots.
 			const mobile = window.matchMedia("(max-width: 580px)").matches;
 			const emoji = Array.isArray(config.emoji)
 				? config.emoji.map((source: unknown) =>
@@ -3722,20 +4136,32 @@ import {
 				: config.emoji;
 			// Keep the reference sticker set local so opening it needs no CDN request.
 			if (mobile && Array.isArray(emoji)) {
-				const bilibili = emoji.findIndex(
-					(source) =>
-						typeof source === "string" && source.endsWith("/bilibili"),
-				);
-				if (bilibili > 0) emoji.unshift(...emoji.splice(bilibili, 1));
+				for (const suffix of ["/bilibili", "/younuo", "/anbao"]) {
+					const index = emoji.findIndex(
+						(source) => typeof source === "string" && source.endsWith(suffix),
+					);
+					if (index > 0) emoji.unshift(...emoji.splice(index, 1));
+				}
 			}
 			const runtimeConfig = {
 				...config,
 				emoji,
 				...(isLocalPreview ? { pageview: false } : {}),
 			};
+			// Waline loads the entire picker with Promise.all. Start with local
+			// packs so an unavailable external manifest cannot hide the toolbar.
+			const isRemote = (source: unknown) =>
+				typeof source === "string" && /^(?:https?:)?\/\//iu.test(source);
+			let inlineImages: ReturnType<typeof setupWalineInlineImages> | undefined;
 			const instance = init({
 				...runtimeConfig,
-				imageUploader: false,
+				emoji: Array.isArray(emoji)
+					? emoji.filter((source: unknown) => !isRemote(source))
+					: emoji,
+				imageUploader: async (file: File) => {
+					if (!inlineImages) throw new Error("评论框正在加载，请稍后重试。");
+					return inlineImages.upload(file);
+				},
 				el: root,
 			});
 			if (generation !== initGeneration || pendingRoot !== root) {
@@ -3746,9 +4172,21 @@ import {
 			activeInstance = instance;
 			activeRoot = root;
 			root.dataset.walineReady = "true";
+			inlineImages = setupWalineInlineImages(root, compressCommentImage);
+			inlineImagesCleanup = inlineImages.cleanup;
+			commentWordLimitCleanup = setupCommentWordLimit(root);
 			avatarPreviewCleanup = setupAvatarPreview(root);
 			pickerPositionCleanup = setupPickerPositioning(root);
-			emojiFallbackCleanup = setupEmojiFallback(root, runtimeConfig.emoji);
+			emojiLoadingCleanup = setupWalineEmojiLoading(root);
+			emojiFallbackCleanup = setupEmojiFallback(root, emoji, (packs) => {
+				if (!Array.isArray(emoji) || !Array.from(packs.keys()).some(isRemote))
+					return;
+				const available = emoji.flatMap((source) =>
+					typeof source === "string" ? (packs.get(source) ?? []) : [source],
+				);
+				if (available.length)
+					instance?.update({ path: config.path, emoji: available });
+			});
 			lottiePickerCleanup = setupLottieEmojiPicker(root);
 			lottieCommentsCleanup = setupLottieComments(root);
 			replyCollapseCleanup = setupReplyCollapse(root);
@@ -3757,8 +4195,14 @@ import {
 			commentHintCleanup = setupCommentHint(root);
 			commentModeCleanup = setupCommentMode(root);
 			commentAnchorCleanup = setupCommentAnchorNavigation(root);
+			if (serviceConfig.walineLikeStatus) {
+				commentLikesCleanup = setupWalineCommentLikes(root, config.serverURL);
+			}
 			commentSentimentsCleanup = setupCommentSentiments(root);
-			commentModerationOverlayCleanup = setupCommentModerationOverlay(root);
+			commentModerationOverlayCleanup = setupCommentModerationOverlay(
+				root,
+				inlineImages.expandComment,
+			);
 		} catch (error) {
 			delete root.dataset.walineReady;
 			if (pendingRoot === root) teardownWaline();
@@ -3776,7 +4220,8 @@ import {
 		const shouldLoadPageviewEarly =
 			!isLocalPreview && config?.pageview === true;
 		const target = root.closest<HTMLElement>("#post-comments") || root;
-		if (observedTarget === target) return;
+		// A reply link can arrive while the off-screen thread is still lazy.
+		if (observedTarget === target && !window.location.hash) return;
 
 		disconnectRootObserver();
 		if (
@@ -3843,10 +4288,12 @@ import {
 	const startFriendApplication = (root: HTMLElement) => {
 		applicationCleanup?.();
 		delete root.dataset.friendsApplicationPending;
-		root.previousElementSibling?.matches("[data-friends-application-error]") && root.previousElementSibling.remove();
+		root.previousElementSibling?.matches("[data-friends-application-error]") &&
+			root.previousElementSibling.remove();
 		const status = document.createElement("p");
 		status.setAttribute("role", "status");
-		status.style.cssText = "padding: .75rem 0; color: var(--content-meta); font-size: .875rem";
+		status.style.cssText =
+			"padding: .75rem 0; color: var(--content-meta); font-size: .875rem";
 		status.textContent = "正在加载评论区和申请模板…";
 		root.before(status);
 		let timeout: number | undefined;
@@ -3873,9 +4320,13 @@ import {
 			}
 			cleanup();
 			if (window.location.hash === "#post-comments") {
-				root.closest<HTMLElement>("#post-comments")?.scrollIntoView({ behavior: "instant", block: "start" });
+				root
+					.closest<HTMLElement>("#post-comments")
+					?.scrollIntoView({ behavior: "instant", block: "start" });
 				if (window.matchMedia("(max-width: 580px)").matches) {
-					document.querySelector<HTMLButtonElement>(".waline-mobile-comment-entry")?.click();
+					document
+						.querySelector<HTMLButtonElement>(".waline-mobile-comment-entry")
+						?.click();
 				}
 			}
 		};
@@ -3889,7 +4340,9 @@ import {
 		window.setTimeout(fillEditor, 0);
 	};
 	document.addEventListener("waline:friend-application", () => {
-		const root = document.querySelector<HTMLElement>("#post-comments [data-waline-root]");
+		const root = document.querySelector<HTMLElement>(
+			"#post-comments [data-waline-root]",
+		);
 		if (root) startFriendApplication(root);
 	});
 	const pendingApplicationRoot = document.querySelector<HTMLElement>(
@@ -3901,5 +4354,5 @@ import {
 	document.addEventListener("astro:page-load", scheduleWalineInit);
 	document.addEventListener("swup:contentReplaced", scheduleWalineInit);
 	document.addEventListener("swup:page:view", scheduleWalineInit);
-	document.addEventListener("hashchange", scheduleWalineInit);
+	window.addEventListener("hashchange", scheduleWalineInit);
 })();

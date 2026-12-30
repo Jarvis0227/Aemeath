@@ -1,7 +1,7 @@
 ---
 import { getEntry, render } from "astro:content";
 import Markdown from "@components/common/Markdown.astro";
-import { Icon } from "astro-icon/components";
+import Icon from "@/components/common/SiteIcon.astro";
 import ImageWrapper from "@/components/common/ImageWrapper.astro";
 import { getEnabledFriends, profileConfig, siteConfig } from "@/config";
 import { serviceConfig } from "@/config/serviceConfig";
@@ -31,55 +31,26 @@ for (const entry of blogChangelogEntries) {
 	);
 }
 
-const aboutChangelogMilestones = [
-	{
-		version: "V1.0.0",
-		title: "博客从零上线",
-		summary: "记录建站流程，确定博客内容方向与维护方式。",
-	},
-	{
-		version: "V2.0.0",
-		title: "朋友圈接入友链 RSS",
-		summary: "聚合友链 RSS，开始在朋友圈查看其他博客更新。",
-	},
-	{
-		version: "V4.0.0",
-		title: "重做首页与侧栏",
-		summary: "重构页面切换、个人资料卡和侧栏，补充账单页与外观设置。",
-	},
-	{
-		version: "V4.1.0",
-		title: "重做个人主页与博客历程",
-		summary: "整理个人介绍、开源项目和站点里程碑，并重做更新日志的浏览方式。",
-	},
-] as const;
-
-const aboutChangelogEntries = aboutChangelogMilestones.flatMap((milestone) => {
-	const entry = blogChangelogEntries.find(
-		(item) => item.version === milestone.version,
-	);
-	if (!entry) return [];
-
+const aboutChangelogEntries = blogChangelogEntries.slice(0, 4).map((entry) => {
 	const anchor =
 		changelogDateCounts.get(entry.date) === 1
 			? `blog-changelog-${entry.date}`
 			: `blog-changelog-${entry.date}-${entry.version.toLowerCase().replaceAll(".", "-")}`;
 
-	return [
-		{
-			...entry,
-			title: milestone.title,
-			summary: milestone.summary,
-			month: entry.date.slice(0, 7).replace("-", "."),
-			href: `/blog-changelog/#${anchor}`,
-		},
-	];
+	return {
+		...entry,
+		month: entry.date.slice(0, 7).replace("-", "."),
+		href: `/blog-changelog/#${anchor}`,
+	};
 });
 
-const personalProjects: { title: string; description: string; tags: string[]; tone: string; icon: string }[] = [];
+const personalProjects = [
+	{ title: "七张明信片", description: "把半年的手记做成一册可以翻阅的月刊。", tags: ["插画", "动画"], tone: "gold", icon: "material-symbols:menu-book-rounded" },
+	{ title: "窗边的十二分钟", description: "用表格、公式和一小段程序，算出一场雨的节奏。", tags: ["Markdown", "JavaScript"], tone: "mint", icon: "material-symbols:terminal-rounded" },
+];
 
-const interests: string[] = [];
-const stack: string[] = [];
+const interests = ["随笔", "插画", "摄影", "网页设计"];
+const stack = ["Astro", "Svelte", "TypeScript", "Pagefind"];
 const serverStatusEndpoint = serviceConfig.serverStatusUrl;
 const serverStats = [
 	{
@@ -114,13 +85,6 @@ const serverStats = [
 ---
 
 <MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
-	<!--
-		ABOUT DESIGN CONTRACT
-		THESIS: 用 GitHub profile / README 的信息秩序呈现朝朝听雨，而不是再造一个独立的壁纸英雄页。
-		WORLD: 轻量边框、标签、状态行与项目列表；蓝色代表本站，金色代表被认真打磨的项目，薄荷色代表 RSS 连接。
-		FIRST VIEWPORT: 先看到头像、身份、简介与行动入口，再看到 README 标签页与置顶项目。
-		FINISH: 桌面双栏，手机单列；所有项目、友链与朋友圈入口保持可触达。
-	-->
 	<section class="github-profile" aria-labelledby="about-title">
 		<header class="profile-header card-base onload-animation">
 			<div class="profile-header__main">
@@ -146,7 +110,7 @@ const serverStats = [
 					<p class="profile-lead">{profileConfig.bio}</p>
 					<div class="profile-status" aria-label="当前状态">
 						<span class="profile-status__dot"></span>
-						<span>请填写自己的介绍与当前状态</span>
+						<span>正在收集下一期月刊的素材</span>
 					</div>
 				</div>
 			</div>
@@ -206,7 +170,7 @@ const serverStats = [
 					<header class="profile-section-heading">
 						<div>
 							<p class="profile-section-kicker">MY PROJECTS</p>
-							<h2 id="personal-projects-title">本人项目</h2>
+							<h2 id="personal-projects-title">写作项目</h2>
 						</div>
 						<span class="profile-section-note">持续迭代中</span>
 					</header>
@@ -224,15 +188,15 @@ const serverStats = [
 							</article>
 						))}
 					</div>
-					<p class="project-continuation">暂无项目，请在关于页面添加自己的项目。</p>
+					<p class="project-continuation"><a href="/archive/">去归档阅读作品 →</a></p>
 				</section>
 
 				<section class="profile-panel card-base profile-foundation-panel" aria-labelledby="profile-foundation-title">
 					<header class="profile-section-heading">
 						<h2 id="profile-foundation-title">站在巨人的肩膀上</h2>
-						<span class="profile-section-note">页面加载 · GitHub API</span>
+						<span class="profile-section-note">开源致谢</span>
 					</header>
-					<p class="profile-foundation-copy">我的博客源码开源在 Aemeath。本站基于 CuteLeaf 的 Firefly 主题继续二次创作，也在这里向原作者致谢。</p>
+					<p class="profile-foundation-copy">感谢为这些开源项目编写代码、整理文档和反馈问题的朋友们。</p>
 					<Markdown class="profile-foundation-list">
 						<OpenSourceContent />
 					</Markdown>
@@ -246,7 +210,7 @@ const serverStats = [
 						<Icon is:inline name="material-symbols:explore-rounded" aria-hidden="true" />
 						<h2 id="interests-title">正在关注</h2>
 					</header>
-					<p>请填写自己的兴趣和关注方向。</p>
+					<p>平时写些小事，偶尔也记录搭建博客的过程。</p>
 					<div class="chip-list">
 						{interests.map((item) => <span>{item}</span>)}
 					</div>
@@ -269,13 +233,14 @@ const serverStats = [
 						<h2 id="connect-title">保持联系</h2>
 					</header>
 					<div class="profile-connect-list">
-						<a href="https://github.com/Jarvis0227" target="_blank" rel="noopener noreferrer"><Icon is:inline name="fa7-brands:github" aria-hidden="true" /><span>GitHub</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
-						<span>请在 profileConfig.ts 中添加自己的社交链接。</span>
+						{profileConfig.links.filter((link) => !link.url.startsWith("copy:")).map((link) => (
+							<a href={link.url}><Icon is:inline name={link.icon} aria-hidden="true" /><span>{link.name}</span></a>
+						))}
 
 					</div>
 				</section>
 
-				<section class="profile-panel profile-side-panel profile-server-panel card-base" aria-labelledby="server-title" data-server-metrics data-server-endpoint={serverStatusEndpoint}>
+				{serverStatusEndpoint && <section class="profile-panel profile-side-panel profile-server-panel card-base" aria-labelledby="server-title" data-server-metrics data-server-endpoint={serverStatusEndpoint}>
 					<header class="profile-side-heading profile-server-heading">
 						<Icon is:inline name="material-symbols:cloud-outline" aria-hidden="true" />
 						<h2 id="server-title">服务器状态</h2>
@@ -295,7 +260,7 @@ const serverStats = [
 						))}
 					</div>
 					<p class="profile-side-note server-note" data-server-note>实时刷新 · 每 1 秒更新一次</p>
-				</section>
+				</section>}
 
 				<section class="profile-panel profile-side-panel card-base profile-mini-history" aria-labelledby="profile-history-title">
 					<header class="profile-side-heading">
@@ -900,7 +865,7 @@ const serverStats = [
 	:global(.profile-markdown h2) {
 		margin: 1.45rem 0 0.55rem;
 		color: var(--text-color);
-		font-family: "KaiTi", "STKaiti", var(--font-lxgw-wenkai), serif;
+		font-family: var(--font-active-sans);
 		font-size: 1.16rem;
 		font-weight: 780;
 		letter-spacing: 0.01em;
@@ -911,7 +876,7 @@ const serverStats = [
 	:global(.profile-markdown h3) {
 		margin: 0.9rem 0 0.35rem;
 		color: var(--text-color);
-		font-family: "KaiTi", "STKaiti", var(--font-lxgw-wenkai), serif;
+		font-family: var(--font-active-sans);
 		font-size: 1rem;
 		font-weight: 760;
 		letter-spacing: 0.01em;

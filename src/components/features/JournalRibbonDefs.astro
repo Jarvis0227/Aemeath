@@ -1,0 +1,47 @@
+<!-- The five ribbons share one set of woven edges, stitches and decorative motifs. -->
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+	<defs>
+		<path id="journal-r" d="M1 0H99V246Q99 251 95 249L50 226 5 249Q1 251 1 246Z"/>
+		<linearGradient id="journal-l">
+			<stop stop-color="#431628" stop-opacity=".39"/>
+			<stop offset=".032" stop-color="#fff" stop-opacity=".83"/>
+			<stop offset=".06" stop-color="#fff" stop-opacity=".07"/>
+			<stop offset=".12" stop-color="#4b2304" stop-opacity=".12"/>
+			<stop offset=".145" stop-color="#fff" stop-opacity=".16"/>
+			<stop offset=".31" stop-color="white" stop-opacity=".29"/>
+			<stop offset=".61" stop-color="#fff" stop-opacity=".035"/>
+			<stop offset=".83" stop-color="#38092a" stop-opacity=".082"/>
+			<stop offset=".875" stop-color="white" stop-opacity=".01"/>
+			<stop offset=".945" stop-color="#fff" stop-opacity=".28"/>
+			<stop offset=".982" stop-color="#6a1b19" stop-opacity=".24"/>
+			<stop offset="1" stop-color="#401210" stop-opacity=".45"/>
+		</linearGradient>
+		<linearGradient id="journal-g" x1=".1" y1=".1" x2=".35" y2="1">
+			<stop offset=".2" stop-color="#37202b" stop-opacity=".25"/>
+			<stop offset=".39" stop-color="#fff" stop-opacity=".15"/>
+			<stop offset=".55" stop-color="#fff" stop-opacity=".03"/>
+			<stop offset=".71" stop-color="#fff" stop-opacity=".19"/>
+			<stop offset=".93" stop-color="#572227" stop-opacity=".07"/>
+			<stop offset="1" stop-color="#fff" stop-opacity=".21"/>
+		</linearGradient>
+		<pattern id="journal-tw" width="5" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
+			<path d="M0 1h5M0 4h5" stroke="#432324" stroke-opacity=".16" stroke-width="1.2"/>
+			<path d="M0 2h2.5M2.5 5H5" stroke="#fff" stroke-opacity=".47" stroke-width="1.2"/>
+			<path d="M2.5 0v6" stroke="#fff" stroke-opacity=".16"/>
+		</pattern>
+		<path id="journal-seam" d="M9 0V237L50 216 91 237V0"/>
+		<path id="journal-leaf" d="M15 201Q18 195 26 200Q22 205 15 201M31 199Q22 195 26 188Q33 192 31 199M32 204Q24 205 24 211Q31 211 32 204M38 200Q30 196 35 192Q40 195 38 200"/>
+		<g id="journal-sprig">
+			<path d="M50 202Q24 203 17 196M50 202Q76 203 83 196" stroke="currentColor" stroke-width="1.9" fill="none"/>
+			<use href="#journal-leaf"/>
+			<use href="#journal-leaf" transform="translate(100 0) scale(-1 1)"/>
+		</g>
+		<path id="journal-heart" d="M0 6C-3 3-10-1-7-5Q-4-9 0-5Q5-9 7-5C10-1 3 3 0 6Z"/>
+		<path id="journal-star" d="m0-9 2.6 5.6 6.1.6-4.5 4.4L5.5 8 0 5-5.5 8l1.3-6.4-4.5-4.4 6.1-.6Z"/>
+		<g id="journal-flower">
+			{[0, 72, 144, 216, 288].map((deg) => <ellipse cy="-5" rx="3.5" ry="4.5" transform={`rotate(${deg})`}/>)}
+			<circle r="2.8" fill="#f8be4a"/>
+		</g>
+		<path id="journal-shine" d="M0-10Q1-2 8 0Q1 1.5 0 10Q-1 1.5-8 0Q-1-2 0-10Z"/>
+	</defs>
+</svg>

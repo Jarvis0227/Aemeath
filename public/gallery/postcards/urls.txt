@@ -1,0 +1,7 @@
+/assets/images/wallpaper/wallpaper-03.webp
+/assets/images/wallpaper/wallpaper-06.webp
+/assets/images/wallpaper/wallpaper-17.webp
+/assets/images/wallpaper/wallpaper-15.webp
+/assets/images/wallpaper/wallpaper-10.webp
+/assets/images/wallpaper/wallpaper-08.webp
+/assets/images/wallpaper/wallpaper-09.webp

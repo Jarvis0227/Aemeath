@@ -1,0 +1,157 @@
+---
+import { getEnabledFriends } from "@/config";
+
+interface Props {
+	site: string;
+	label: string;
+	href?: string;
+	tone?: "pink" | "gold" | "teal" | "coral";
+}
+
+const { site, label, href = site, tone = "gold" } = Astro.props;
+const friend = getEnabledFriends().find((item) => item.siteurl === site);
+const tooltipId = `friend-mention-${crypto.randomUUID()}`;
+---
+
+{friend ? (
+	<span class="article-friend" data-tone={tone}>
+		<a href={href} target="_blank" rel="noopener noreferrer" aria-describedby={tooltipId}>{label}</a>
+		<span class="article-friend__card not-prose" id={tooltipId} role="tooltip">
+			<img src={friend.imgurl} alt="" width="44" height="44" loading="lazy" referrerpolicy="no-referrer" />
+			<span class="article-friend__copy">
+				<strong>{friend.title}</strong>
+				<span class="article-friend__tags">{friend.tags?.join(" · ")}</span>
+				<span>{friend.desc}</span>
+			</span>
+		</span>
+	</span>
+) : <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>}
+
+<style>
+	.article-friend {
+		--friend-accent: #f2cb71;
+		--friend-ink: #a16d18;
+		--friend-dark-ink: #ffe3a3;
+		position: relative;
+		display: inline-block;
+	}
+	.article-friend[data-tone="pink"] {
+		--friend-accent: #f4a9c7;
+		--friend-ink: #c34f7c;
+		--friend-dark-ink: #ffc4dd;
+	}
+	.article-friend[data-tone="teal"] {
+		--friend-accent: #78cec7;
+		--friend-ink: #146d65;
+		--friend-dark-ink: #a5eee8;
+	}
+	.article-friend[data-tone="coral"] {
+		--friend-accent: #ff9d76;
+		--friend-ink: #a44a2c;
+		--friend-dark-ink: #ffa8a0;
+	}
+	:global(.dark) .article-friend {
+		--friend-ink: var(--friend-dark-ink);
+	}
+	.article-friend > a {
+		padding: 0.08em;
+		border-radius: 0.18em;
+		background: color-mix(in srgb, var(--friend-accent) 10%, var(--card-bg));
+		color: var(--friend-ink);
+		font-weight: 700;
+		text-decoration: underline wavy color-mix(in srgb, var(--friend-accent) 65%, transparent);
+		text-underline-offset: 0.22em;
+	}
+	.article-friend > a:focus-visible {
+		outline: 2px solid var(--friend-accent);
+		outline-offset: 3px;
+	}
+	.article-friend__card {
+		position: absolute;
+		z-index: 40;
+		top: calc(100% + 0.4rem);
+		left: 0;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		box-sizing: border-box;
+		width: min(17rem, var(--friend-card-available-width, calc(100vw - 2rem)));
+		padding: 0.75rem;
+		border: 1px solid color-mix(in srgb, var(--friend-accent) 45%, var(--line-divider));
+		border-radius: 0.8rem;
+		background: var(--card-bg);
+		box-shadow: 0 0.45rem 1.2rem color-mix(in srgb, var(--friend-accent) 10%, transparent);
+		color: var(--text-color);
+		font-size: 0.78rem;
+		line-height: 1.5;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition: opacity 150ms ease, visibility 150ms ease;
+	}
+	.article-friend:hover .article-friend__card,
+	.article-friend:focus-within .article-friend__card,
+	.article-friend[data-touched] .article-friend__card {
+		opacity: 1;
+		visibility: visible;
+	}
+	.article-friend__card img {
+		flex: 0 0 44px;
+		width: 44px;
+		height: 44px;
+		margin: 0;
+		border: 2px solid color-mix(in srgb, var(--friend-accent) 40%, transparent);
+		border-radius: 50%;
+		object-fit: cover;
+	}
+	.article-friend__copy {
+		display: grid;
+		gap: 0.12rem;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.article-friend__copy strong {
+		color: var(--friend-ink);
+		font-size: 0.88rem;
+	}
+	.article-friend__tags {
+		color: var(--content-meta);
+		font-size: 0.7rem;
+	}
+</style>
+
+<script>
+	const positionFriendCard = (event: Event) => {
+		if (!(event.target instanceof Element)) return;
+		const mention = event.target.closest<HTMLElement>(".article-friend");
+		const card = mention?.querySelector<HTMLElement>(".article-friend__card");
+		if (!mention || !card) return;
+
+		let leftEdge = 16;
+		let rightEdge = document.documentElement.clientWidth - 16;
+		for (let parent = mention.parentElement; parent; parent = parent.parentElement) {
+			if (getComputedStyle(parent).overflowX === "visible") continue;
+			const left = parent.getBoundingClientRect().left + parent.clientLeft;
+			leftEdge = Math.max(leftEdge, left + 8);
+			rightEdge = Math.min(rightEdge, left + parent.clientWidth - 8);
+		}
+
+		card.style.setProperty("--friend-card-available-width", `${Math.max(0, rightEdge - leftEdge)}px`);
+		const { left } = mention.getBoundingClientRect();
+		const cardLeft = Math.max(leftEdge, Math.min(left, rightEdge - card.offsetWidth));
+		card.style.left = `${cardLeft - left}px`;
+	};
+	document.addEventListener("pointerover", positionFriendCard);
+	document.addEventListener("focusin", positionFriendCard);
+	document.addEventListener("click", (event) => {
+		if (!(event.target instanceof Element)) return;
+		const mention = event.target.closest<HTMLElement>(".article-friend");
+		const open = document.querySelector<HTMLElement>(".article-friend[data-touched]");
+		if (open !== mention) open?.removeAttribute("data-touched");
+		if (event instanceof PointerEvent && event.pointerType === "touch" && mention && mention !== open) {
+			event.preventDefault();
+			mention.setAttribute("data-touched", "");
+			positionFriendCard(event);
+		}
+	});
+</script>

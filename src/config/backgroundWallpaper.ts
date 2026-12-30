@@ -20,11 +20,30 @@ const wutheringWavesWallpaperImages = [
 	...importedWutheringWavesImages,
 ];
 const otherWallpaperImages = originalWallpaperImages.slice(1);
-const desktopWallpaperImages = [
+const summerWallpaper = "/assets/images/wallpaper/wallpaper-summer-wide.webp";
+const originalSummerWallpaper = originalWallpaperImages[2];
+// The boot preload and the settings panel must resolve saved sources identically.
+export const wallpaperReplacements: Readonly<Record<string, string>> = {
+	[originalSummerWallpaper]: summerWallpaper,
+};
+const remainingWallpaperImages = otherWallpaperImages.filter(
+	(source) => source !== originalSummerWallpaper,
+);
+
+// Older preferences stored indices in this order.
+export const legacyDesktopWallpaperImages: readonly string[] = [
 	homepageWallpaper,
 	alternateHomepageWallpaper,
 	...wutheringWavesWallpaperImages,
 	...otherWallpaperImages,
+];
+
+const desktopWallpaperImages = [
+	homepageWallpaper,
+	alternateHomepageWallpaper,
+	summerWallpaper,
+	...wutheringWavesWallpaperImages,
+	...remainingWallpaperImages,
 ];
 
 const mobileOnlyWutheringWavesImages = Array.from(
@@ -32,11 +51,13 @@ const mobileOnlyWutheringWavesImages = Array.from(
 	(_, index) =>
 		`/assets/images/wallpaper/wallpaper-mobile-${String(index + 1).padStart(2, "0")}.webp`,
 );
+// Pair the first desktop slide with portrait art, even when explicitly selected.
+export const defaultMobileWallpaper: string = mobileOnlyWutheringWavesImages[0];
 const mobileWallpaperImages = [
- mobileHomepageWallpaper,
- ...mobileOnlyWutheringWavesImages,
+	mobileHomepageWallpaper,
+	...mobileOnlyWutheringWavesImages,
 	...wutheringWavesWallpaperImages,
-	...otherWallpaperImages,
+	...remainingWallpaperImages,
 ];
 
 export const backgroundWallpaper: BackgroundWallpaperConfig = {
@@ -142,9 +163,9 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 		waves: {
 			enable: {
 				// 桌面端是否启用水波纹动画效果
-				desktop: true,
+				desktop: false,
 				// 移动端是否启用水波纹动画效果
-				mobile: true,
+				mobile: false,
 			},
 			// 是否允许用户通过控制面板切换水波纹动画
 			switchable: true,
@@ -164,8 +185,8 @@ export const backgroundWallpaper: BackgroundWallpaperConfig = {
 		},
 		// 壁纸轮播配置，横幅壁纸和全屏壁纸共享，仅在配置多张图片时生效
 		carousel: {
-			// 普通模式默认自动轮播；国庆模式由主题状态覆盖为关闭
-			enable: true,
+			// 默认停留在树荫下的夏日原画，保留访客手动开启轮播的选择。
+			enable: false,
 			// 轮播切换间隔（毫秒）
 			interval: 5000,
 			// 过渡效果: 'fade' 渐变 | 'zoom' 缩放 | 'slide' 滑动 | 'kenburns' 旋转木马

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>十二月刊 · 年度手记</title>
+<meta name="description" content="一封写给未来的信，七篇从六月到十二月的手记。">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Cpath d='M25 2Q58 45 25 47Q-8 45 25 2'/%3E%3Ccircle cx='30' cy='32' r='7' fill='white'/%3E%3C/svg%3E">
+<meta name="robots" content="noindex"><link rel="stylesheet" href="opening.css?v=reader">
+</head>
+<body>
+<div id="track"></div>
+<section id="prelude" aria-label="十二月刊开场">
+ <div class="veil"></div>
+ <canvas aria-hidden="true"></canvas>
+ <p class="greet">欢迎翻开这本<strong>年度手记</strong>。</p>
+ <p class="annual">从六月的树荫，到十二月的车站，<br>一路攒了<strong>七张明信片</strong>。</p>
+ <p class="subject">主题是</p>
+ <div class="scroll-hint">
+   <svg aria-hidden="true" viewBox="0 0 22 34" fill="none" stroke="currentColor" stroke-width="1.45">
+    <rect x="1.5" y="1.5" width="19" height="30" rx="9.5"/><path d="M11 8v5" stroke-linecap="round" stroke-width="2.3"/>
+   </svg>
+   <span>向下滚动</span><span>向上滑动</span>
+  </div>
+</section>
+<div id="viewport">
+<header>
+ <button id="menu" aria-haspopup="dialog" aria-controls="catalog" aria-label="手记目录">
+  <b>手记目录</b>
+  <svg aria-hidden="true" viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="2.5"><g><path d="M1 5H27M1 12H21M1 19H15"/><path d="M19 19H26" stroke="var(--flame)"/></g></svg>
+ </button>
+</header>
+<button id="mascot" aria-label="跟着站点吉祥物翻手记" aria-controls="catalog" aria-haspopup="dialog"><img draggable="false" alt=""><i></i></button>
+<main aria-busy="true" id="stage" aria-label="过去、最近、未来，十二月刊">
+ <div class="cyanotype" aria-hidden="true"><div class="scope"></div><div class="scope cross"></div><i></i></div>
+ <div id="intertitle" aria-hidden="true"><strong></strong><span></span></div>
+ <div id="keepsakes" aria-hidden="true"></div>
+ <div id="print"><form id="writing" autocomplete="off" novalidate inert>
+   <label for="years">我想等</label>
+   <input id="years" aria-label="写下想等待的年数" aria-describedby="question" inputmode="decimal" enterkeyhint="done" maxlength="10" spellcheck="false" placeholder="？">
+   <span>年。</span>
+  </form><div id="credit">年度手记 · 2026 年 12 月</div></div>
+ <div id="lastword" inert>
+   <div id="guess">过多少年，再拆开这封信？</div>
+   <div id="hint-row">
+   <label for="years" id="question" role="status">在上面的空格填个数字</label>
+   <button type="submit" id="answer" form="writing">写好了
+    <svg viewBox="0 0 28 24" width="23" height="20" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true"><path d="M2 10 26 2 18 22 12 15 26 2 9 13ZM9 13 9 20 13 16"/></svg>
+   </button>
+   </div>
+   <div id="reply" role="status" aria-live="polite"></div>
+  </div>
+ <canvas id="reel" aria-hidden="true"></canvas><canvas id="backup" aria-hidden="true" hidden></canvas>
+ <canvas id="air" aria-hidden="true"></canvas>
+ <section id="opening">
+  <div class="issue-year">十二月刊 <i></i> 2026</div>
+  <h1 aria-label="过去，最近，未来"><span>过去<i>、</i></span><span>最近<i>、</i></span><span>未来<i>。</i></span></h1>
+  <p>写给十年后，还会打开这个网址的我。</p>
+  <div class="scroll-hint">
+   <svg aria-hidden="true" viewBox="0 0 22 34" fill="none" stroke="currentColor" stroke-width="1.45">
+    <rect x="1.5" y="1.5" width="19" height="30" rx="9.5"/><path d="M11 8v5" stroke-linecap="round" stroke-width="2.3"/>
+   </svg>
+   <span>向下滚动</span><span>向上滑动</span>
+  </div>
+ </section>
+ <article id="chapter">
+  <div class="dateline"><span></span><i></i><b></b></div>
+  <h2></h2>
+  <div class="copy"></div>
+  <button id="story"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/><circle cx="12" cy="12" r="4"/></svg><span>手记与出处</span></button>
+ </article>
+ <div id="contact" aria-label="七个月的手记"></div>
+ <div id="load">正在冲洗<span>　·　</span>十二月刊</div>
+</main>
+<footer>
+ <button id="previous" aria-label="上一章"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5.75 3.75 12 10 18.25M4.5 12h15.75"/></svg></button>
+ <nav id="progress" aria-label="月份进度">
+  <div id="marks" aria-hidden="true"></div>
+  <div class="route" aria-hidden="true">
+   <span class="paper-flight">
+    <svg viewBox="0 0 88 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+     <path class="trail" d="M1 15C21 26 47 17 41 10C34 2 24 25 60 15" stroke-dasharray="2 3" stroke-width="1.25"/>
+     <g stroke-width="1.35">
+      <path d="M62 9 85 2 75 22l-4-8-9-5Z" fill="currentColor" fill-opacity=".15"/>
+      <path d="M62 9 85 2 68 12Z" fill="currentColor" fill-opacity=".66"/>
+      <path d="m85 2-14 12-3 5v-7l17-10Z"/>
+     </g>
+    </svg>
+   </span>
+  </div>
+  <input aria-label="阅读进度" type="range" min="0" max="10000" step="1" value="0">
+ </nav>
+ <button id="next" aria-label="下一章">
+  <svg class="forward" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5.75 20.25 12 14 18.25M19.5 12H3.75"/></svg>
+  <span>正文</span>
+ </button>
+</footer>
+</div>
+<dialog id="book" aria-labelledby="note-title">
+ <div class="article">
+  <figure>
+   <button id="flip" aria-pressed="false"><img draggable="false" alt=""><img class="back" draggable="false" alt=""></button>
+   <figcaption><span></span><button id="turnCard"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 12a9 9 0 0116-5l2 3V3M21 10h-7M21 12a9 9 0 01-16 5l-2-3v7M3 14h7"/></svg><b>翻到背面</b></button></figcaption>
+  </figure>
+  <section class="words"><div class="eyebrow"></div><h2 id="note-title"></h2><div class="paragraphs"></div><div class="links"></div>
+
+  </section>
+ </div>
+ <div class="paging"><button id="prevStory" aria-label="上一篇"><svg viewBox="0 0 32 32"><path d="M20 6 10 16 20 26"/></svg></button><span></span><button id="nextStory" aria-label="下一篇"><svg viewBox="0 0 32 32"><path d="M12 6 22 16 12 26"/></svg></button></div>
+ <button class="x" aria-label="合上手记"></button>
+</dialog>
+<dialog id="catalog" aria-labelledby="cat-title">
+ <div class="cat-wrap"><div class="intro"><small>十二月刊　 /　 2026</small><h2 id="cat-title">过去、最近、未来</h2><p>每月写一张明信片。<br>回头看，正好连成一段旅程。</p><button id="readAll">从六月读起</button></div><div id="chapters"></div></div>
+ <button class="x" aria-label="合上目录"></button>
+</dialog>
+
+<noscript>请允许浏览器执行 JavaScript 来浏览本期画册。</noscript>
+<script src="issue.js"></script><script src="opening.js?v=reader"></script>
+</body></html>

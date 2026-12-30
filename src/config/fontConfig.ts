@@ -21,7 +21,28 @@
  * 本地字体子集化：在 fontConfig.subsetFonts 中添加对应 cssVariable 的配置，
  * 构建时脚本会自动扫描页面字符并生成轻量 woff2 子集。
  */
+import interUnicode from "@fontsource/inter/unicode.json";
+import jetbrainsMonoUnicode from "@fontsource/jetbrains-mono/unicode.json";
+import zenMaruGothicUnicode from "@fontsource/zen-maru-gothic/unicode.json";
 import type { FontDefinition, FontSelectionConfig } from "@/types/fontConfig";
+
+// 字体随 pnpm 依赖安装，开发和构建均从本地读取，不依赖字体 CDN。
+function bundledFontVariants(
+	font: string,
+	weights: number[],
+	subsets: Record<string, string>,
+) {
+	return Object.entries(subsets).flatMap(([subset, unicodeRange]) =>
+		weights.map((weight) => ({
+			src: [
+				`@fontsource/${font}/files/${font}-${subset}-${weight}-normal.woff2`,
+			],
+			weight,
+			style: "normal",
+			unicodeRange: unicodeRange.split(","),
+		})),
+	);
+}
 
 // ─── Astro Font API 字体定义 ───────────────────────────────
 // 适用于 Astro Font API 的字体配置，支持自动下载、缓存和优化加载
@@ -30,28 +51,37 @@ export const fontsList: FontDefinition[] = [
 	{
 		name: "Zen Maru Gothic",
 		cssVariable: "--font-zen-maru-gothic",
-		provider: "fontsource",
-		weights: ["300", "400", "500", "600", "700"],
-		styles: ["normal"],
-		subsets: ["latin", "cyrillic"],
+		provider: "local",
+		options: {
+			variants: bundledFontVariants("zen-maru-gothic", [300, 400, 500, 700], {
+				latin: zenMaruGothicUnicode.latin,
+				cyrillic: zenMaruGothicUnicode.cyrillic,
+			}),
+		},
 		fallbacks: ["sans-serif"],
 	},
 	{
 		name: "Inter",
 		cssVariable: "--font-inter",
-		provider: "fontsource",
-		weights: ["300", "400", "500", "600", "700"],
-		styles: ["normal"],
-		subsets: ["latin", "cyrillic"],
+		provider: "local",
+		options: {
+			variants: bundledFontVariants("inter", [300, 400, 500, 600, 700], {
+				latin: interUnicode.latin,
+				cyrillic: interUnicode.cyrillic,
+			}),
+		},
 		fallbacks: ["sans-serif"],
 	},
 	{
 		name: "JetBrains Mono",
 		cssVariable: "--font-jetbrains-mono",
-		provider: "fontsource",
-		weights: ["400", "700"],
-		styles: ["normal"],
-		subsets: ["latin", "cyrillic"],
+		provider: "local",
+		options: {
+			variants: bundledFontVariants("jetbrains-mono", [400, 700], {
+				latin: jetbrainsMonoUnicode.latin,
+				cyrillic: jetbrainsMonoUnicode.cyrillic,
+			}),
+		},
 		fallbacks: [
 			"ui-monospace",
 			"SFMono-Regular",

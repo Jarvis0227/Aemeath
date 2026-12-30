@@ -28,7 +28,7 @@ const {
 		const selected = siteThemeConfig.enabled
 			? (valid(requested) ? requested : valid(saved) ? saved : siteThemeConfig.defaultTheme)
 			: "aemeath";
-		root.dataset.siteTheme = selected;
+		if (root.dataset.siteTheme !== selected) root.dataset.siteTheme = selected;
 		if (selected !== "pure") {
 			document.querySelector('[name="astro-view-transitions-enabled"]')?.remove();
 			document.querySelector('[name="astro-view-transitions-fallback"]')?.remove();

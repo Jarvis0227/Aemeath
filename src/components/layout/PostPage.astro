@@ -91,6 +91,8 @@ const initialLayoutClass =
 </script>
 
 <script>
+  import "@/scripts/december-entry";
+
   // 动态布局切换脚本
   function initLayout() {
     const postListContainer = document.getElementById("post-list-container");
@@ -158,6 +160,7 @@ const initialLayoutClass =
     // Case 2: Same layout (e.g. Resize) - No animation, just refresh masonry
     if (currentLayout === layout) {
         if (layout === "grid" && masonryEnabled) {
+            postListContainer.classList.remove("post-grid-auto");
             applyMasonryLayout();
         }
         return;
@@ -321,184 +324,3 @@ const initialLayoutClass =
   // 立即执行一次（处理页面刷新）
   setTimeout(initLayout, 0);
 </script>
-
-<style is:global>
-  .post-grid-auto {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--post-card-min-width, 320px), 1fr));
-    gap: 1rem;
-  }
-
-  /* 移动端列表模式下缩小元数据 */
-  @media (max-width: 767px) {
-    .list-mode .post-meta-root {
-      transform: scale(0.72) !important;
-      transform-origin: top left !important;
-      margin-bottom: 0.25rem !important;
-      width: 139% !important;
-    }
-    .list-mode .post-meta.card-header-meta {
-      transform: scale(0.9) !important;
-      width: 111% !important;
-      margin-bottom: 0.5rem !important;
-      gap: 0.5rem !important;
-    }
-    .list-mode :global(.post-meta) {
-      margin-bottom: 0.25rem !important;
-      gap: 0.25rem !important;
-    }
-  }
-</style>
-
-<style>
-  /* 布局切换动画 */
-  #post-list-container {
-    /* 限制过渡属性为 opacity 和 transform，避免响应父元素位置变化 */
-    transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-                transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* 文章卡片的过渡动画 */
-  #post-list-container > :global(*) {
-    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-                transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* 布局切换时的动画效果 */
-  #post-list-container {
-    transition: opacity 0.2s ease-out, transform 0.2s ease-out;
-  }
-
-  #post-list-container.layout-switching {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  /* Grid Mode Customization */
-  #post-list-container.grid-mode :global(.post-card-wrapper) {
-    flex-direction: column-reverse !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-card-image) {
-    width: 100% !important;
-    position: relative !important;
-    top: auto !important;
-    right: auto !important;
-    bottom: auto !important;
-    border-radius: var(--radius-large) var(--radius-large) 0 0 !important;
-    /*aspect-ratio: 16/9 !important;*/
-  }
-
-  #post-list-container.grid-mode :global(.post-card-content) {
-    width: 100% !important;
-    padding: 0.9rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.no-cover .post-card-content) {
-    padding-right: 4.5rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-card-title) {
-    font-size: 1.08rem !important;
-    line-height: 1.5rem !important;
-    margin-bottom: 0.4rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-card-title::before) {
-    display: none !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-meta) {
-    margin-bottom: 0.4rem !important;
-    gap: 0.35rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-meta .text-xl) {
-    font-size: 1rem !important;
-    line-height: 1.25rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.meta-icon) {
-    width: 1.5rem !important;
-    height: 1.5rem !important;
-    margin-right: 0.25rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-meta .text-sm) {
-    font-size: 0.7rem !important;
-    line-height: 1rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.description) {
-    font-size: 0.82rem !important;
-    line-height: 1.45rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-card-image),
-  #post-list-container.grid-mode :global(.cover-image-container),
-  #post-list-container.grid-mode :global(.cover-image-container picture),
-  #post-list-container.grid-mode :global(.cover-image-container img) {
-    width: 100% !important;
-  }
-
-  #post-list-container.grid-mode :global(.cover-image-container img) {
-    height: 100% !important;
-    object-fit: cover !important;
-    object-position: center !important;
-  }
-
-  /* Preserve every cover's source ratio in previews and keep its full
-     content visible in both homepage layouts. */
-  #post-list-container.grid-mode :global(.post-card-wrapper.post-card-full-preview .cover-image-container img) {
-    object-fit: contain !important;
-    object-position: center !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-card-wrapper.post-card-full-preview .post-card-image) {
-    aspect-ratio: 2 / 1 !important;
-  }
-
-  /* Monthly covers stay fully visible when readers switch the homepage to list mode. */
-  #post-list-container.list-mode :global(.post-card-wrapper.has-monthly-badge .cover-image-container img) {
-    object-fit: contain !important;
-    object-position: center !important;
-  }
-
-  #post-list-container.list-mode :global(.post-card-wrapper.post-card-full-preview .cover-image-container img) {
-    object-fit: contain !important;
-    object-position: center !important;
-  }
-
-  #post-list-container.grid-mode :global(.card-header-meta .text-sm) {
-    font-size: 0.875rem !important;
-    line-height: 1.25rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.card-header-meta .meta-icon) {
-    width: 2rem !important;
-    height: 2rem !important;
-    margin-right: 0.5rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.card-header-meta .text-xl) {
-    font-size: 1.25rem !important;
-    line-height: 1.75rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-meta .pinned-btn) {
-    height: 2rem !important;
-    padding: 0 0.5rem !important;
-    gap: 0.25rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-meta .pinned-btn .text-xl) {
-    font-size: 1.25rem !important;
-    line-height: 1.75rem !important;
-  }
-
-  #post-list-container.grid-mode :global(.post-meta .pinned-btn .text-sm) {
-    font-size: 0.875rem !important;
-    line-height: 1.25rem !important;
-  }
-
-</style>

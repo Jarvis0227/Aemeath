@@ -51,6 +51,12 @@ import {
 import { onMount } from "svelte";
 import Icon from "@/components/common/Icon.svelte";
 import FontSwitch from "@/components/controls/FontSwitch.svelte";
+import HomeCardOptions from "./HomeCardOptions.svelte";
+import SiteThemeOptions from "@/components/controls/SiteThemeOptions.svelte";
+import { siteThemeConfig } from "@/config/siteThemeConfig";
+import { siteAvatarIcon } from "@/config/siteConfig";
+import { url } from "@/utils/url-utils";
+import "@/styles/journal-settings.css";
 import { backgroundWallpaper, sakuraConfig, siteConfig } from "@/config";
 import {
 	alternateHomepageWallpaper,
@@ -97,6 +103,7 @@ const nationalDayWallpaperPreviews: Record<string, string> = {
 };
 
 function getWallpaperPreview(src: string): string {
+	if (src.includes("/wallpaper-mobile-")) return src;
 	if (nationalDayWallpaperPreviews[src]) {
 		return nationalDayWallpaperPreviews[src];
 	}
@@ -119,6 +126,9 @@ const nationalDayWallpaperSources = new Set([
 	alternateHomepageWallpaper,
 	mobileHomepageWallpaper,
 ]);
+const mobileWallpapers = configuredWallpapers.mobile.filter(
+	(src) => !nationalDayWallpaperSources.has(src),
+);
 const allBuiltInWallpapers: WallpaperOption[] = configuredWallpapers.desktop.map(
 	(src, index) => ({
 		index,
@@ -150,10 +160,18 @@ let builtInWallpapers = $derived.by(() => {
 						: !nationalDayWallpaperSources.has(wallpaper.src),
 				);
 
-	return availableWallpapers.map((wallpaper, index) => ({
-		...wallpaper,
-		label: `${i18n(I18nKey.builtinWallpaper)} ${index + 1}`,
-	}));
+	return availableWallpapers.map((wallpaper, index) => {
+		// Selection keys use desktop indices, but mobile renders the matching ordinal.
+		const src = !isDesktopWallpaperViewport && !nationalDayThemeEnabled
+			? mobileWallpapers[index] ?? wallpaper.src
+			: wallpaper.src;
+		return {
+			index: wallpaper.index,
+			src,
+			preview: getWallpaperPreview(src),
+			label: `${i18n(I18nKey.builtinWallpaper)} ${index + 1}`,
+		};
+	});
 });
 let cardDecorationMode = $state(getStoredCardDecorationMode());
 let navbarBehavior = $state(getStoredNavbarBehavior());
@@ -173,8 +191,8 @@ let isMobileWidth = $state(
 );
 let mobileSettingsTab = $state<MobileSettingsTab>("appearance");
 let isSwitching = $state(false);
-let wavesEnabled = $state(true);
 const defaultWavesEnabled = getDefaultWavesEnabled();
+let wavesEnabled = $state(defaultWavesEnabled);
 let gradientEnabled = $state(true);
 const defaultGradientEnabled = getDefaultGradientEnabled();
 let bannerTitleEnabled = $state(true);
@@ -283,6 +301,7 @@ let bannerSettingsIsDefault = $derived(
 		selectedWallpaperIndex === null,
 );
 const hasAnyContent =
+	siteThemeConfig.enabled ||
 	showFontSettings ||
 	showThemeColor ||
 	isWallpaperSwitchable ||
@@ -651,6 +670,11 @@ function switchWallpaperMode(newMode: WALLPAPER_MODE) {
 		requestAnimationFrame(refreshAllRangeProgress);
 }
 
+function closeDisplaySettings() {
+	document.getElementById("display-setting")?.classList.add("float-panel-closed");
+	document.getElementById("display-settings-switch")?.focus({ preventScroll: true });
+}
+
 function selectMobileSettingsTab(tab: MobileSettingsTab) {
 	if (mobileSettingsTab === tab) return;
 	mobileSettingsTab = tab;
@@ -809,6 +833,10 @@ onMount(() => {
 
 	// 从localStorage读取樱花特效状态
 	sakuraEnabled = getStoredSakuraEnabled();
+	const syncSakura = () => {
+		sakuraEnabled = getStoredSakuraEnabled();
+	};
+	window.addEventListener("sakuraToggle", syncSakura);
 
 	// 从localStorage读取全屏透明设置状态
 	overlayOpacity = getStoredOverlayOpacity();
@@ -830,6 +858,7 @@ onMount(() => {
 	return () => {
 		window.removeEventListener("resize", checkScreenSize);
 		cleanupWallpaperPreviewLoading();
+		window.removeEventListener("sakuraToggle", syncSakura);
 	};
 });
 
@@ -871,9 +900,10 @@ onMount(() => {
 	if (!panel) return;
 
 	const syncMobileScrollLock = () => {
-		const shouldLock =
-			window.innerWidth < 780 &&
-			!panel.classList.contains("float-panel-closed");
+		const open = !panel.classList.contains("float-panel-closed");
+		panel.inert = !open;
+		document.getElementById("display-settings-switch")?.setAttribute("aria-expanded", String(open));
+		const shouldLock = window.innerWidth < 780 && open;
 		document.documentElement.classList.toggle(
 			"display-settings-open",
 			shouldLock,
@@ -881,6 +911,10 @@ onMount(() => {
 		document.body.classList.toggle("display-settings-open", shouldLock);
 	};
 
+	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.key === "Escape" && !event.isComposing && !panel.inert) closeDisplaySettings();
+	};
+	window.addEventListener("keydown", onKeyDown);
 	const observer = new MutationObserver(syncMobileScrollLock);
 	observer.observe(panel, { attributes: true, attributeFilter: ["class"] });
 	window.addEventListener("resize", syncMobileScrollLock);
@@ -888,6 +922,7 @@ onMount(() => {
 
 	return () => {
 		observer.disconnect();
+		window.removeEventListener("keydown", onKeyDown);
 		window.removeEventListener("resize", syncMobileScrollLock);
 		document.documentElement.classList.remove("display-settings-open");
 		document.body.classList.remove("display-settings-open");
@@ -934,40 +969,60 @@ $effect(() => {
 {#if hasAnyContent}
 <div
     id="display-setting"
+    role="region"
+    aria-label="显示设置"
     class="float-panel float-panel-closed hide-scrollbar absolute transition-all w-80 max-h-[calc(100vh-6rem)] right-4 overflow-y-auto overscroll-contain px-4 py-2"
 >
-    <nav class="mobile-settings-nav" aria-label="显示设置分类">
+    <div class="settings-top">
+        <div class="settings-title">
+            <img src={url(siteAvatarIcon)} alt="" width="32" height="32" />
+            <strong>显示设置</strong>
+            <button class="settings-close" type="button" aria-label="关闭设置" onclick={closeDisplaySettings}>
+                <Icon icon="material-symbols:close-rounded" size="lg" />
+            </button>
+        </div>
+        <nav class="mobile-settings-nav" aria-label="显示设置分类">
             <button
                 type="button"
                 class="mobile-settings-tab"
-                class:mobile-settings-tab-active={mobileSettingsTab === "appearance"}
                 aria-pressed={mobileSettingsTab === "appearance"}
                 onclick={() => selectMobileSettingsTab("appearance")}
             >
-                <Icon icon="material-symbols:palette-outline" class="text-[1.05rem]" />
+                <Icon icon="mingcute:palette-line" class="text-[1.15rem]" />
                 <span>外观</span>
             </button>
             <button
                 type="button"
                 class="mobile-settings-tab"
-                class:mobile-settings-tab-active={mobileSettingsTab === "wallpaper"}
                 aria-pressed={mobileSettingsTab === "wallpaper"}
                 onclick={() => selectMobileSettingsTab("wallpaper")}
             >
-                <Icon icon="material-symbols:wallpaper" class="text-[1.05rem]" />
+                <Icon icon="material-symbols:photo-library" class="text-[1.15rem]" />
                 <span>壁纸</span>
             </button>
             <button
                 type="button"
                 class="mobile-settings-tab"
-                class:mobile-settings-tab-active={mobileSettingsTab === "preferences"}
                 aria-pressed={mobileSettingsTab === "preferences"}
                 onclick={() => selectMobileSettingsTab("preferences")}
             >
-                <Icon icon="material-symbols:tune-rounded" class="text-[1.05rem]" />
+                <Icon icon="material-symbols:construction-rounded" class="text-[1.15rem]" />
                 <span>偏好</span>
             </button>
-    </nav>
+        </nav>
+    </div>
+
+    {#if siteThemeConfig.enabled}
+    <div class="mt-2 mb-2 mobile-settings-section" class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}>
+        <div class="journal-heading">站点主题</div>
+        <SiteThemeOptions />
+    </div>
+    {/if}
+
+    <div class="mt-2 mb-2 mobile-settings-section" class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}>
+        <div class="journal-heading">首页卡片</div>
+        <HomeCardOptions />
+    </div>
 
     <!-- Font Settings Section -->
     {#if showFontSettings}
@@ -975,10 +1030,7 @@ $effect(() => {
         class="mt-2 mb-2 mobile-settings-section"
         class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
     >
-        <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-        >
+        <div class="journal-heading">
             字体样式
         </div>
         <FontSwitch />
@@ -991,10 +1043,7 @@ $effect(() => {
         class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
     >
         {#if showThemeColor}
-            <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-                before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-                before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-            >
+            <div class="journal-heading">
                 {i18n(I18nKey.themeColor)}
             </div>
         {/if}
@@ -1044,11 +1093,9 @@ $effect(() => {
                             </div>
                         </button>
                     </div>
-                    <div id="hueValue" class="transition bg-(--btn-regular-bg) w-10 h-7 rounded-md flex justify-center font-bold text-sm items-center text-(--btn-content)">
-                        {hue}
-                    </div>
+                    <output id="hueValue" for="colorSlider">{hue}°</output>
                 </div>
-                <div class="w-full h-6 px-1 bg-[oklch(0.80_0.10_0)] dark:bg-[oklch(0.70_0.10_0)] rounded select-none">
+                <div class="journal-hue-track">
                     <input
                         aria-label={i18n(I18nKey.themeColor)}
                         type="range"
@@ -1057,6 +1104,7 @@ $effect(() => {
                         bind:value={hue}
                         class="slider"
                         id="colorSlider"
+                        aria-valuetext={`${hue}°`}
                         step="5"
                         style="width: 100%"
                     >
@@ -1070,10 +1118,7 @@ $effect(() => {
         class="mt-2 mb-2 mobile-settings-section"
         class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
     >
-        <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-        >
+        <div class="journal-heading">
             卡片装饰
         </div>
         <div class="card-decoration-options" role="group" aria-label="卡片装饰模式">
@@ -1111,10 +1156,7 @@ $effect(() => {
         class="mt-2 mb-2 mobile-settings-section"
         class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
     >
-        <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-        >
+        <div class="journal-heading">
             导航栏
         </div>
         <div class="card-decoration-options" role="group" aria-label="导航栏滚动方式">
@@ -1161,10 +1203,7 @@ $effect(() => {
             class="mt-2 mb-2 mobile-settings-section"
             class:mobile-settings-section-hidden={mobileSettingsTab !== "appearance"}
         >
-            <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-                before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-                before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-            >
+            <div class="journal-heading">
                 {i18n(I18nKey.wallpaperMode)}
                 <button aria-label="Reset to Default" class="btn-regular w-7 h-7 rounded-md  active:scale-90"
                         class:opacity-0={wallpaperMode === defaultWallpaperMode} class:pointer-events-none={wallpaperMode === defaultWallpaperMode} onclick={resetWallpaperMode}>
@@ -1222,10 +1261,7 @@ $effect(() => {
             class="mt-2 mb-2 mobile-settings-section"
             class:mobile-settings-section-hidden={mobileSettingsTab !== "wallpaper"}
         >
-            <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-                before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-                before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-            >
+            <div class="journal-heading">
                 {i18n(I18nKey.overlaySettings)}
                 <button aria-label="Reset to Default" class="btn-regular w-7 h-7 rounded-md active:scale-90"
                         class:opacity-0={overlaySettingsIsDefault} class:pointer-events-none={overlaySettingsIsDefault} onclick={resetOverlaySettings}>
@@ -1246,6 +1282,7 @@ $effect(() => {
                                 <button
                                     type="button"
                                     title={wallpaper.label}
+                                    aria-pressed={isWallpaperOptionSelected(wallpaper.index, wallpaper.src)}
                                     aria-label={wallpaper.label}
                                     class="wallpaper-picker-item relative aspect-video overflow-hidden rounded-md border-2 transition-all active:scale-95"
                                     class:border-(--primary)={isWallpaperOptionSelected(wallpaper.index, wallpaper.src)}
@@ -1298,10 +1335,7 @@ $effect(() => {
             class="mt-2 mb-2 mobile-settings-section"
             class:mobile-settings-section-hidden={mobileSettingsTab !== "wallpaper"}
         >
-            <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-                before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-                before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-            >
+            <div class="journal-heading">
                 {i18n(I18nKey.wallpaperSettings)}
                 <button aria-label="Reset to Default" class="btn-regular w-7 h-7 rounded-md  active:scale-90"
                         class:opacity-0={bannerSettingsIsDefault} class:pointer-events-none={bannerSettingsIsDefault} onclick={resetBannerSettings}>
@@ -1322,6 +1356,7 @@ $effect(() => {
                             <button
                                 type="button"
                                 title={wallpaper.label}
+                                aria-pressed={isWallpaperOptionSelected(wallpaper.index, wallpaper.src)}
                                 aria-label={wallpaper.label}
                                 class="wallpaper-picker-item relative aspect-video overflow-hidden rounded-md border-2 transition-all active:scale-95"
                                 class:border-(--primary)={isWallpaperOptionSelected(wallpaper.index, wallpaper.src)}
@@ -1348,6 +1383,7 @@ $effect(() => {
                 {#if isBannerTitleSwitchable}
                 <button
                     class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
+                    aria-pressed={bannerTitleEnabled}
                     class:bg-(--btn-regular-bg-hover)={bannerTitleEnabled}
                     onclick={toggleBannerTitleEnabled}
                 >
@@ -1366,6 +1402,7 @@ $effect(() => {
                 {#if isBannerCarouselSwitchable}
                 <button
                     class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
+                    aria-pressed={bannerCarouselEnabled}
                     class:bg-(--btn-regular-bg-hover)={bannerCarouselEnabled}
                     onclick={toggleBannerCarouselEnabled}
                 >
@@ -1384,6 +1421,7 @@ $effect(() => {
                 {#if isWavesSwitchable}
                 <button
                     class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
+                    aria-pressed={wavesEnabled}
                     class:bg-(--btn-regular-bg-hover)={wavesEnabled}
                     onclick={toggleWavesEnabled}
                 >
@@ -1402,6 +1440,7 @@ $effect(() => {
                 {#if isGradientSwitchable}
                 <button
                     class="w-full btn-regular rounded-md py-2 px-3 flex items-center gap-3 text-left active:scale-95 transition-all relative overflow-hidden"
+                    aria-pressed={gradientEnabled}
                     class:bg-(--btn-regular-bg-hover)={gradientEnabled}
                     onclick={toggleGradientEnabled}
                 >
@@ -1425,10 +1464,7 @@ $effect(() => {
         class="mt-2 mb-2 mobile-settings-section"
         class:mobile-settings-section-hidden={mobileSettingsTab !== "preferences"}
     >
-        <div class="flex items-center gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-            before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-        >
+        <div class="journal-heading">
             开屏动画
             <span class="rounded-full bg-(--btn-regular-bg) px-2 py-0.5 text-[0.65rem] font-semibold leading-none text-(--primary)">
                 主页切换可预览
@@ -1569,10 +1605,7 @@ $effect(() => {
             class="mt-2 mb-2 mobile-settings-section"
             class:mobile-settings-section-hidden={mobileSettingsTab !== "preferences"}
         >
-            <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-                before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-                before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-            >
+            <div class="journal-heading">
                 {i18n(I18nKey.effectsSettings)}
                 <button aria-label="Reset to Default" class="btn-regular w-7 h-7 rounded-md  active:scale-90"
                         class:opacity-0={sakuraEnabled === defaultSakuraEnabled} class:pointer-events-none={sakuraEnabled === defaultSakuraEnabled} onclick={() => { sakuraEnabled = defaultSakuraEnabled; setSakuraEnabled(defaultSakuraEnabled); }}>
@@ -1609,10 +1642,7 @@ $effect(() => {
             class="mt-2 mb-2 mobile-settings-section"
             class:mobile-settings-section-hidden={mobileSettingsTab !== "preferences"}
         >
-            <div class="flex gap-2 font-bold text-lg text-neutral-900 dark:text-neutral-100 transition relative ml-3 mb-2
-                before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-                before:absolute before:-left-3 before:top-1/2 before:-translate-y-1/2"
-            >
+            <div class="journal-heading">
                 {i18n(I18nKey.postListLayout)}
                 <button aria-label="Reset to Default" class="btn-regular w-7 h-7 rounded-md  active:scale-90"
                         class:opacity-0={currentLayout === effectiveDefaultLayout} class:pointer-events-none={currentLayout === effectiveDefaultLayout} onclick={resetLayout}>
@@ -1625,7 +1655,7 @@ $effect(() => {
                 <button
                     aria-label={i18n(I18nKey.postListLayoutList)}
                     class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-                    class:opacity-60={currentLayout !== 'list'}
+                    aria-pressed={currentLayout === 'list'}
                     class:bg-(--btn-regular-bg-hover)={currentLayout === 'list'}
                     disabled={isSwitching}
                     onclick={switchLayout}
@@ -1639,7 +1669,7 @@ $effect(() => {
                 <button
                     aria-label={i18n(I18nKey.postListLayoutGrid)}
                     class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-                    class:opacity-60={currentLayout !== 'grid'}
+                    aria-pressed={currentLayout === 'grid'}
                     class:bg-(--btn-regular-bg-hover)={currentLayout === 'grid'}
                     disabled={isSwitching}
                     onclick={switchLayout}
@@ -1697,7 +1727,7 @@ $effect(() => {
             gap 0.18rem
 
         .national-day-theme-toggle__title
-            color var(--primary)
+            color var(--ink)
             font-size 0.84rem
             font-weight 700
             line-height 1.2
@@ -1872,41 +1902,6 @@ $effect(() => {
             &:hover
                 background transparent
 
-        .mobile-settings-nav
-            position sticky
-            top -0.5rem
-            z-index 2
-            display grid
-            grid-template-columns repeat(3, minmax(0, 1fr))
-            gap 0.35rem
-            margin -0.1rem 0 0.65rem
-            padding 0.55rem 0 0.5rem
-            background var(--card-bg)
-            box-shadow 0 7px 12px -12px rgba(15, 23, 42, 0.44)
-
-        .mobile-settings-tab
-            display flex
-            min-height 2.5rem
-            align-items center
-            justify-content center
-            gap 0.3rem
-            border 1px solid var(--glass-control-border)
-            border-radius 0.75rem
-            background transparent
-            color var(--primary)
-            font-size 0.78rem
-            font-weight 700
-            transition transform 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease
-
-            &:active
-                transform scale(0.97)
-
-            &.mobile-settings-tab-active
-                border-color var(--primary)
-                background transparent
-                color var(--primary)
-                box-shadow none
-
         .mobile-settings-section-hidden
             display none
 
@@ -1977,41 +1972,6 @@ $effect(() => {
             z-index 60
             padding 0.65rem 0.75rem 0.85rem !important
 
-            .mobile-settings-nav
-                position sticky
-                top -0.65rem
-                z-index 2
-                display grid
-                grid-template-columns repeat(3, minmax(0, 1fr))
-                gap 0.35rem
-                margin -0.1rem 0 0.65rem
-                padding 0.65rem 0 0.55rem
-                background var(--card-bg)
-                box-shadow 0 7px 12px -12px rgba(15, 23, 42, 0.44)
-
-            .mobile-settings-tab
-                display flex
-                min-height 2.75rem
-                align-items center
-                justify-content center
-                gap 0.3rem
-                border 1px solid var(--glass-control-border)
-                border-radius 0.75rem
-                background transparent
-                color var(--primary)
-                font-size 0.78rem
-                font-weight 700
-                transition transform 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease
-
-                &:active
-                    transform scale(0.97)
-
-                &.mobile-settings-tab-active
-                    border-color var(--primary)
-                    background transparent
-                    color var(--primary)
-                    box-shadow none
-
             .mobile-settings-section-hidden
                 display none
 
@@ -2071,52 +2031,5 @@ $effect(() => {
                 border-radius 0
                 background transparent
                 box-shadow none
-
-        #colorSlider
-            background-image var(--color-selection-bar)
-            transition background-image 0.15s ease-in-out
-
-            &::-webkit-slider-thumb
-                -webkit-appearance none
-                height 1rem
-                width 0.5rem
-                border-radius 0.125rem
-                background rgba(255, 255, 255, 0.7)
-                box-shadow none
-
-                &:hover
-                    background rgba(255, 255, 255, 0.8)
-
-                &:active
-                    background rgba(255, 255, 255, 0.6)
-
-            &::-moz-range-thumb
-                -webkit-appearance none
-                height 1rem
-                width 0.5rem
-                border-radius 0.125rem
-                border-width 0
-                background rgba(255, 255, 255, 0.7)
-                box-shadow none
-
-                &:hover
-                    background rgba(255, 255, 255, 0.8)
-
-                &:active
-                    background rgba(255, 255, 255, 0.6)
-
-            &::-ms-thumb
-                -webkit-appearance none
-                height 1rem
-                width 0.5rem
-                border-radius 0.125rem
-                background rgba(255, 255, 255, 0.7)
-                box-shadow none
-
-                &:hover
-                    background rgba(255, 255, 255, 0.8)
-
-                &:active
-                    background rgba(255, 255, 255, 0.6)
 
 </style>
